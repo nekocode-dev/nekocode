@@ -143,7 +143,9 @@ export function idlePeek(
     }
   }
 
-  function swat(aim: Cursor, dodge = false) {
+  function swat(aim: Cursor, kind: 'try'|'miss'|'tag'|'bat' = 'try') {
+    const hold = kind==='tag' ? 510 : 0;
+    const duration = 720+hold;
     const center = middle + offset;
     const left = aim.x < center;
     const grip = paws[left ? 0 : 1].getBoundingClientRect();
@@ -159,17 +161,18 @@ export function idlePeek(
     previousAim = aim;
     swing = reach.animate([
       {transform:tucked, offset:0},
-      {transform:tucked, offset:.10, easing:'cubic-bezier(.22,.65,.32,1)'},
-      {transform:pose(x,y,angle), offset:contact/720, easing:'ease-out'},
-      {transform:pose(x,y + width * .018,angle), offset:.57, easing:'ease-in-out'},
+      {transform:tucked, offset:72/duration, easing:'cubic-bezier(.22,.65,.32,1)'},
+      {transform:pose(x,y,angle), offset:contact/duration, easing:'ease-out'},
+      {transform:pose(x,y + width * .018,angle), offset:(410+hold)/duration, easing:'ease-in-out'},
       {transform:tucked, offset:1},
-    ],{duration:720,fill:'both'});
+    ],{duration,fill:'both'});
     // Lock the aim at launch. The eyes keep tracking a last-second dodge.
     impact = window.setTimeout(() => {
-      const caught = !dodge && cursor && Math.hypot(cursor.x-aim.x,cursor.y-aim.y) < width * .14;
-      if(!dodge&&!caught) window.dispatchEvent(new CustomEvent('neko-miss',{detail:aim.x}));
+      const caught = kind==='tag' || kind==='bat' ||
+        (kind==='try' && cursor && Math.hypot(cursor.x-aim.x,cursor.y-aim.y) < width * .14);
+      if(kind==='try'&&!caught) window.dispatchEvent(new CustomEvent('neko-miss',{detail:aim.x}));
       cat.dataset.mood = caught ? 'caught' : 'missed';
-      recover = window.setTimeout(() => { cat.dataset.mood = 'watch'; }, caught ? 420 : 920);
+      recover = window.setTimeout(() => { cat.dataset.mood = 'watch'; }, caught ? 420+hold : 920);
     },contact);
     swing.onfinish = () => {
       delete cat.dataset.swat;
@@ -178,7 +181,10 @@ export function idlePeek(
     };
   }
 
+  let takeover = 0;
   function leaveChase() {
+    clearTimeout(takeover);
+    takeover=0;
     if (cat.hidden) mode = 'called';
     if (!chase) return;
     chase.finish(false);
@@ -211,7 +217,8 @@ export function idlePeek(
     if (chase) {
       const up = ready();
       if (up && !chase.searching(time)) pursue(point.x, dt, .71);
-      chase.update(time,up,!pull && !swing && cat.dataset.mood === 'watch',()=>swat(point,true));
+      chase.update(time,up,!pull && !swing && cat.dataset.mood === 'watch',
+        (kind?:'tag'|'bat')=>swat(point,kind ?? 'miss'));
     } else if (playing || pull) {
       const distance = Math.hypot(Math.abs(point.x-middle-offset)-width*.47,bottom-point.y);
       if (distance > width) previousAim = undefined;
@@ -234,10 +241,24 @@ export function idlePeek(
     frame = requestAnimationFrame(track);
   }
 
+  function greetMouse(x:number,y:number,tap=true) {
+    if (!chase || !('greet' in chase) || !chase.greet(x,y,tap)) return false;
+    clearTimeout(takeover);
+    takeover=0;
+    return true;
+  }
+
   function follow(point?: Cursor, canSwat = false, motion = !!point) {
     cursor = point;
-    moved = motion;
     allowed = canSwat;
+    if (point && motion && chase && 'greet' in chase) {
+      // Give the pointer time to reach Mumo before handing control to Neko.
+      if (!greetMouse(point.x,point.y,false) && !takeover) {
+        takeover=window.setTimeout(()=>{ takeover=0; moved=true; },320);
+      }
+      return;
+    }
+    moved = motion;
     if (!cursor && !chase) {
       intent = 0;
       cat.classList.remove('tracking');
@@ -253,6 +274,7 @@ export function idlePeek(
 
   function stop() {
     cancelAnimationFrame(frame);
+    clearTimeout(takeover);
     chase?.finish(document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches);
     chase = undefined;
     ledge?.remove();
@@ -266,6 +288,7 @@ export function idlePeek(
   function pet(x: number, y: number) {
     if (cat.hidden || !strokeHead(cat,x,y)) return false;
     leaveChase();
+    cat.dataset.mood='petted';
     if (ready()) linger();
     moved = allowed = false;
     // A deliberate pat takes priority over a swat that is still winding up.
@@ -300,7 +323,7 @@ export function idlePeek(
     if (chase) position(chase.initial);
     follow(cursor,allowed,moved);
   }).catch(stop);
-  return { stop, pet, playAt, follow, measure, leaveChase, get active() { return cat.isConnected; } };
+  return { stop, pet, playAt, greetMouse, follow, measure, leaveChase, get active() { return cat.isConnected; } };
 }
 
 /** One short-lived hunt. All positions are viewport pixels. */

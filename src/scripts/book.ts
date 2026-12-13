@@ -106,8 +106,9 @@ function select(leaf:string,game?:string) {
     if(document.documentElement.hasAttribute('data-studio-crown'))news.textContent='Six stickers! Neko wears your crown.';
     const disabled=motion.matches || !document.querySelector('[data-paw-toggle][aria-pressed="true"]');
     find('[data-call]').hidden=disabled;
+    find('[data-mumo]').hidden=disabled;
     find('[data-call-tip]').textContent=disabled ? 'You can play here with page effects off.' :
-      'Call Neko to play at the bottom of the page.';
+      'Call Mumo for a surprise with Neko. Tap the mouse to say hi!';
   }
   if(leaf==='arcade')void enterArcade(game);
   if(leaf==='card') renderCard();
@@ -193,6 +194,10 @@ find('[data-pat]').onclick=pat;
 find('[data-call]').onclick=()=>{
   book.close();
   window.dispatchEvent(new Event('neko-call'));
+};
+find('[data-mumo]').onclick=()=>{
+  book.close();
+  window.dispatchEvent(new Event('mumo-call'));
 };
 function stopToy(){
   clearTimeout(patTimer);

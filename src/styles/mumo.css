@@ -5,6 +5,10 @@
    row of the body sprite is transparent, so overlap the edge by one pixel. */
 :is(.mouse-visit,.paper-dash) .mumo{transform-origin:center bottom;translate:0 1px}
 :is(.mouse-visit,.paper-dash) .mm-rump{transform-origin:43% bottom}
+.mouse-visit[data-scene="tag"]{z-index:0}
+.mouse-visit .mumo-toy,.mouse-visit .mumo-hello{position:absolute;bottom:0;left:0;height:auto;pointer-events:none;filter:drop-shadow(0 1px 1px #4a213540)}
+.mumo-toy{width:min(clamp(26px,3.1vw,43px),10vw);transform-origin:center bottom;visibility:hidden}
+.mumo-hello{width:clamp(19px,2.4vw,31px);margin-left:calc(clamp(19px,2.4vw,31px)*-.5)}
 .mumo :is(i,img,b){position:absolute;display:block;pointer-events:none;max-width:none}
 .mumo img{height:auto}
 .mm-pose,.mm-face{inset:0;transform-origin:65% 69%}

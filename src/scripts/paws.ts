@@ -88,7 +88,7 @@ export function setupPaws() {
     if (mouseTurn && document.querySelector('[data-farm].still')) return;
     if (visitor?.active || (mouseTurn && document.querySelector('.side-guest:not([hidden])'))) {
       // The eggshell invitation can outlast the chick's leap on a slow frame.
-      if (mouseTurn) encore = window.setTimeout(() => waitForIdle(true), 2000);
+      encore = window.setTimeout(() => waitForIdle(true), mouseTurn ? 2000 : 24000);
       return;
     }
     visitor = idlePeek(layer,face,grips,cursor,mouseTurn ? 'mouse' : 'idle');
@@ -313,6 +313,12 @@ export function setupPaws() {
     }).catch(()=>runner.remove());
   });
   window.addEventListener('neko-purr',()=>{ if(enabled && !motion.matches) play(purr); });
+  window.addEventListener('mumo-call',()=>{
+    if(!enabled || motion.matches || document.hidden || document.querySelector('dialog[open]')) return;
+    clear();
+    visitor=idlePeek(layer,face,grips,undefined,'mouse');
+    activity();
+  });
   window.addEventListener('neko-call',()=>{
     if(!enabled || motion.matches || document.hidden) return;
     clear();
@@ -414,6 +420,7 @@ export function setupPaws() {
     }
     if (event.detail === 1 && window.getSelection()?.type === 'Range') return;
     const {clientX:x,clientY:y} = event;
+    if (!target.closest('a,button,[role="button"]') && visitor?.greetMouse(x,y)) return;
     tap(x,y,down > 0 && performance.now()-down > 480);
     const link = target.closest<HTMLAnchorElement>('a[href]');
     if (link && !link.target && !link.download && link.origin === location.origin && link.pathname !== location.pathname) {

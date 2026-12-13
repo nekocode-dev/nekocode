@@ -51,6 +51,9 @@ html:has(.sticker-book[open]) { overflow:hidden; }
   padding:8px 16px; min-height:44px; border:2px solid; border-radius:16px;
   box-shadow:0 3px #351609; font:730 16px/1.15 var(--font-display); background:#fff;
 }
+[data-leaf="play"] .play-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:368px;gap:11px;margin-inline:auto}
+.play-actions [data-mumo] {background:#ffd7dc}
+.play-actions [data-mumo] img {display:inline-block;vertical-align:middle;margin-right:5px}
 .play-actions button:nth-child(2) { background:#ffd365; }
 .play-actions button:hover,.book-close:hover { background:#ffddb3; }
 .play-actions button:active { transform:translateY(3px); box-shadow:none; }

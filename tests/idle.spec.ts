@@ -113,3 +113,44 @@ test('Mumo visits between Chickubo chases and cancels cleanly on scroll',async({
   await page.keyboard.press('Escape');
   await expect(cat).toHaveCount(0);
 });
+
+test('Call Mumo rotates eight scenes across pages without repeating at a round boundary',async({page})=>{
+  await page.goto('/');
+  await page.locator('.book-launch').click();
+  await page.locator('[data-sheet=play]').click();
+  await page.locator('[data-mumo]').click();
+  const visit=page.locator('.mouse-visit');
+  await expect(visit).toHaveAttribute('data-scene','leap');
+  await expect(page.locator('.sticker-book')).toBeHidden();
+  const seen=['leap'];
+  for(let i=1;i<=8;i++) {
+    if (i===4) await page.goto('/team/');
+    await page.evaluate(()=>window.dispatchEvent(new Event('mumo-call')));
+    await expect(visit).toHaveCount(1);
+    seen.push((await visit.getAttribute('data-scene'))!);
+  }
+  expect(new Set(seen.slice(0,8)).size).toBe(8);
+  expect(seen[8]).not.toEqual(seen[7]);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(visit).toHaveCount(0);
+  await page.locator('.book-launch').click();
+  await page.locator('[data-sheet=play]').click();
+  await expect(page.locator('[data-mumo]')).toBeHidden();
+});
+
+test('greeting Mumo with a tap earns a heart and a goodbye peek',async({page})=>{
+  const cat=await quiet(page,true);
+  await expect(cat).toHaveAttribute('data-chase','mumo');
+  await page.clock.runFor(32);
+  await page.clock.fastForward(2010);
+  await page.locator('.mouse-visit .mm-rump').evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    const args={clientX:r.x+r.width/2,clientY:r.y+r.height/2,bubbles:true};
+    document.body.dispatchEvent(new PointerEvent('pointermove',{...args,isPrimary:true,pointerType:'mouse'}));
+    document.body.dispatchEvent(new MouseEvent('click',{...args,detail:1}));
+  });
+  await expect(page.locator('.mumo-hello')).toHaveAttribute('src',/heart/);
+  await page.clock.resume();
+  await expect(page.locator('.mouse-visit')).toHaveAttribute('data-goodbye','end',{timeout:14000});
+  await expect(page.locator('.mouse-visit')).toHaveCount(0);
+});
