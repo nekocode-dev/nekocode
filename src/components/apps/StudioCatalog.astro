@@ -1,0 +1,39 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import NavBar from '@/components/nav/NavBar.astro';
+import Footer from '@/components/nav/Footer.astro';
+import StudioShelf from '@/components/cards/StudioShelf.astro';
+import StudioIcon from '@/components/ui/StudioIcon.astro';
+interface Props { view: 'apps' | 'games' }
+const { view } = Astro.props;
+const games = view === 'games';
+---
+<BaseLayout
+  appearance="studio"
+  image={games ? "/assets/projects/sarsa/share.jpg" : "/og-image.png"}
+  imageAlt={games ? "Sarsa, a game by NekoCode" : "NekoCode apps"}
+  title={games ? 'NekoCode Games | Sarsa and Chickubo' : 'NekoCode App Catalog | BeanBop and FlipFocus'}
+  description={games ? 'Serve street food in Sarsa or raise a flock in Chickubo. Meet the indie games from NekoCode.' : 'Explore BeanBop for caffeine tracking and FlipFocus for flashcards and study games. Privacy-first apps from NekoCode.'}
+>
+  <NavBar slot="header" />
+  <StudioShelf view={view} />
+  <div class="studio-wrap more">
+    <a class="cross-link" href={games ? '/apps' : '/games'}>{games ? 'Explore our apps' : 'Explore our games'} <StudioIcon name="arrow" size={22} /></a>
+    <aside aria-label="Chickubo support">
+      <strong>Chickubo</strong>
+      <a href="/apps/chickubo/support/">Support</a>
+      <a href="/apps/chickubo/privacy/">Privacy Policy</a>
+      <a href="/apps/chickubo/terms/">Terms</a>
+    </aside>
+  </div>
+  <Footer slot="footer" />
+</BaseLayout>
+<style>
+  .more { max-width: 1180px; padding-block: 32px clamp(58px,7vw,110px); }
+  .cross-link { display: inline-flex; align-items: center; gap: 8px; font: 700 19px var(--font-display); }
+  a:hover { text-decoration: underline; text-underline-offset: 5px; }
+  aside { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; margin-top: 44px; border-top: 1px solid var(--color-border); padding-top: 20px; font-size: 15px; }
+  strong { margin-right: auto; font: 700 18px var(--font-display); }
+  aside a { display: inline-flex; align-items: center; min-height: 44px; }
+  @media (max-width: 560px) { strong { width: 100%; } }
+</style>

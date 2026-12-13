@@ -1,0 +1,153 @@
+---
+import { art, screenshots } from '@/data/sarsa';
+interface Props { inline?: boolean }
+const { inline = false } = Astro.props;
+const first = art + screenshots[0].id;
+---
+<sarsa-gallery data-shots={JSON.stringify(screenshots)} data-base={art}>
+  {inline ? (
+    <div class="stage" aria-label="Sarsa gameplay screenshots" role="region" aria-roledescription="carousel">
+      <button class="poster" aria-label="Enlarge screenshot" aria-haspopup="dialog" data-open>
+        <img data-view src={first + '.webp'}
+          srcset={first + '-780.webp 780w, ' + first + '.webp 1848w'}
+          sizes="(max-width: 900px) min(90vw,680px), min(52vw,875px)" width="1848" height="853" loading="lazy" alt={screenshots[0].alt} />
+        <span class="expand">
+          <svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" fill="none" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg>
+        </span>
+      </button>
+      <div class="thumbnails">
+        {screenshots.map((shot, i) => (
+          <button data-index={i} aria-pressed={i===0 ? 'true' : 'false'} aria-label={'Show ' + shot.title.toLowerCase()}>
+            <img src={art + shot.id + '-thumb.webp'} alt="" width="216" height="100" loading="lazy" />
+          </button>
+        ))}
+      </div>
+    </div>
+  ) : (
+    <a class="studio-action secondary" href="/apps/sarsa/#gameplay" data-open aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="3" width="20" height="18" rx="3"/><circle cx="8" cy="9" r="1.5" fill="currentColor" stroke="none"/><path d="m2 17 5-5 4 4 5-6 6 7"/>
+      </svg>
+      Screenshots
+    </a>
+  )}
+  <dialog aria-label="Sarsa gameplay screenshots">
+    <div class="viewer">
+      <div class="topline"><span>Sarsa <span> / </span> Gameplay</span>
+        <button class="round" aria-label="Close screenshots" data-close>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+        </button>
+      </div>
+      <img data-view width="1848" height="853" alt={screenshots[0].alt}/>
+      <div class="controls">
+        <button class="round" aria-label="Previous screenshot" data-back>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+        </button>
+        <p aria-live="polite" aria-atomic="true"><span data-title></span><small data-count></small></p>
+        <button class="round" aria-label="Next screenshot" data-next>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+  </dialog>
+</sarsa-gallery>
+<script>
+  import type { screenshots } from '@/data/sarsa';
+  class SarsaGallery extends HTMLElement {
+    connectedCallback() {
+      const shots: typeof screenshots = JSON.parse(this.dataset.shots!);
+      const dialog = this.querySelector('dialog')!;
+      const thumbs = [...this.querySelectorAll<HTMLButtonElement>('[data-index]')];
+      const images = this.querySelectorAll<HTMLImageElement>('[data-view]');
+      let index = 0;
+      const select = (value: number) => {
+        index = (value + shots.length) % shots.length;
+        const shot = shots[index];
+        images.forEach(img => {
+          const base = this.dataset.base + shot.id;
+          if (img.sizes) img.srcset = base + '-780.webp 780w, ' + base + '.webp 1848w';
+          else if (!dialog.open) return;
+          img.src = base + '.webp';
+          img.alt = shot.alt;
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            img.animate([{ opacity: .65, transform: 'scale(.984)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 205, easing: 'ease-out' });
+          }
+        });
+        thumbs.forEach((thumb, i) => thumb.setAttribute('aria-pressed', String(i === index)));
+        this.querySelector('[data-title]')!.textContent = shot.title;
+        this.querySelector('[data-count]')!.textContent = (index + 1) + ' / ' + shots.length;
+      };
+      this.querySelector('[data-open]')!.addEventListener('click', event => {
+        event.preventDefault();
+        dialog.showModal();
+        select(index);
+      });
+      this.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
+      dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+      this.querySelector('[data-back]')!.addEventListener('click', () => select(index - 1));
+      this.querySelector('[data-next]')!.addEventListener('click', () => select(index + 1));
+      thumbs.forEach((thumb, i) => thumb.addEventListener('click', () => select(i)));
+      this.addEventListener('keydown', event => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        select(index + (event.key === 'ArrowLeft' ? -1 : 1));
+        if (thumbs.includes(event.target as HTMLButtonElement)) thumbs[index].focus();
+      });
+      images.forEach(img => {
+        let start: Touch | undefined;
+        img.addEventListener('touchstart', event => { start = event.touches.length === 1 ? event.touches[0] : undefined; });
+        img.addEventListener('touchend', event => {
+          if (!start) return;
+          const end = event.changedTouches[0];
+          const dx = end.clientX - start.clientX;
+          if (Math.abs(dx) > 44 && Math.abs(dx) > 1.4 * Math.abs(end.clientY - start.clientY)) {
+            event.preventDefault();
+            select(index + (dx < 0 ? 1 : -1));
+          }
+        });
+      });
+    }
+  }
+  customElements.define('sarsa-gallery', SarsaGallery);
+</script>
+<style>
+  sarsa-gallery { display: block; min-width: 0; }
+  button { cursor: pointer; background: none; border: none; padding: 0; color: inherit; }
+  img { width: 100%; height: auto; }
+  [data-view] { touch-action: pan-y pinch-zoom; }
+  .poster { position: relative; display: block; width: 100%; border: 5px solid var(--ink); background: var(--ink); border-radius: clamp(14px, 1.8vw, 30px); overflow: hidden; box-shadow: 0 7px 0 #5a221c30, 0 15px 32px #88390e20; cursor: zoom-in; }
+  .expand, .round { display: grid; place-items: center; background: var(--paper); color: var(--ink); border-radius: 50%; border: 2px solid var(--ink); }
+  .expand { width: 39px; height: 39px; position: absolute; bottom: 3%; right: 1.6%; }
+  .thumbnails { margin-top: clamp(12px,1.4vw,24px); display: grid; grid-template-columns: repeat(7,1fr); gap: clamp(5px,.75vw,13px); }
+  .thumbnails button { position: relative; min-height: 44px; }
+  .thumbnails img { border-radius: 9px; aspect-ratio: 1.62; object-fit: cover; border: 2px solid #67361c; transition: transform .16s; }
+  .thumbnails button:hover img { transform: translateY(-2px); }
+  .thumbnails [aria-pressed=true] img { outline: 3px solid var(--tomato); outline-offset: 2px; }
+  :global(html:has(sarsa-gallery dialog[open])) { overflow: hidden; }
+  dialog { width: min(96vw, calc((100dvh - 150px) * 2.17), 1560px); background: transparent; padding: 0; margin: auto; border: 0; overflow: visible; color: white; font: 700 19px/1.2 var(--font-display); }
+  dialog::backdrop { background: rgb(25 13 8 / .93); }
+  .viewer img { border-radius: 14px; }
+  .topline, .controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 3px; }
+  .topline span span { color: #ffba3d; margin: 0 .32em; }
+  .controls p { display: flex; align-items: center; gap: 16px; text-align: center; }
+  small { font: 550 14px/1.3 var(--font-text); color: #ffe4ac; }
+  .round { border: none; height: 44px; width: 44px; flex: none; }
+  .round:hover, .poster:hover .expand { background: #ffce63; }
+  @media (max-width: 650px) {
+    dialog { font-size: 16px; }
+    .thumbnails img { border-radius: 6px; aspect-ratio: 1.22; border-width: 1px; }
+    .thumbnails [aria-pressed=true] img { outline-width: 2px; outline-offset: 1px; }
+    .poster { border-width: 3px; }
+    .controls p { flex-direction: column; gap: 3px; }
+    .viewer img { border-radius: 8px; }
+    .expand { width: 30px; height: 30px; }
+    .expand svg { width: 16px; }
+  }
+  @media (max-height: 510px) and (orientation: landscape) {
+    dialog { width: min(100vw - 108px, 213dvh); }
+    .controls, .topline { position: absolute; inset: 0 -50px; padding: 0; pointer-events: none; }
+    .topline { justify-content: flex-end; align-items: start; }
+    .controls p, .topline span { display: none; }
+    .round { pointer-events: auto; }
+  }
+</style>

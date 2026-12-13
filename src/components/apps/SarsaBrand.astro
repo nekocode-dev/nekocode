@@ -1,0 +1,29 @@
+---
+import { art, gameTitle } from '@/data/sarsa';
+import Burst from '@/components/ui/Burst.astro';
+---
+<div class="brand">
+  <p class="status">In development</p>
+  <h1>
+    <img src={art + 'logo.webp'} srcset={art+'logo-460.webp 460w, '+art+'logo.webp 880w'} sizes="(max-width: 760px) clamp(205px,55vw,285px), clamp(265px,27.1vw,460px)" alt={gameTitle} width="880" height="594" fetchpriority="high" />
+    <span><Burst /></span>
+  </h1>
+</div>
+<style>
+  .brand { display: grid; justify-items: center; gap: clamp(12px,1.05vw,20px); }
+  .status { display: flex; align-items: center; gap: .67em; font: 800 clamp(13px,1.01vw,18px)/1.2 var(--font-display); letter-spacing: .19em; text-transform: uppercase; }
+  .status::before { content: ''; width: .85em; height: .85em; border-radius: 50%; background: #ed3526; }
+  h1 { width: var(--brand-size, clamp(294px,27.1vw,460px)); max-width: 100%; position: relative; }
+  img { width: 100%; height: auto; }
+  h1 span { position: absolute; display: block; width: 10%; top: -12%; right: 7%; transform: rotate(-14deg); }
+  h1 span :global(svg) { height: auto; width: 100%; }
+  @media (max-width: 760px) {
+    h1 { width: var(--mobile-brand, clamp(205px,55vw,285px)); }
+    .brand { gap: 9px; }
+    .status { font-size: 12px; }
+    h1 span { width: 8%; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    img { animation: title-float 3.2s ease-in-out 1; }
+  }
+</style>

@@ -2,32 +2,37 @@ import { test, expect } from '@playwright/test';
 
 test('homepage retains search and social metadata for the current apps', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveTitle('NekoCode Apps | Privacy-First Mobile App Showcase');
+  await expect(page).toHaveTitle('NekoCode | Indie Games & Apps');
   const description = await page.locator('meta[name="description"]').getAttribute('content');
   expect(description).toMatch(/BeanBop and FlipFocus/);
   expect(description).not.toMatch(/FrendLyst|SYSTEM Fitness/i);
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://nekocode.dev/og-image.png');
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://nekocode.dev/assets/studio/share.jpg');
   const schemas = await page.locator('script[type="application/ld+json"]').evaluateAll(scripts => scripts.flatMap(script => JSON.parse(script.textContent || '[]')));
   expect(schemas).toEqual(expect.arrayContaining([expect.objectContaining({ '@type': 'Organization', name: 'NekoCode' })]));
 });
 
-test('homepage hero and featured cards navigate to existing pages', async ({ page }) => {
+test('homepage features Sarsa and filters all four projects', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'NekoCode', exact: true, level: 1 })).toBeVisible();
-  await expect(page.getByText('Apps for a kinder tomorrow.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Explore Our Apps' })).toHaveAttribute('href', '/apps');
-  await expect(page.getByRole('link', { name: 'Get in Touch' })).toHaveAttribute('href', '/contact');
-  const cards = page.locator('[data-testid="featured-apps"] a');
-  await expect(cards).toHaveCount(2);
-  expect(await cards.locator('h3').allTextContents()).toEqual(['BeanBop', 'FlipFocus']);
-  const originalIcons = { beanbop: '/assets/projects/beanbop/logo.webp', flipfocus: '/assets/projects/flipfocus/icon.png' };
-  for (const [slug, icon] of Object.entries(originalIcons)) {
-    await expect(cards.filter({ has: page.locator(`img[src="${icon}"]`) })).toHaveAttribute('href', `/apps/${slug}`);
-  }
+  await expect(page.getByRole('heading', { name: 'Sarsa: Street Food Vendor', level: 1 })).toBeVisible();
+  await expect(page.getByText('In development', {exact:true})).toBeVisible();
   await expect(page.locator('.nav-logo img')).toHaveAttribute('src', '/Nekocode.png');
   await expect(page.locator('.footer-logo img')).toHaveAttribute('src', '/Nekocode.png');
-  await page.getByRole('link', { name: 'Explore Our Apps' }).click();
-  await expect(page.getByRole('heading', { name: 'NekoCode App Catalog' })).toBeVisible();
+  await expect(page.locator('.build-link')).toHaveAttribute('href','/contact');
+  const shelf = page.locator('[data-testid="featured-apps"]');
+  const visible = shelf.locator('a:visible h3');
+  await expect(visible).toHaveText(['Sarsa','Chickubo','BeanBop','FlipFocus']);
+  for (const slug of ['sarsa','chickubo','beanbop','flipfocus']) {
+    const tile = shelf.locator('a[href="/apps/' + slug + '"]');
+    await expect(tile.locator('img')).toHaveAttribute('src', '/assets/projects/' + slug + (slug === 'sarsa' ? '/icon.webp' : '/tile.webp'));
+  }
+  await page.getByRole('button',{name:'Games',exact:true}).click();
+  await expect(visible).toHaveText(['Sarsa','Chickubo']);
+  await page.getByRole('button',{name:'Apps',exact:true}).click();
+  await expect(visible).toHaveText(['BeanBop','FlipFocus']);
+  await page.getByRole('button',{name:'All',exact:true}).click();
+  await expect(visible).toHaveCount(4);
+  await page.getByRole('link',{name:'Explore Sarsa'}).click();
+  await expect(page).toHaveURL(/\/apps\/sarsa\/$/);
 });
 
 test('withdrawn apps are absent from site listings and sitemap', async ({ page, request }) => {
