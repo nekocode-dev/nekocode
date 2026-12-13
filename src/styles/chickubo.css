@@ -36,7 +36,16 @@
 .chickubo .utilities svg { width:60%; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; fill:none; }
 .chickubo [aria-pressed=true] .off,.chickubo [aria-pressed=false] .on,.chickubo .mobile-hen { display:none; }
 .chickubo .wander { position:absolute; width:max(6.7%,48px); bottom:6%; left:47%; animation:ramble 13s infinite ease-in-out; }
-.chickubo .wander:is(:hover,:focus-visible,.happy) { animation-play-state:paused; }
+.chickubo .wander:is(:hover,:focus-visible,.happy,.watchful) { animation-play-state:paused; }
+.chickubo .wander.watchful::after {
+  content:''; position:absolute; width:42%; aspect-ratio:1; bottom:85%; left:84%;
+  background:url('/assets/studio/neko-surprise.webp') center / contain no-repeat;
+  animation:chick-alert .68s 1.67s both;
+}
+@keyframes chick-alert {
+  0%,100% { opacity:0; scale:.3; }
+  25%,77% { opacity:1; scale:1; translate:0 -20%; }
+}
 .chickubo .wander::before { content:''; position:absolute; inset:85% 5% -3%; background:#753b1e35; border-radius:50%; }
 .chickubo .wander img { width:100%; transform-origin:bottom; animation:hop .54s infinite ease-in-out; }
 .chickubo .wander span { position:absolute; left:72%; top:-46%; font-size:clamp(24px,2.4vw,50px); line-height:1; color:#ff4654; -webkit-text-stroke:1.5px #421609; opacity:0; }
@@ -46,6 +55,7 @@
   44%,48% { transform:translateX(138%); }
   50%,54% { transform:translateX(138%) scaleX(-1); }
   94%,98% { transform:translateX(-138%) scaleX(-1); }
+  48%,98% { animation-timing-function:step-end; }
 }
 @keyframes hop { 0%,100% { transform:scale(1.05,.95); } 46% { transform:translateY(-12%) rotate(4deg); } }
 @keyframes peep { 0% { transform:scale(.3); } 80%,100% { transform:translateY(-40%) rotate(16deg); } }

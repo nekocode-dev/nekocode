@@ -1,3 +1,5 @@
+import { availableChick, stageChase } from './chickChase';
+
 function kitten(template: HTMLTemplateElement) {
   const cat = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
   cat.dataset.mood = 'watch';
@@ -48,19 +50,23 @@ export function idlePeek(
   const eyes = cat.querySelectorAll<HTMLElement>('.eye');
   const paws = cat.querySelectorAll<HTMLElement>('.grip');
   let middle: number, bottom: number, width: number, limit: number;
-  let offset = 0, speed = 0, step = 0, lastFrame = 0;
+  let offset = 0, lastFrame = 0, intent = 0;
+  let pull: { from:number; travel:number; duration:number; phase:number } | undefined;
   let playing = false, allowed = false;
   let recover = 0, frame = 0, impact = 0, release = 0;
   let moved = false;
   let previousAim: Cursor | undefined;
   let swing: Animation | undefined;
+  let chase: ReturnType<typeof stageChase> | undefined;
+  let ledge: HTMLElement | undefined;
   const contact = 265;
 
   function measure() {
+    releaseGrip();
     // Use the actual fixed layer to account for scrollbars and mobile toolbars.
     const bounds = layer.getBoundingClientRect();
     middle = bounds.left + bounds.width / 2;
-    bottom = bounds.bottom;
+    bottom = bounds.bottom - (chase?.lift ?? 0);
     width = parseFloat(getComputedStyle(cat).fontSize);
     limit = Math.max(0, bounds.width / 2 - width * .68);
     position(offset);
@@ -82,29 +88,74 @@ export function idlePeek(
     clearTimeout(release);
     release = window.setTimeout(() => {
       playing = false;
+      intent = 0;
       previousAim = undefined;
       cat.classList.remove('engaged');
     }, 2700);
   }
 
-  function pursue(x: number, dt: number) {
-    // Eyes lead. Leave the near paw beside the target, and plant both feet
-    // while a reach is in flight so its screen-space contact point stays put.
-    const delta = x - middle - offset;
-    const gap = Math.max(0, Math.abs(delta) - .29 * width);
-    const planted = swing || cat.dataset.mood === 'petted';
-    const goal = Math.sign(delta) * Math.min(gap * 6, width * 3.25);
-    speed = planted ? 0 : speed + (goal - speed) * (1 - Math.exp(-dt * 17));
-    const before = offset;
-    if (Math.abs(speed) > 1) position(offset + speed * dt);
-    const stride = (offset - before) / width;
-    step += Math.abs(stride) * 9;
-    const lean = dt ? Math.max(-1, Math.min(1, stride / (dt * 3))) : 0;
-    cat.style.setProperty('--tilt', (lean * 6) + 'deg');
-    cat.style.setProperty('--step', (Math.sin(step) * lean * 7) + 'deg');
+  function releaseGrip() {
+    pull = undefined;
+    intent = 0;
+    cat.classList.remove('climbing');
+    cat.style.removeProperty('--tilt');
+    slide.style.removeProperty('translate');
+    for (const paw of paws) {
+      paw.parentElement!.style.removeProperty('transform');
+      paw.style.removeProperty('rotate');
+      paw.style.removeProperty('scale');
+    }
   }
 
-  function swat(aim: Cursor) {
+  function ease(t:number) {
+    t = Math.max(0,Math.min(1,t));
+    return t*t*(3-2*t);
+  }
+
+  function pursue(x: number, dt: number, clearance = .29) {
+    if (!pull) {
+      if (swing || cat.dataset.mood === 'petted') return;
+      const delta = x - middle - offset;
+      const direction = Math.sign(delta);
+      const gap = Math.min(Math.abs(delta)-clearance*width,limit-direction*offset);
+      if (gap < .065*width) { intent = 0; return; }
+      // Watch a quick change of direction before letting go of the ledge.
+      intent = direction * ((Math.sign(intent) === direction ? Math.abs(intent) : 0) + dt);
+      if (Math.abs(intent) < .12) return;
+      const travel = direction * Math.min(gap,.54*width);
+      pull = {from:offset,travel,duration:.275 + .1*Math.max(0,1-gap/width),phase:0};
+      cat.classList.add('climbing');
+    }
+    const {from,travel,duration} = pull;
+    const t = pull.phase = Math.min(1,pull.phase + dt/duration);
+    const direction = Math.sign(travel);
+    // Reach, hang from both paws, then pull the trailing paw in. The two
+    // reach intervals never overlap. Each planted paw stays in screen space.
+    const lead = ease(t/.43), trail = ease((t-.57)/.43);
+    const weight = ease((t-.32)/.36);
+    const body = .38*lead + .24*weight + .38*trail;
+    position(from + travel*body);
+    const effort = Math.min(1,Math.abs(travel)/(.35*width));
+    paws.forEach((paw,i)=>{
+      const first = i === (direction>0 ? 1 : 0);
+      const progress = first ? lead : trail;
+      const arc = 4*progress*(1-progress)*effort;
+      const dx = from + travel*progress - offset;
+      paw.parentElement!.style.transform = 'translate('+dx+'px,'+(-.049*arc)+'em)';
+      paw.style.rotate = (direction * (first? -13:10) * arc)+'deg';
+      paw.style.scale = (1-.08*arc)+' '+(1+.18*arc);
+    });
+    const hang = Math.sin(Math.PI*t);
+    const heave = Math.sin(2*Math.PI*t);
+    slide.style.translate = '0 '+((.04*heave*heave-.052*hang**8)*effort)+'em';
+    cat.style.setProperty('--tilt',(direction*(5*hang+3*heave)*effort)+'deg');
+    if (t===1) {
+      releaseGrip();
+      intent = direction * .12;
+    }
+  }
+
+  function swat(aim: Cursor, dodge = false) {
     const center = middle + offset;
     const left = aim.x < center;
     const grip = paws[left ? 0 : 1].getBoundingClientRect();
@@ -127,7 +178,7 @@ export function idlePeek(
     ],{duration:720,fill:'both'});
     // Lock the aim at launch. The eyes keep tracking a last-second dodge.
     impact = window.setTimeout(() => {
-      const caught = cursor && Math.hypot(cursor.x-aim.x,cursor.y-aim.y) < width * .14;
+      const caught = !dodge && cursor && Math.hypot(cursor.x-aim.x,cursor.y-aim.y) < width * .14;
       cat.dataset.mood = caught ? 'caught' : 'missed';
       recover = window.setTimeout(() => { cat.dataset.mood = 'watch'; }, caught ? 420 : 920);
     },contact);
@@ -138,19 +189,51 @@ export function idlePeek(
     };
   }
 
+  function leaveChase() {
+    if (!chase) return;
+    chase.finish(false);
+    chase = undefined;
+    previousAim = undefined;
+    cat.classList.remove('engaged');
+    measure();
+  }
+
   function track(time: number) {
     frame = 0;
-    if (!cursor || !cat.isConnected || cat.hidden) return;
+    if (!cat.isConnected || cat.hidden) return;
+    if (chase && (moved || !chase.active())) leaveChase();
+    const point = chase?.target() ?? cursor;
+    if (!point) {
+      if (pull) {
+        pursue(middle+offset,Math.min(.05,(time-lastFrame)/1000));
+        lastFrame = time;
+        frame = requestAnimationFrame(track);
+      }
+      cat.classList.remove('tracking');
+      return;
+    }
     const dt = Math.min(.05, (time - lastFrame) / 1000);
     lastFrame = time;
     if (moved && (playing || ready())) {
       moved = false;
       linger();
     }
-    if (playing) pursue(cursor.x, dt);
+    if (chase) {
+      const up = ready();
+      if (up) pursue(point.x, dt, .71);
+      chase.update(time,up,!pull && !swing && cat.dataset.mood === 'watch',()=>swat(point,true));
+    } else if (playing || pull) {
+      const distance = Math.hypot(Math.abs(point.x-middle-offset)-width*.47,bottom-point.y);
+      if (distance > width) previousAim = undefined;
+      const fresh = !previousAim || Math.hypot(point.x-previousAim.x,point.y-previousAim.y) > width*.38;
+      if (playing && allowed && !pull && !swing && cat.dataset.mood === 'watch' &&
+          distance < width*.88 && fresh) {
+        swat(point);
+      } else pursue(point.x, dt);
+    }
     const a = eyes[0].getBoundingClientRect(), b = eyes[1].getBoundingClientRect();
     const cx = (a.left+a.right+b.left+b.right)/4, cy = (a.top+a.bottom+b.top+b.bottom)/4;
-    const dx = cursor.x - cx, dy = cursor.y - cy;
+    const dx = point.x - cx, dy = point.y - cy;
     // Use the eye line as a local axis, including while the head is tilting.
     const angle = Math.atan2(b.top+b.bottom-a.top-a.bottom,b.left+b.right-a.left-a.right);
     const c = Math.cos(angle), s = Math.sin(angle);
@@ -158,14 +241,6 @@ export function idlePeek(
     cat.style.setProperty('--look-x',(dx*c + dy*s)*scale + '%');
     cat.style.setProperty('--look-y',(dy*c - dx*s)*scale + '%');
     cat.classList.add('tracking');
-    if (playing && allowed && !swing && cat.dataset.mood === 'watch') {
-      const distance = Math.hypot(Math.abs(cursor.x-middle-offset)-width*.47,bottom-cursor.y);
-      if (distance > width) previousAim = undefined;
-      else if (distance < width*.88 &&
-          (!previousAim || Math.hypot(cursor.x-previousAim.x,cursor.y-previousAim.y) > width*.38)) {
-        swat(cursor);
-      }
-    }
     frame = requestAnimationFrame(track);
   }
 
@@ -173,10 +248,8 @@ export function idlePeek(
     cursor = point;
     moved = motion;
     allowed = canSwat;
-    if (!cursor) {
-      speed = 0;
-      cat.style.removeProperty('--tilt');
-      cat.style.removeProperty('--step');
+    if (!cursor && !chase) {
+      intent = 0;
       cat.classList.remove('tracking');
     }
     else if (!frame && cat.isConnected && !cat.hidden) frame = requestAnimationFrame(track);
@@ -190,6 +263,9 @@ export function idlePeek(
 
   function stop() {
     cancelAnimationFrame(frame);
+    chase?.finish(document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches);
+    chase = undefined;
+    ledge?.remove();
     swing?.cancel();
     clearTimeout(impact);
     clearTimeout(release);
@@ -198,6 +274,7 @@ export function idlePeek(
   }
   function pet(x: number, y: number) {
     if (cat.hidden || !strokeHead(cat,x,y)) return false;
+    leaveChase();
     if (ready()) linger();
     moved = allowed = false;
     // A deliberate pat takes priority over a swat that is still winding up.
@@ -215,10 +292,16 @@ export function idlePeek(
   decodeArt(cat).then(() => {
     if (!cat.isConnected) return;
     cat.hidden = false;
+    const bird = availableChick();
+    if (!moved && bird) {
+      chase = stageChase(bird,cat,layer);
+      ledge = chase.ledge;
+    }
     measure();
+    if (chase) position(chase.initial);
     follow(cursor,allowed,moved);
   }).catch(stop);
-  return { stop, pet, playAt, follow, measure, get active() { return cat.isConnected; } };
+  return { stop, pet, playAt, follow, measure, leaveChase, get active() { return cat.isConnected; } };
 }
 
 /** One short-lived hunt. All positions are viewport pixels. */

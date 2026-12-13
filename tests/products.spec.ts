@@ -64,3 +64,49 @@ test('product guides have studio navigation and fit the viewport',async({page})=
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),path).toBeTruthy();
   }
 });
+
+test('the walking chick dodges twice and hands the chase back to the player', async ({page})=>{
+  const phone=page.viewportSize()!.width<600;
+  await page.setViewportSize(phone?{width:390,height:844}:{width:1152,height:768});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.clock.install({time:new Date('2026-01-01T12:00:00Z')});
+  await page.goto('/apps/chickubo/');
+  await page.clock.pauseAt(new Date('2026-01-01T12:01:00Z'));
+  await page.keyboard.press('Shift');
+  const chick=page.locator('[data-neko-playmate]');
+  const cat=page.locator('.idle');
+  await chick.evaluate(el=>{
+    el.addEventListener('neko-dodge',()=>{
+      const box=el.getBoundingClientRect();
+      const center=document.querySelector('.idle')!.getBoundingClientRect().left;
+      const bird=el as HTMLElement;
+      bird.dataset.gap=String(Math.abs(center-box.x-box.width/2));
+      bird.dataset.dodges=String(Number(bird.dataset.dodges||0)+1);
+    });
+  });
+  await page.clock.fastForward(8200);
+  await page.clock.resume();
+  await expect(cat).toHaveAttribute('data-chase','chick');
+  await expect(chick).toHaveAttribute('data-dodges','1');
+  await expect(cat).toHaveAttribute('data-mood','missed');
+  const gap=await chick.evaluate(el=>{
+    const box=el.getBoundingClientRect();
+    const center=document.querySelector('.idle')!.getBoundingClientRect().left;
+    return Math.abs(center-box.x-box.width/2)-Number((el as HTMLElement).dataset.gap);
+  });
+  expect(gap).toBeGreaterThan(8);
+  await expect(chick).toHaveAttribute('data-dodges','2');
+  await expect(page.locator('[data-tone="chick_peep"]')).toHaveJSProperty('paused',true);
+  await page.mouse.move(40,260);
+  await expect(cat).not.toHaveAttribute('data-chase','chick');
+  await expect(cat).toHaveClass(/engaged/);
+  await expect(chick).not.toHaveClass(/watchful/);
+  await expect.poll(()=>cat.evaluate(el=>el.getBoundingClientRect().top)).toBeCloseTo(page.viewportSize()!.height,0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.neko-ledge')).toHaveCount(0);
+  await page.locator('[data-pause]').click();
+  await page.clock.fastForward(8300);
+  await expect(cat.locator('.nose')).toBeVisible();
+  await expect(cat).not.toHaveAttribute('data-chase','chick');
+  await expect(chick).not.toHaveClass(/watchful/);
+});

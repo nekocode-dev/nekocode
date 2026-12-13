@@ -1,10 +1,9 @@
 ---
 import StudioIcon from '@/components/ui/StudioIcon.astro';
 import VisitorCounter from '@/components/VisitorCounter.astro';
-interface SocialLink { label: string; href: string; icon: 'github' | 'linkedin' | 'twitter' | 'email'; }
+interface SocialLink { label: string; href: string; icon: 'linkedin' | 'twitter' | 'email'; }
 interface Props { socials?: SocialLink[]; showVisitorCounter?: boolean; }
 const { showVisitorCounter = true, socials = [
-  { label: 'GitHub', href: 'https://github.com/nekocode-dev', icon: 'github' },
   { label: 'Email', href: 'mailto:hello@nekocode.dev', icon: 'email' }
 ] } = Astro.props;
 const base = import.meta.env.BASE_URL;

@@ -82,11 +82,6 @@ const platformLabels: Record<Platform, string> = {
           </div>
           
           <div class="links">
-            {project.data.links?.repo && (
-              <Button href={project.data.links.repo} variant="secondary" size="sm">
-                GitHub →
-              </Button>
-            )}
             {project.data.links?.live && (
               <Button href={project.data.links.live} variant="accent" size="sm">
                 View Live →

@@ -37,10 +37,11 @@ test('collaboration icons and contact links match their topics', async ({page}) 
     await image.scrollIntoViewIfNeeded();
     await image.evaluate((el:HTMLImageElement) => el.decode());
   }
-  await expect(page.locator('.open-source')).toHaveAttribute('href','https://github.com/nekocode-dev');
-  for(const [icon,subject] of [['contract','Project Inquiry'],['consulting','Consulting']]) {
+  await expect(page.locator('a[href*="github.com"]')).toHaveCount(0);
+  for(const [icon,subject] of [['contract','Project Inquiry'],['open-source','Collaboration'],['consulting','Consulting']]) {
     await page.locator('.way.'+icon).click();
     await expect(page.locator('#subject')).toHaveValue(subject);
+    await expect(page.locator('a[href*="github.com"]')).toHaveCount(0);
     await page.goBack();
   }
 });
@@ -422,6 +423,24 @@ test('Neko follows sustained play to both edges and settles after the last move'
     const lift=el.querySelector('.neko-slide')!.getAnimations()[0];
     lift.currentTime=2000;
   });
+  // Sample the real toes on consecutive frames, independent of head motion.
+  await cat.evaluate(el=>{
+    const paws=Array.from(el.querySelectorAll('.grip'));
+    const centers=()=>paws.map(paw=>{
+      const box=paw.getBoundingClientRect();
+      return box.x+box.width/2;
+    });
+    let prev=centers();
+    const samples:number[][]=[];
+    function sample(){
+      const now=centers();
+      if (el.classList.contains('climbing')) samples.push(now.map((x,i)=>Math.abs(x-prev[i])));
+      prev=now;
+      if (samples.length<35) requestAnimationFrame(sample);
+      else (el as HTMLElement).dataset.steps=JSON.stringify(samples);
+    }
+    requestAnimationFrame(sample);
+  });
   for(const side of [1,-1,1,-1]) {
     for(let i=0;i<3;i++) {
       await page.evaluate(({side,i})=>document.querySelector('.duo')!.dispatchEvent(new PointerEvent('pointermove',{
@@ -438,6 +457,10 @@ test('Neko follows sustained play to both edges and settles after the last move'
     expect((pos.x-.5)*side).toBeGreaterThan(.18);
     await page.evaluate(()=>window.dispatchEvent(new Event('resize')));
   }
+  const steps:number[][]=JSON.parse((await cat.getAttribute('data-steps'))!);
+  expect(steps.some(([left,right])=>left>2 && right<.3)).toBeTruthy();
+  expect(steps.some(([left,right])=>right>2 && left<.3)).toBeTruthy();
+  expect(steps.every(([left,right])=>Math.min(left,right)<.3)).toBeTruthy();
   await page.clock.runFor(2900);
   await expect(cat).not.toHaveClass(/engaged/);
   await expect(cat).toHaveCount(0,{timeout:6000});

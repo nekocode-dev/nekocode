@@ -1,4 +1,5 @@
 import { idlePeek, startPeek, type Cursor } from './neko';
+import { availableChick } from './chickChase';
 
 /** Decorative taps only. Native click handling and page navigation are never delayed. */
 export function setupPaws() {
@@ -64,6 +65,7 @@ export function setupPaws() {
 
   const idleDelay = 8000;
   let idleTimer = 0;
+  let encore = 0;
   let lastActivity = 0;
   function waitForIdle() {
     idleTimer = 0;
@@ -77,8 +79,11 @@ export function setupPaws() {
         document.querySelector('dialog[open], [aria-modal="true"]:not([hidden])')) return;
     if (visitor?.active) return;
     visitor = idlePeek(layer,face,grips,cursor);
+    // Give the chick time to wander between visits during a long, quiet stay.
+    if (availableChick()) encore = window.setTimeout(waitForIdle,36000);
   }
   function activity() {
+    clearTimeout(encore);
     if (!enabled || motion.matches || document.hidden) return;
     lastActivity = performance.now();
     if (!idleTimer) idleTimer = window.setTimeout(waitForIdle,idleDelay);
@@ -90,6 +95,7 @@ export function setupPaws() {
   }
   function clear() {
     cursor = undefined;
+    clearTimeout(encore);
     clearTimeout(idleTimer);
     idleTimer = 0;
     visitor?.stop();
@@ -245,7 +251,10 @@ export function setupPaws() {
   document.addEventListener('visibilitychange', () => document.hidden ? clear() : activity());
   window.addEventListener('resize', () => {
     // Mobile browser chrome can change the viewport height during a scroll.
-    if (visitor?.active) visitor.measure();
+    if (visitor?.active) {
+      visitor.leaveChase();
+      visitor.measure();
+    }
     else clear();
     activity();
   }, {passive:true});
@@ -262,7 +271,10 @@ export function setupPaws() {
   });
   // Keep the current visit attached to the viewport while scrolling. Only delay
   // the next visit, so the paws unhook naturally after the head slips away.
-  document.addEventListener('scroll',activity,{capture:true,passive:true});
+  document.addEventListener('scroll',()=>{
+    visitor?.leaveChase();
+    activity();
+  },{capture:true,passive:true});
   const scrollKeys = new Set(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' ']);
   document.addEventListener('keydown',event => {
     if (scrollKeys.has(event.key)) activity();
@@ -316,7 +328,11 @@ export function setupPaws() {
   document.addEventListener('click', event => {
     if (!enabled || motion.matches || !event.detail || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const target = event.target;
-    if (!(target instanceof Element) || target.closest('.neko-controls,[data-no-paws]')) return;
+    if (!(target instanceof Element) || target.closest('.neko-controls')) return;
+    if (target.closest('[data-no-paws]')) {
+      visitor?.leaveChase();
+      return;
+    }
     if (target.closest('form, label, input, textarea, select, [contenteditable], dialog')) {
       clear();
       return;

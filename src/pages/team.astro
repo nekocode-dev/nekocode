@@ -12,7 +12,7 @@ const members: CollectionEntry<'team'>[] = await getCollection('team');
 members.sort((a, b) => a.data.order - b.data.order);
 const ways = [
   { title: 'Contract Work', icon: 'contract', href: '/contact/?topic=project', text: 'Tell us about the app or website you want to build.', action: 'Start a project' },
-  { title: 'Open Source', icon: 'open-source', href: 'https://github.com/nekocode-dev', text: 'Explore our public projects, report a bug, or contribute code.', action: 'Visit GitHub' },
+  { title: 'Open Source', icon: 'open-source', href: '/contact/?topic=collaboration', text: 'Have an idea for an open source project we could build together?', action: 'Share your idea' },
   { title: 'Consulting', icon: 'consulting', href: '/contact/?topic=consulting', text: 'Get a second opinion on product decisions, code, or architecture.', action: 'Ask a question' }
 ];
 const image = '/assets/studio/nekocode-hero.webp?v=2';

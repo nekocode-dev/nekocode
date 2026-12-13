@@ -35,7 +35,9 @@ const heart = '/assets/studio/neko-heart.webp';
 <template id="neko-grips">
   <div class="idle-reach"><div class="limb"></div></div>
   {['left','right'].map(side => (
-    <img class="grip" data-cheek={side} src={`/assets/studio/neko-grip-${side}.webp`} alt="" />
+    <div class="grip-shift">
+      <img class="grip" data-cheek={side} src={`/assets/studio/neko-grip-${side}.webp`} alt="" />
+    </div>
   ))}
 </template>
 <template id="neko-template">
@@ -290,12 +292,14 @@ const heart = '/assets/studio/neko-heart.webp';
     100% { opacity: 0; transform: translateY(-.5em) scale(.7); }
   }
   /* The paws hold the edge independently as the head rises between them. */
+  :global(.neko-ledge) { position:absolute; inset:0; overflow:hidden; }
   .neko-peek.idle {
     top: 100%; left: 50%; width: 0; --lean: 0px; --tilt: 0rad;
     font-size: min(clamp(132px,15vw,206px),42vw,42vh);
     --look-x: 0%; --look-y: -10%; --peek-time: 4.9s;
   }
   .idle .notice, .idle .puzzle { display: none; }
+  .idle[data-chase="chick"] { font-size:min(clamp(112px,15vw,206px),27vw,42vh); }
   .idle .neko-slide { animation: lift-head var(--peek-time) ease-in-out both; }
   .idle:not(.tracking) .gaze { animation: glance var(--peek-time) ease-in-out both; }
   .idle.engaged :is(.neko-slide,.grip) { animation-play-state: paused; }
@@ -310,8 +314,8 @@ const heart = '/assets/studio/neko-heart.webp';
   .idle[data-mood="watch"] .whiskers { animation: fan .32s 1.96s ease-in-out 2; }
   .idle[data-mood="watch"] .open-eye { animation: peek-blink var(--peek-time) ease-in-out; }
   .idle.engaged[data-mood="watch"] .open-eye { animation: blink 3.2s ease-in-out infinite; }
-  .idle.engaged .grip { rotate: var(--step,0deg); }
-  .idle.engaged .grip[data-cheek="right"] { rotate: calc(-1 * var(--step,0deg)); }
+  .grip-shift { position:absolute; z-index:1; left:0; top:0; width:0; height:0; }
+  .idle.climbing .neko-face { transition:none; }
   .idle:is([data-mood="petted"],[data-mood="caught"]) .neko-bob { animation: nuzzle .6s ease-in-out; }
   .idle .affection { top: -.45em; left: .24em; }
   .grip {
