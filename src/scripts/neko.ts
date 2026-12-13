@@ -6,7 +6,9 @@ function kitten(template: HTMLTemplateElement) {
 }
 
 function decodeArt(cat: HTMLElement) {
-  return Promise.all(Array.from(cat.querySelectorAll('img'), img => img.decode()));
+  // A late reaction sprite should never prevent the kitten from appearing.
+  const body = cat.querySelectorAll<HTMLImageElement>('.neko-face img, .grip, .neko-tail img');
+  return Promise.all(Array.from(body, img => img.decode()));
 }
 
 // Test the moving head in screen coordinates without blocking the underlying page.
@@ -63,19 +65,21 @@ export function startPeek(
   x: number, y: number, chase: (x: number, y: number) => void,
 ) {
   const cat = kitten(template);
-  // Keep the head nearly three times as wide as the extended paw, leaving space on phones.
-  const width = Math.min(3.25 * pawWidth, innerWidth * .43, innerHeight * .48);
+  // Reserve space for a curled tail behind the head, opposite the first reach.
+  // Pick its direction once so chasing the cursor never flips the tail.
+  const available = Math.max(y,innerHeight-y);
+  const width = Math.min(3.25 * pawWidth, innerWidth * .43, innerHeight * .45, available / 1.7);
   const sign = fromLeft ? 1 : -1;
   const lean = width * .46;
   const eyeX = fromLeft ? lean : innerWidth - lean;
   const margin = width * .63;
   const bound = (v: number, low: number, high: number) => Math.max(low, Math.min(v, high));
-  // Leave enough room underneath the face for a reaching paw, or peek below a high tap.
-  const above = y > margin + width * .78;
-  const anchor = bound(y + (above ? -.88 : .88) * width, margin, innerHeight - margin);
-  const room = width * 1.1;
-  const side = (above && anchor > room) || innerHeight-anchor < room ? -1 : 1;
-  cat.style.setProperty('--tail-side',String(-side));
+  const above = y >= Math.min(innerHeight / 2, width * 2.05);
+  const room = width * 1.08;
+  const minEye = above ? room : margin;
+  const maxEye = innerHeight - (above ? margin : room);
+  const anchor = bound(y + (above ? -.88 : .88) * width, minEye, maxEye);
+  cat.style.setProperty('--tail-side',above ? '1' : '-1');
   const tail = cat.querySelector<HTMLElement>('.neko-tail')!;
   let pointerX = x, pointerY = y, eyeY = anchor;
   let frame = 0, hide = 0, remove = 0, stalk = 0, contact = 0, recover = 0, release = 0;
@@ -91,11 +95,11 @@ export function startPeek(
     frame = 0;
     const travel = bound((pointerY - y) * .43, -width, width);
     // Keep the neck next to the outstretched arm. The eyes can keep tracking a dodge.
-    if (!release) eyeY = bound(anchor + travel,side < 0 ? room : margin,innerHeight - (side > 0 ? room : margin));
+    if (!release) eyeY = bound(anchor + travel,minEye,maxEye);
     const dx = (pointerX - eyeX) * sign;
     const dy = pointerY - eyeY;
     const angle = Math.atan2(dy, Math.max(width,dx));
-    const tilt = 1.15 + bound(angle * .23,-.10,.14);
+    const tilt = (above ? 1.35 : 1.15) + bound(angle * .23,-.10,.14);
     // Rotate the gaze into face coordinates so pupils follow the cursor on either edge.
     const scale = 34 / Math.max(width * .54, Math.hypot(dx,dy));
     const c = Math.cos(tilt), s = Math.sin(tilt);
@@ -170,8 +174,8 @@ export function startPeek(
     linger();
     cat.dataset.mood = 'watch';
     tail.animate([
-      {transform:'rotate(0)'}, {transform:'rotate(-21deg)'}, {transform:'rotate(7deg)'},
-      {transform:'rotate(-9deg)'}, {transform:'rotate(3deg)'}, {transform:'rotate(0)'}
+      {transform:'rotate(0)'}, {transform:'rotate(-10deg)'}, {transform:'rotate(9deg)'},
+      {transform:'rotate(-5deg)'}, {transform:'rotate(3deg)'}, {transform:'rotate(0)'}
     ],{duration:660,easing:'ease-out'});
     canChase = true;
     return true;
@@ -224,6 +228,6 @@ export function startPeek(
     fromLeft, aim, pounce, pet, tickle, stop, mouth,
     get active() { return cat.isConnected && !cat.classList.contains('retreat'); },
     // Reach past the nearer cheek, including when the cursor crosses eye level.
-    get shoulderY() { return eyeY + (pointerY >= eyeY ? .29 : -.29) * width; },
+    get shoulderY() { return eyeY + (pointerY >= eyeY ? .29 : -.40) * width; },
   };
 }

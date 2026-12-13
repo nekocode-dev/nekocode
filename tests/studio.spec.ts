@@ -93,6 +93,8 @@ test('paw taps stay on the kitten’s side, reward combos, clean up, and honor p
     return seen;
   });
   expect(effects).toEqual([['left',false],['left',false],['left',true]]);
+  await expect(page.locator('.impact img.spark[src$="neko-spark.webp"]')).toHaveCount(4);
+  await expect(page.locator('.impact img.reward')).toHaveAttribute('src',/neko-heart\.webp$/);
   await expect(page.locator('.paw-layer')).toHaveCSS('pointer-events','none');
   await expect(page.locator('.paw-tap')).toHaveCount(0);
   await button.click();
@@ -117,7 +119,8 @@ test('Neko peeks, follows the pointer, reacts to a dodge and retreats', async ({
   await expect(cat).toHaveCount(0);
   await tap();
   await expect(cat).toHaveAttribute('data-edge','left');
-  await expect(cat.locator('.notice')).toBeVisible();
+  await expect(cat.locator('img.notice')).toBeVisible();
+  await expect(cat.locator('.notice')).toHaveAttribute('src',/neko-surprise\.webp$/);
   await expect(cat).toHaveCSS('pointer-events','none');
   const gaze = () => cat.evaluate(el => (el as HTMLElement).style.getPropertyValue('--look-x'));
   const initial = await gaze();
@@ -128,6 +131,8 @@ test('Neko peeks, follows the pointer, reacts to a dodge and retreats', async ({
   await page.clock.runFor(360);
   expect(await gaze()).not.toBe(initial);
   await expect(cat).toHaveAttribute('data-mood','missed');
+  await expect(cat.locator('img.puzzle')).toHaveAttribute('src',/neko-question\.webp$/);
+  await expect(cat.locator('img.puzzle')).toBeVisible();
   await expect(page.locator('.paw-tap.dodged')).toHaveCount(1);
   await page.clock.runFor(2300);
   await expect(cat).toHaveCount(0);
@@ -160,7 +165,9 @@ test('Neko can catch a tap on the right, be petted and leave instantly on reduce
   });
   await page.locator('.duo').dispatchEvent('click',{...point,detail:1});
   await expect(cat).toHaveAttribute('data-mood','petted');
-  await expect(cat.locator('.affection svg').first()).toBeVisible();
+  await expect(cat.locator('.affection img')).toHaveCount(2);
+  await expect(cat.locator('.affection img').first()).toBeVisible();
+  await expect(cat.locator('.affection img').first()).toHaveAttribute('src',/neko-heart\.webp$/);
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(cat).toHaveCount(0);
   await expect(page.locator('.paw-tap')).toHaveCount(0);
@@ -290,6 +297,18 @@ test('Neko waits for quiet, hooks both paws over the edge, and accepts a head pa
   await expect(idle.locator('.nose')).toBeVisible();
   await expect(idle.locator('.neko-tail')).toHaveCount(0);
   await expect(page.locator('[data-neko-meow]')).toHaveJSProperty('paused',true);
+  const gripDepth = await idle.locator('.grip').evaluateAll(paws => {
+    return paws.flatMap(paw => {
+      const [hook] = paw.getAnimations();
+      hook.pause();
+      const {duration,delay} = hook.effect!.getTiming();
+      return [.07,.11,.32,.52,.83,.94].map(fraction=>{
+        hook.currentTime = delay + Number(duration) * fraction;
+        return paw.getBoundingClientRect().bottom - innerHeight;
+      });
+    });
+  });
+  expect(Math.min(...gripDepth)).toBeGreaterThan(4);
   const result = await idle.evaluate(el=>{
     // Hold the head halfway through the glance and sample the real moving hit area.
     for (const animation of el.getAnimations({subtree:true})) {
@@ -309,4 +328,27 @@ test('Neko waits for quiet, hooks both paws over the edge, and accepts a head pa
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.clock.fastForward(8500);
   await expect(idle).toHaveCount(0);
+});
+
+test('the tail curls away from high and low taps without leaving the viewport', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/team/');
+  for (const [x,y] of [[.32,.16],[.68,.86]]) {
+    await page.evaluate(([x,y])=>{
+      window.dispatchEvent(new Event('resize'));
+      for(let i=0;i<2;i++) document.querySelector('.duo')!.dispatchEvent(new MouseEvent('click',{
+        bubbles:true, detail:1, clientX:innerWidth*x, clientY:innerHeight*y,
+      }));
+    },[x,y]);
+    const tail = page.locator('.neko-tail');
+    await expect(tail).toBeVisible();
+    const pose = await tail.evaluate(el=>{
+      const cat=el.closest('.neko-peek')!;
+      for(const a of cat.getAnimations({subtree:true})) { a.pause(); a.currentTime=1000; }
+      const tip = el.querySelector('.tail-tip')!.getBoundingClientRect();
+      const eyeY = cat.getBoundingClientRect().top;
+      return {above:tip.bottom<eyeY,inside:tip.left>0 && tip.right<innerWidth && tip.top>0 && tip.bottom<innerHeight};
+    });
+    expect(pose).toEqual({above:y>.5,inside:true});
+  }
 });

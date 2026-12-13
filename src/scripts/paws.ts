@@ -36,6 +36,8 @@ export function setupPaws() {
   closed.onload = () => layer.style.setProperty('--closed-paw', 'url("' + closed.src + '")');
   const ink = new Image();
   ink.fetchPriority = 'low';
+  const spark = new Image();
+  spark.fetchPriority = 'low';
   const face = document.querySelector<HTMLTemplateElement>('#neko-template')!;
   const grips = document.querySelector<HTMLTemplateElement>('#neko-grips')!;
   const art: HTMLImageElement[] = [];
@@ -45,7 +47,7 @@ export function setupPaws() {
   try { enabled = localStorage.getItem(key) !== 'off'; } catch { /* Storage is optional. */ }
   let last = -Infinity;
   let taps = 0;
-  const pawWidth = () => Math.min(86,Math.max(51,innerWidth * .061));
+  const pawWidth = () => Math.min(86,innerHeight * .115,Math.max(51,innerWidth * .061));
 
   // Use the media clock so slow audio loading, pauses and early pats stay in sync.
   let mouthFrame = 0;
@@ -107,6 +109,7 @@ export function setupPaws() {
       layer.style.setProperty('--sprite', 'url("' + sprite.src + '")');
       closed.src = new URL('paw-press.webp',sprite.src).href;
       ink.src = new URL('paw-print.webp',sprite.src).href;
+      spark.src = template.content.querySelector('img.spark')!.getAttribute('src')!;
     }
     toggle.hidden = motion.matches;
     syncSound();

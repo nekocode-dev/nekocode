@@ -1,5 +1,5 @@
 ---
-import StudioIcon from './StudioIcon.astro';
+const heart = '/assets/studio/neko-heart.webp';
 ---
 <div class="neko-controls">
 <button class="paw-toggle" type="button" aria-label="Cat paw effects" aria-pressed="true" data-paw-toggle data-base="/assets/studio/paw.webp"
@@ -27,8 +27,8 @@ import StudioIcon from './StudioIcon.astro';
   <div class="paw-tap">
     <div class="reach"><div class="limb"></div></div>
     <div class="impact">
-      <i></i><i></i><i></i><i></i>
-      <span><StudioIcon name="heart" size={30}/></span>
+      {Array.from({length:4}, () => <img class="spark" src="/assets/studio/neko-spark.webp" alt="" />)}
+      <img class="reward" src={heart} alt="" />
     </div>
   </div>
 </template>
@@ -77,11 +77,9 @@ import StudioIcon from './StudioIcon.astro';
             </div>
           ))}
         </div>
-        <svg class="notice" viewBox="0 0 48 48" fill="#ffbf15" stroke="#481c10" stroke-width="2.4" stroke-linejoin="round">
-          <path d="M3 23 6 4Q10 0 16 5L9 25Z M16 28 33 8Q39 7 42 15L20 33Z M23 40 43 31Q49 36 45 42L24 46Z" />
-        </svg>
-        <span class="puzzle">?</span>
-        <span class="affection"><StudioIcon name="heart" /><StudioIcon name="heart" /></span>
+        <img class="notice" src="/assets/studio/neko-surprise.webp" alt="" />
+        <img class="puzzle" src="/assets/studio/neko-question.webp" alt="" />
+        <span class="affection"><img src={heart} alt="" /><img src={heart} alt="" /></span>
       </div>
     </div>
   </div>
@@ -120,14 +118,16 @@ import StudioIcon from './StudioIcon.astro';
   }
   .neko-peek[data-edge="right"] { left: 100%; --mirror: -1; }
   .tail-root {
-    position: absolute; width: .81em; height: 1.08em; left: -.135em; bottom: 0;
+    /* Tuck the base behind the neck and pivot just beyond the screen edge. */
+    position: absolute; width: .76em; height: 1.013333em; left: -.17em; bottom: 0;
+    translate: 0 calc(-.06em * var(--tail-side));
     transform-origin: 20% 100%; scale: 1 var(--tail-side);
     animation: tail-arrive .5s .05s cubic-bezier(.19,.78,.25,1) both;
   }
   .tail-sway, .neko-tail {
     position: absolute; inset: 0; transform-origin: 20% 100%;
   }
-  .tail-sway { animation: swish 1.38s ease-in-out infinite alternate; }
+  .tail-sway { animation: swish 1.55s ease-in-out infinite alternate; }
   .neko-tail img { width: 100%; height: auto; filter: drop-shadow(0 2px 2px #30151124); }
   .neko-tail i { position: absolute; aspect-ratio: 1; translate: -50% -50%; }
   .tail-tip { width: 29%; left: 76%; top: 26%; }
@@ -138,20 +138,20 @@ import StudioIcon from './StudioIcon.astro';
   [data-mood="petted"] .neko-tail { animation: cozy-sway 1.6s ease-in-out; }
   .retreat .tail-root { animation: tail-hide .29s ease-in both; }
   @keyframes tail-arrive {
-    from { transform: translateX(-.94em) rotate(-25deg); }
-    72% { transform: translateX(0) rotate(8deg); }
+    from { transform: translateX(-.68em) rotate(-16deg); }
+    72% { transform: translateX(0) rotate(5deg); }
     to { transform: translateX(0) rotate(0); }
   }
   @keyframes swish {
-    from { transform: rotate(-8deg); }
-    to { transform: rotate(11deg); }
+    from { transform: rotate(-5deg); }
+    to { transform: rotate(8deg); }
   }
   @keyframes tail-flick {
-    30% { transform: rotate(-17deg); }
-    77% { transform: rotate(5deg); }
+    30% { transform: rotate(-9deg); }
+    77% { transform: rotate(6deg); }
   }
   @keyframes cozy-sway {
-    30% { transform: rotate(-12deg); }
+    30% { transform: rotate(-7deg); }
     72% { transform: rotate(5deg); }
   }
   @keyframes tail-hide { to { transform: translateX(-1em) rotate(-24deg); } }
@@ -232,10 +232,11 @@ import StudioIcon from './StudioIcon.astro';
     40.5% { transform: scaleY(.04); }
   }
   @keyframes twinkle { to { transform: translate(8%,4%) scale(.8); } }
-  .notice, .puzzle { position: absolute; opacity: 0; }
-  .notice, .affection :global(svg) { max-width: none; }
+  .notice, .puzzle, .affection img, .impact img {
+    position: absolute; opacity: 0; max-width: none; height: auto;
+  }
   .notice {
-    left: .37em; bottom: .28em; width: .245em; height: .245em;
+    left: .39em; bottom: .28em; width: .245em; transform-origin: left bottom;
     animation: alert .59s .21s ease-out both;
   }
   @keyframes alert {
@@ -243,16 +244,19 @@ import StudioIcon from './StudioIcon.astro';
     24%,66% { opacity: 1; transform: scale(1); }
   }
   .puzzle {
-    font: 900 .34em/1 system-ui,sans-serif; color: #ffbf15; left: 1.35em; bottom: .57em;
-    -webkit-text-stroke: .11em #381513; paint-order: stroke fill;
-    transform: scaleX(var(--mirror)) rotate(13deg);
+    left: .445em; bottom: .215em; width: .22em;
+    /* Undo the right-hand peek's reflection so the hook always reads correctly. */
+    transform: scaleX(var(--mirror)) rotate(10deg);
   }
   [data-mood="ready"] .neko-bob { transform: translateX(-.09em) rotate(-4deg); --dilation: 1.2; }
   .neko-bob { transition: transform .14s ease-in-out; }
   [data-mood="missed"] .puzzle { animation: puzzled .94s ease-out both; }
+  [data-mood="petted"] :is(.notice,.puzzle) { visibility: hidden; }
   @keyframes puzzled {
-    0%,100% { opacity: 0; translate: 0 .17em; }
-    20%,76% { opacity: 1; translate: 0 -.13em; }
+    0% { opacity: 0; translate: 0 .055em; scale: .4; }
+    20% { opacity: 1; translate: 0 -.055em; scale: 1.12; }
+    36%,76% { opacity: 1; translate: 0 -.035em; scale: 1; }
+    100% { opacity: 0; translate: 0 -.08em; scale: .8; }
   }
   [data-mood="missed"] .neko-bob { animation: double-take .52s ease-out; --dilation: .75; }
   @keyframes double-take {
@@ -272,13 +276,10 @@ import StudioIcon from './StudioIcon.astro';
   :is([data-mood="caught"],[data-mood="petted"]) .happy-lid {
     opacity: 1; transform: translateY(0); transition-delay: .08s;
   }
-  .affection { position: absolute; left: .43em; top: -.13em; color: #f44147; }
-  .affection :global(svg) {
-    position: absolute; width: .24em; height: .24em; opacity: 0;
-    filter: drop-shadow(0 1px 0 white);
-  }
-  [data-mood="petted"] .affection :global(svg) { animation: hearts .72s ease-out both; }
-  [data-mood="petted"] .affection :global(svg + svg) {
+  .affection { position: absolute; left: .43em; top: -.13em; }
+  .affection img { width: .24em; }
+  [data-mood="petted"] .affection img { animation: hearts .72s ease-out both; }
+  [data-mood="petted"] .affection img + img {
     animation-delay: .15s; left: .2em; width: .14em; rotate: 16deg;
   }
   @keyframes hearts {
@@ -291,36 +292,49 @@ import StudioIcon from './StudioIcon.astro';
   .neko-peek.idle {
     top: 100%; left: 50%; width: 0; --lean: 0px; --tilt: 0rad;
     font-size: min(clamp(132px,15vw,206px),42vw,42vh);
-    --look-x: 0%; --look-y: -10%; --peek-time: 4.6s;
+    --look-x: 0%; --look-y: -10%; --peek-time: 4.9s;
   }
   .idle .notice, .idle .puzzle { display: none; }
   .idle .neko-slide { animation: lift-head var(--peek-time) ease-in-out both; }
   .idle .gaze { animation: glance var(--peek-time) ease-in-out both; }
-  .idle .nose { animation: sniff .32s 1.58s ease-in-out 2; }
-  .idle[data-mood="watch"] .whiskers { animation: fan .32s 1.58s ease-in-out 2; }
+  .idle .nose { animation: sniff .32s 1.96s ease-in-out 2; }
+  .idle[data-mood="watch"] .whiskers { animation: fan .32s 1.96s ease-in-out 2; }
+  .idle[data-mood="watch"] .open-eye { animation: peek-blink var(--peek-time) ease-in-out; }
+  .idle[data-mood="petted"] .neko-bob { animation: nuzzle .6s ease-in-out; }
   .idle .affection { top: -.45em; left: .24em; }
   .grip {
-    position: absolute; z-index: 1; width: .30em; max-width: none;
-    left: -.65em; bottom: -.01em; transform-origin: center bottom;
+    /* Anchor the toes below the viewport so even the outer pads meet the edge. */
+    position: absolute; z-index: 1; width: .32em; max-width: none;
+    left: -.63em; bottom: -.064em; transform-origin: center bottom;
     filter: drop-shadow(0 2px 2px #30151144);
     animation: hook-paw var(--peek-time) ease-in-out both;
   }
-  .grip[data-cheek="right"] { left: .35em; animation-delay: .14s; }
+  .grip[data-cheek="right"] { left: .31em; animation-delay: .13s; }
   @keyframes hook-paw {
-    0%,100% { transform: translateY(115%); }
-    7% { transform: translateY(-10%) scaleY(1.04); }
-    11%,90% { transform: translateY(0); }
-    14%,83% { transform: scale(1.06,.94); }
-    94% { transform: translateY(-4%); }
+    0%,100% { transform: translateY(90%); }
+    7% { transform: scale(.97,1.06); }
+    11%,32%,89% { transform: scale(1.055,.94); }
+    17%,40%,79%,94% { transform: scale(1); }
+  }
+  @keyframes nuzzle {
+    30% { transform: translateY(.026em) rotate(-4deg); }
+    65% { transform: translateY(-.018em) rotate(2deg); }
+  }
+  @keyframes peek-blink {
+    0%,51%,55%,78%,82%,100% { transform: scaleY(1); }
+    53%,80% { transform: scaleY(.05); }
   }
   @keyframes lift-head {
-    0%,8%,96%,100% { transform: translateY(.65em); }
-    20%,25% { transform: translateY(.21em) rotate(-3deg); }
-    35% { transform: translateY(-.265em) rotate(-4deg); }
-    40%,52% { transform: translateY(-.235em) rotate(-3deg); }
-    62%,74% { transform: translateY(-.25em) rotate(5deg); }
-    81% { transform: translateY(-.195em); }
-    85% { transform: translateY(-.24em); }
+    0%,9%,96%,100% { transform: translateY(.61em); }
+    20% { transform: translateY(.18em) rotate(-3deg); }
+    24% { transform: translateY(.20em) rotate(-3deg); }
+    35% { transform: translate(-.012em,-.25em) rotate(-4deg); }
+    41% { transform: translate(-.015em,-.217em) rotate(-3deg); }
+    51% { transform: translate(-.015em,-.23em) rotate(-3deg); }
+    62% { transform: translate(.015em,-.237em) rotate(5deg); }
+    73% { transform: translate(.013em,-.221em) rotate(4deg); }
+    81% { transform: translateY(-.186em); }
+    85% { transform: translateY(-.225em); }
   }
   @keyframes glance {
     0%,30%,77%,100% { transform: translate(0,-15%); }
@@ -350,21 +364,20 @@ import StudioIcon from './StudioIcon.astro';
   .impact { position: absolute; inset: 0; }
   .paw-tap[data-side="right"] .impact { transform: scaleX(-1); }
   .paw-tap.near-top .impact { top: 12px; }
-  .paw-tap.near-top .impact span { top: 47px; }
-  .impact i {
-    position: absolute; width: 6px; height: 13px; left: -3px; top: -7px; background: #ffb9c7;
-    border-radius: 60%; box-shadow: 0 0 0 1px #e36082, 0 0 4px #fff4e8; opacity: 0;
+  .paw-tap.near-top .reward { top: 47px; }
+  .spark {
+    width: 15px; translate: -50% -50%; left: 0; top: 0;
     animation: flash .34s var(--impact-time) ease-out;
   }
-  .bonus .impact i { background: #ffcb45; box-shadow: 0 0 0 1.5px #773119; }
-  .impact i:nth-child(1) { --spin: -41deg; }
-  .impact i:nth-child(2) { --spin: 7deg; }
-  .impact i:nth-child(3) { --spin: 56deg; }
-  .impact i:nth-child(4) { --spin: 121deg; height: 12px; }
-  .impact span { display: none; }
-  .bonus .impact span {
-    display: block; position: absolute; color: #ef342f; left: -15px; top: -15px; opacity: 0;
-    filter: drop-shadow(0 2px 0 white); animation: heart .61s var(--impact-time,.15s) ease-out;
+  .spark:nth-child(1) { --spin: -41deg; }
+  .spark:nth-child(2) { --spin: 7deg; width: 12px; }
+  .spark:nth-child(3) { --spin: 56deg; width: 19px; }
+  .spark:nth-child(4) { --spin: 121deg; }
+  .bonus .spark { scale: 1.22; }
+  .reward { display: none; }
+  .bonus .reward {
+    display: block; width: 32px; left: -16px; top: -14px;
+    animation: heart .61s var(--impact-time,.15s) ease-out;
   }
   .dodged .impact { display: none; }
   @keyframes flash {
