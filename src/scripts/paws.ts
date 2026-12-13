@@ -1,4 +1,4 @@
-import { startPeek } from './neko';
+import { idlePeek, startPeek } from './neko';
 
 /** Decorative taps only. Native click handling and page navigation are never delayed. */
 export function setupPaws() {
@@ -37,15 +37,60 @@ export function setupPaws() {
   const ink = new Image();
   ink.fetchPriority = 'low';
   const face = document.querySelector<HTMLTemplateElement>('#neko-template')!;
+  const grips = document.querySelector<HTMLTemplateElement>('#neko-grips')!;
   const art: HTMLImageElement[] = [];
   let hunt: ReturnType<typeof startPeek> | undefined;
+  let visitor: ReturnType<typeof idlePeek> | undefined;
   let enabled = true;
   try { enabled = localStorage.getItem(key) !== 'off'; } catch { /* Storage is optional. */ }
   let last = -Infinity;
   let taps = 0;
   const pawWidth = () => Math.min(86,Math.max(51,innerWidth * .061));
 
+  // Use the media clock so slow audio loading, pauses and early pats stay in sync.
+  let mouthFrame = 0;
+  function syncMouth() {
+    cancelAnimationFrame(mouthFrame);
+    const singing = !meow.paused && !meow.ended && hunt?.active;
+    hunt?.mouth(singing ? meow.currentTime : 0);
+    if (singing) mouthFrame = requestAnimationFrame(syncMouth);
+  }
+  meow.addEventListener('playing',syncMouth);
+  meow.addEventListener('pause',syncMouth);
+  meow.addEventListener('ended',syncMouth);
+
+  const idleDelay = 8000;
+  let idleTimer = 0;
+  let lastActivity = 0;
+  function waitForIdle() {
+    idleTimer = 0;
+    const remaining = lastActivity + idleDelay - performance.now();
+    if (remaining > 0) {
+      idleTimer = window.setTimeout(waitForIdle, Math.ceil(remaining));
+      return;
+    }
+    if (!enabled || motion.matches || document.hidden || hunt?.active ||
+        document.activeElement?.closest('form,input,textarea,select,[contenteditable]') ||
+        document.querySelector('dialog[open], [aria-modal="true"]:not([hidden])')) return;
+    visitor?.stop();
+    visitor = idlePeek(layer,face,grips);
+  }
+  function activity() {
+    if (!enabled || motion.matches || document.hidden) return;
+    lastActivity = performance.now();
+    if (!idleTimer) idleTimer = window.setTimeout(waitForIdle,idleDelay);
+  }
+  function dismiss() {
+    visitor?.stop();
+    visitor = undefined;
+    activity();
+  }
   function clear() {
+    clearTimeout(idleTimer);
+    idleTimer = 0;
+    visitor?.stop();
+    visitor = undefined;
+    cancelAnimationFrame(mouthFrame);
     meow.pause();
     purr.pause();
     hunt?.stop();
@@ -56,6 +101,7 @@ export function setupPaws() {
   }
   const sync = () => {
     clear();
+    activity();
     if (enabled && !motion.matches && !sprite.src) {
       sprite.src = toggle.dataset.base!;
       layer.style.setProperty('--sprite', 'url("' + sprite.src + '")');
@@ -96,6 +142,12 @@ export function setupPaws() {
 
   const tap = (x: number, y: number, charged = false) => {
     if (!enabled || motion.matches) return;
+    activity();
+    if (visitor?.pet(x,y)) {
+      play(purr);
+      return;
+    }
+    dismiss();
     const now = performance.now();
     if (hunt?.active) {
       if (hunt.pet(x,y)) {
@@ -183,8 +235,16 @@ export function setupPaws() {
   sync();
   motion.addEventListener('change', sync);
   window.addEventListener('pagehide', clear);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); });
-  window.addEventListener('resize', clear, {passive:true});
+  window.addEventListener('pageshow', activity);
+  document.addEventListener('visibilitychange', () => document.hidden ? clear() : activity());
+  window.addEventListener('resize', () => { clear(); activity(); }, {passive:true});
+  document.addEventListener('pointermove',activity,{passive:true});
+  document.addEventListener('scroll',dismiss,{capture:true,passive:true});
+  document.addEventListener('keydown',dismiss);
+  document.addEventListener('focusin',event => {
+    if (event.target instanceof Element && event.target.closest('form,input,textarea,select,[contenteditable]')) dismiss();
+  });
+  document.addEventListener('focusout',activity);
   window.addEventListener('storage', event => {
     if (event.key === soundKey) {
       soundOn = event.newValue !== 'off';
@@ -225,7 +285,7 @@ export function setupPaws() {
   } catch { /* The animation works without storage. */ }
 
   let down = 0;
-  document.addEventListener('pointerdown', () => { down = performance.now(); }, {passive:true});
+  document.addEventListener('pointerdown', () => { down = performance.now(); activity(); }, {passive:true});
   document.addEventListener('click', event => {
     if (!enabled || motion.matches || !event.detail || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const target = event.target;

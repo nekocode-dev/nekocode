@@ -1,9 +1,68 @@
+function kitten(template: HTMLTemplateElement) {
+  const cat = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
+  cat.dataset.mood = 'watch';
+  cat.dataset.mouth = 'smile';
+  return cat;
+}
+
+function decodeArt(cat: HTMLElement) {
+  return Promise.all(Array.from(cat.querySelectorAll('img'), img => img.decode()));
+}
+
+// Test the moving head in screen coordinates without blocking the underlying page.
+function strokeHead(cat: HTMLElement, px: number, py: number) {
+  if (!cat.isConnected || cat.style.visibility === 'hidden') return false;
+  const width = parseFloat(getComputedStyle(cat).fontSize);
+  const [a,b] = Array.from(cat.querySelectorAll('.eye'), e => e.getBoundingClientRect());
+  const cx = (a.left+a.right+b.left+b.right)/4;
+  const cy = (a.top+a.bottom+b.top+b.bottom)/4;
+  const ears = Array.from(cat.querySelectorAll('.ear'));
+  if (Math.hypot(px-cx,py-cy) > width * .43 && !ears.some(ear => {
+    const box = ear.getBoundingClientRect();
+    return Math.hypot(px-box.x-box.width/2,py-box.y-box.height/2) < width*.19;
+  })) return false;
+  cat.dataset.mood = 'petted';
+  ears.forEach((ear,i) => {
+    ear.getAnimations().forEach(animation => animation.cancel());
+    ear.animate([0,-9,3,-4,0].map(angle => ({
+      transform: 'rotate(' + (i ? -angle : angle) + 'deg)',
+    })),{duration:470,delay:i*75,easing:'ease-in-out'});
+  });
+  return true;
+}
+
+/** A single quiet visit per idle period. Only a deliberate pat can make sound. */
+export function idlePeek(layer: HTMLElement, template: HTMLTemplateElement, grips: HTMLTemplateElement) {
+  const cat = kitten(template);
+  cat.classList.add('idle');
+  cat.querySelector('.tail-root')!.remove();
+  cat.append(grips.content.cloneNode(true));
+  let recover = 0;
+  function stop() {
+    clearTimeout(recover);
+    cat.remove();
+  }
+  function pet(x: number, y: number) {
+    if (cat.hidden || !strokeHead(cat,x,y)) return false;
+    clearTimeout(recover);
+    recover = window.setTimeout(() => { cat.dataset.mood = 'watch'; }, 1250);
+    return true;
+  }
+  // Start the animation only once both paws and every face layer are ready.
+  cat.lastElementChild!.addEventListener('animationend',stop,{once:true});
+  // WebKit starts image loads for cloned template images when connected to the DOM.
+  cat.hidden = true;
+  layer.append(cat);
+  decodeArt(cat).then(() => { cat.hidden = false; }).catch(stop);
+  return { stop, pet };
+}
+
 /** One short-lived hunt. All positions are viewport pixels. */
 export function startPeek(
   layer: HTMLElement, template: HTMLTemplateElement, pawWidth: number, fromLeft: boolean,
   x: number, y: number, chase: (x: number, y: number) => void,
 ) {
-  const cat = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
+  const cat = kitten(template);
   // Keep the head nearly three times as wide as the extended paw, leaving space on phones.
   const width = Math.min(3.25 * pawWidth, innerWidth * .43, innerHeight * .48);
   const sign = fromLeft ? 1 : -1;
@@ -23,7 +82,6 @@ export function startPeek(
   let canChase = true;
 
   cat.dataset.edge = fromLeft ? 'left' : 'right';
-  cat.dataset.mood = 'watch';
   cat.style.fontSize = width + 'px';
   cat.style.setProperty('--lean',lean + 'px');
   // Reveal the complete face together, including on a cold cache.
@@ -121,16 +179,16 @@ export function startPeek(
 
   // Hit-test the moving face without putting a clickable layer over the page.
   function pet(px: number, py: number) {
-    if (cat.style.visibility === 'hidden' || Math.abs(px-eyeX) > width * .56) return false;
-    const [a,b] = Array.from(cat.querySelectorAll('.eye'), e => e.getBoundingClientRect());
-    const cx = (a.left+a.right+b.left+b.right)/4;
-    const cy = (a.top+a.bottom+b.top+b.bottom)/4;
-    if (Math.hypot(px-cx,py-cy) > width * .43) return false;
+    if (!strokeHead(cat,px,py)) return false;
     cancelChase();
     linger();
-    cat.dataset.mood = 'petted';
     recover = window.setTimeout(() => { cat.dataset.mood = 'watch'; }, 1650);
     return true;
+  }
+
+  function mouth(time: number) {
+    const pose = time < .055 || time >= .51 ? 'smile' : time < .14 || time > .38 ? 'chirp' : 'meow';
+    if (cat.dataset.mouth !== pose) cat.dataset.mouth = pose;
   }
 
   function pounce(node: HTMLElement, px: number, py: number, radius: number, delay: number) {
@@ -156,15 +214,16 @@ export function startPeek(
 
   look();
   layer.append(cat);
-  Promise.all(Array.from(cat.querySelectorAll('img'), img => img.decode()))
+  decodeArt(cat)
     .then(() => { cat.style.visibility = 'visible'; })
     .catch(stop);
   cat.style.transition = 'transform .32s cubic-bezier(.22,.7,.3,1)';
   document.addEventListener('pointermove',follow,{passive:true});
   linger();
   return {
-    fromLeft, aim, pounce, pet, tickle, stop,
+    fromLeft, aim, pounce, pet, tickle, stop, mouth,
     get active() { return cat.isConnected && !cat.classList.contains('retreat'); },
-    get shoulderY() { return eyeY + (above ? .38 : -.32) * width; },
+    // Reach past the nearer cheek, including when the cursor crosses eye level.
+    get shoulderY() { return eyeY + (pointerY >= eyeY ? .29 : -.29) * width; },
   };
 }

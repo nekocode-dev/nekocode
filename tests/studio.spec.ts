@@ -143,6 +143,9 @@ test('Neko can catch a tap on the right, be petted and leave instantly on reduce
     }));
   });
   await expect(cat).toHaveAttribute('data-edge','right');
+  await expect(page.locator('.paw-tap.bonus')).toHaveAttribute('data-side','right');
+  await expect(page.locator('.paw-tap.bonus')).toHaveCSS('z-index','2');
+  await expect(cat).toHaveCSS('z-index','1');
   const ratio = await page.evaluate(() => {
     const width = (selector: string) => parseFloat(getComputedStyle(document.querySelector(selector)!).width);
     return width('.neko-face') / width('.paw-tap.bonus .limb');
@@ -235,9 +238,11 @@ test('the meow, purr, tail and sound preference respond to real taps', async ({p
   await summon();
   await expect(page.locator('[data-neko-meow]')).toHaveAttribute('data-played','yes');
   await expect(cat.locator('.neko-tail img')).toHaveAttribute('src',/neko-tail\.webp$/);
-  for (const part of ['.eye-white','.pupil','.glint','.happy-lid']) {
+  for (const part of ['.eye-white','.pupil','.glint','.happy-lid','.ear','.blush','.whiskers']) {
     await expect(cat.locator(part)).toHaveCount(2);
   }
+  await expect(cat.locator('.nose')).toHaveCount(1);
+  await expect(cat.locator('.mouth')).toHaveCount(3);
   await cat.locator('.tail-root').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
   const before = await tail.boundingBox();
   await expect.poll(()=>tail.boundingBox()).not.toEqual(before);
@@ -266,4 +271,42 @@ test('the meow, purr, tail and sound preference respond to real taps', async ({p
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(speaker).toBeHidden();
   await expect(tail).toHaveCount(0);
+});
+
+test('Neko waits for quiet, hooks both paws over the edge, and accepts a head pat', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.clock.install({time:new Date('2026-01-01T12:00:00Z')});
+  await page.goto('/team/');
+  await page.clock.pauseAt(new Date('2026-01-01T12:01:00Z'));
+  await page.keyboard.press('Shift');
+  const idle = page.locator('.neko-peek.idle');
+  await page.clock.fastForward(7500);
+  await expect(idle).toHaveCount(0);
+  await page.mouse.move(110,160);
+  await page.clock.fastForward(1000);
+  await expect(idle).toHaveCount(0);
+  await page.clock.fastForward(7150);
+  await expect(idle.locator('.grip')).toHaveCount(2);
+  await expect(idle.locator('.nose')).toBeVisible();
+  await expect(idle.locator('.neko-tail')).toHaveCount(0);
+  await expect(page.locator('[data-neko-meow]')).toHaveJSProperty('paused',true);
+  const result = await idle.evaluate(el=>{
+    // Hold the head halfway through the glance and sample the real moving hit area.
+    for (const animation of el.getAnimations({subtree:true})) {
+      animation.pause();
+      animation.currentTime = 2200;
+    }
+    const [a,b]=Array.from(el.querySelectorAll('.eye'),eye=>eye.getBoundingClientRect());
+    const clientX=(a.left+b.right)/2, clientY=(a.top+b.bottom)/2;
+    document.querySelector('.duo')!.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1,clientX,clientY}));
+    return {visible:clientY < innerHeight && clientY > innerHeight*.8,
+      flicks:Array.from(el.querySelectorAll('.ear'),ear=>ear.getAnimations().length)};
+  });
+  expect(result).toEqual({visible:true,flicks:[1,1]});
+  await expect(idle).toHaveAttribute('data-mood','petted');
+  await page.evaluate(()=>document.dispatchEvent(new Event('scroll')));
+  await expect(idle).toHaveCount(0);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.clock.fastForward(8500);
+  await expect(idle).toHaveCount(0);
 });
