@@ -27,7 +27,9 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
   const screenX = (s:number) => side === 1 ? view.left+s : view.right-s;
   const perch = Math.min(view.height*.34, width*(.85 + Math.random()*.48));
   const high = scene==='leap' || scene==='perch' || scene==='hide';
-  const pause = high ? 2220 : 1840 + Math.random()*520;
+  // Leave a full beat on the ground for a touch grab after the high peek.
+  const pause = high ? 2920 : 2050 + Math.random()*470;
+  let approachUntil = 0;
   const first = view.width*.18;
   const ambush = Math.min(view.width*.44, first+width*.68);
   const second = view.width-first;
@@ -174,6 +176,7 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
     const now=performance.now();
     actor.style.setProperty('--mx',String(Math.sign(dx)*side*facing));
     actor.style.setProperty('--my',String(Math.sign(dy)));
+    if (!swipes && !tap) approachUntil=now+850;
     if (tap ? now-lastTap>220 : now-lastHover>1400 && now-lastTap>800) {
       if (tap) {
         lastTap=now;
@@ -206,7 +209,7 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
       if (!ready || start===undefined) return;
       cat.classList.add('engaged');
       if (goodbye || !canStrike || swipes===2 || (!chase && swipes)) return;
-      if (!swipes ? time-start<pause : time-launch<Math.max(2300,1000+sprint)) return;
+      if (!swipes ? time-start<pause || time<approachUntil : time-launch<Math.max(2300,1000+sprint)) return;
       // A free paw between climbing steps can still be several steps away.
       const gap = Math.abs(screenX(distance)-cat.getBoundingClientRect().left);
       if (gap > width*.82) return;

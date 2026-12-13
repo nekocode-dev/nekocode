@@ -9,6 +9,13 @@
 .mouse-visit .mumo-toy,.mouse-visit .mumo-hello{position:absolute;bottom:0;left:0;height:auto;pointer-events:none;filter:drop-shadow(0 1px 1px #4a213540)}
 .mumo-toy{width:min(clamp(26px,3.1vw,43px),10vw);transform-origin:center bottom;visibility:hidden}
 .mumo-hello{width:clamp(19px,2.4vw,31px);margin-left:calc(clamp(19px,2.4vw,31px)*-.5)}
+/* Only the painted body is a drag handle. The rest of the page can scroll. */
+.can-drag .mumo {touch-action:none;user-select:none;-webkit-touch-callout:none}
+.can-drag .mumo::after{content:"";position:absolute;inset:22% 0 0 25%;border-radius:50%;pointer-events:auto;touch-action:none;cursor:grab}
+.can-drag[data-pressed] .mumo::after{cursor:grabbing}
+.can-drag[data-play]{z-index:4}
+.can-drag[data-play="held"] .mumo{filter:drop-shadow(0 5px 4px #4a21355c) drop-shadow(0 0 3px #fff1d6)}
+.can-drag[data-play="held"] .mm-tail,.can-drag[data-play="held"] .mm-tip{animation-duration:.6s}
 .mumo :is(i,img,b){position:absolute;display:block;pointer-events:none;max-width:none}
 .mumo img{height:auto}
 .mm-pose,.mm-face{inset:0;transform-origin:65% 69%}

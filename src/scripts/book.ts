@@ -108,7 +108,7 @@ function select(leaf:string,game?:string) {
     find('[data-call]').hidden=disabled;
     find('[data-mumo]').hidden=disabled;
     find('[data-call-tip]').textContent=disabled ? 'You can play here with page effects off.' :
-      'Call Mumo for a surprise with Neko. Tap the mouse to say hi!';
+      'Drag Mumo to tease Neko, then let go for a chase. Tap Mumo to say hi!';
   }
   if(leaf==='arcade')void enterArcade(game);
   if(leaf==='card') renderCard();

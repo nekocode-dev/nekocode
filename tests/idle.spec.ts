@@ -154,3 +154,64 @@ test('greeting Mumo with a tap earns a heart and a goodbye peek',async({page})=>
   await expect(page.locator('.mouse-visit')).toHaveAttribute('data-goodbye','end',{timeout:14000});
   await expect(page.locator('.mouse-visit')).toHaveCount(0);
 });
+
+test('drag Mumo across the page, tease Neko up high, then release for a chase',async({page})=>{
+  const cat=await quiet(page,true);
+  const visit=page.locator('.mouse-visit');
+  await expect(cat).toHaveAttribute('data-chase','mumo');
+  await page.clock.runFor(32);
+  await page.clock.fastForward(2100);
+  const body=visit.locator('.mm-rump');
+  const start=(await body.boundingBox())!;
+  const {width,height}=page.viewportSize()!;
+  const catX=()=>cat.evaluate(c=>c.getBoundingClientRect().left);
+  const initial=await catX();
+  await page.mouse.move(start.x+start.width/2,start.y+start.height/2);
+  await page.mouse.down();
+  const x=width*.87,y=height*.36;
+  await page.mouse.move(x,y);
+  await expect(visit).toHaveAttribute('data-play','held');
+  await page.clock.resume();
+  await expect.poll(catX,{timeout:7000}).toBeGreaterThan(initial+width*.12);
+  await expect(cat).toHaveAttribute('data-swat','right',{timeout:6500});
+  const held=(await body.boundingBox())!;
+  expect(Math.abs(held.x+held.width/2-x)).toBeLessThan(14);
+  expect(Math.abs(held.y+held.height/2-y)).toBeLessThan(14);
+  await page.mouse.move(width*.13,height*.4);
+  await expect.poll(catX,{timeout:7000}).toBeLessThan(width*.4);
+  await expect(visit).toHaveAttribute('data-play','held');
+  await page.mouse.up();
+  await page.waitForFunction(()=>document.querySelector('.mouse-visit')?.getAttribute('data-play')==='run');
+  await page.waitForFunction(()=>document.querySelector('.mouse-visit[data-play=dodge]') &&
+    document.querySelector('.idle[data-swat]'),null,{timeout:6800});
+  await expect(visit).toHaveCount(0,{timeout:6000});
+  await expect(page.locator('.paw-tap,.paw-print')).toHaveCount(0);
+  expect(await page.evaluate(()=>scrollY)).toBe(0);
+});
+
+test('a paper chase can be grabbed, caught again mid-fall and dismissed',async({page})=>{
+  await page.clock.install({time:new Date('2026-01-01T12:00:00Z')});
+  await page.goto('/team/');
+  await page.clock.pauseAt(new Date('2026-01-01T12:01:00Z'));
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('neko-paper',{detail:true})));
+  const visit=page.locator('.paper-dash');
+  await expect(visit).toHaveClass(/can-drag/);
+  await page.clock.runFor(40);
+  await page.clock.fastForward(1100);
+  for(let i=0;i<2;i++) {
+    const r=(await visit.locator('.mm-rump').boundingBox())!;
+    await page.mouse.move(r.x+r.width/2,r.y+r.height/2);
+    await page.mouse.down();
+    await page.mouse.move(180,110+i*90);
+    await expect(visit).toHaveAttribute('data-play','held');
+    await expect(visit.locator(':scope > img')).toHaveCount(0);
+    if(!i) {
+      await page.mouse.up();
+      await page.clock.runFor(80);
+      await expect(visit).toHaveAttribute('data-play','fall');
+    }
+  }
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(page.locator('.can-drag,.idle,.paper-dash')).toHaveCount(0);
+});

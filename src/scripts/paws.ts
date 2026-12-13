@@ -284,6 +284,10 @@ export function setupPaws() {
     let start=0;
     function run(time:number){
       if(!cat.active||!runner.isConnected)return endPaper();
+      if(runner.hasAttribute('data-pressed')) {
+        paperFrame=requestAnimationFrame(run);
+        return;
+      }
       start ||= time;
       const t=(time-start)/1000;
       const ease=(v:number)=>{const u=Math.min(1,Math.max(0,v));return u*u*(3-2*u)};
@@ -309,7 +313,9 @@ export function setupPaws() {
       paperFrame=requestAnimationFrame(run);
     }
     Promise.all(assets.map(img=>img.decode())).then(()=>{
-      if(runner.isConnected)paperFrame=requestAnimationFrame(run);
+      if(!runner.isConnected)return;
+      cat.enableDrag(runner,()=>{cancelAnimationFrame(paperFrame);paperFrame=0;});
+      paperFrame=requestAnimationFrame(run);
     }).catch(()=>runner.remove());
   });
   window.addEventListener('neko-purr',()=>{ if(enabled && !motion.matches) play(purr); });
@@ -409,7 +415,7 @@ export function setupPaws() {
   document.addEventListener('click', event => {
     if (!enabled || motion.matches || !event.detail || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const target = event.target;
-    if (!(target instanceof Element) || target.closest('.neko-controls')) return;
+    if (!(target instanceof Element) || target.closest('.neko-controls,.mouse-visit,.paper-dash')) return;
     if (target.closest('[data-no-paws]')) {
       visitor?.leaveChase();
       return;

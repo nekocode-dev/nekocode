@@ -1,6 +1,7 @@
 import { ledgeStep } from './ledge';
 import { availableChick, stageChase } from './chickChase';
 import { prepareMouse, stageMouse } from './mouseChase';
+import { mouseDrag } from './mouseDrag';
 
 function kitten(template: HTMLTemplateElement) {
   const cat = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
@@ -60,7 +61,8 @@ export function idlePeek(
   let moved = false;
   let previousAim: Cursor | undefined;
   let swing: Animation | undefined;
-  let chase: ReturnType<typeof stageChase | typeof stageMouse> | undefined;
+  let chase: ReturnType<typeof stageChase | typeof stageMouse | typeof mouseDrag> | undefined;
+  let drag: ReturnType<typeof mouseDrag> | undefined;
   let ledge: HTMLElement | undefined;
   const contact = 265;
 
@@ -143,7 +145,7 @@ export function idlePeek(
     }
   }
 
-  function swat(aim: Cursor, kind: 'try'|'miss'|'tag'|'bat' = 'try') {
+  function swat(aim: Cursor, kind: 'try'|'miss'|'tag'|'bat'|'tease' = 'try') {
     const hold = kind==='tag' ? 510 : 0;
     const duration = 720+hold;
     const center = middle + offset;
@@ -151,7 +153,14 @@ export function idlePeek(
     const grip = paws[left ? 0 : 1].getBoundingClientRect();
     const wrist = grip.x + grip.width / 2;
     const x = aim.x - center;
-    const y = Math.min(aim.y - bottom, -.055 * width);
+    // A high mouse gets a short spring and an outstretched paw. The gaze
+    // still follows the real mouse, even when it is well beyond reach.
+    const high = kind==='tease' && bottom-aim.y>width*.78;
+    if (high) cat.querySelector('.neko-bob')!.animate([
+      {translate:'0 0'}, {translate:'0 .05em',offset:.14},
+      {translate:'0 -.14em',offset:.39}, {translate:'0 .02em',offset:.8}, {translate:'0 0'}
+    ],{duration:650,easing:'ease-in-out'});
+    const y = Math.max(high ? -width*.97 : -Infinity,Math.min(aim.y - bottom, -.055 * width));
     const angle = Math.atan2(aim.x - wrist, width * .16 - y);
     const pose = (dx: number, dy: number, turn: number) =>
       'translate(' + dx + 'px,' + dy + 'px) rotate(' + turn + 'rad)';
@@ -169,6 +178,7 @@ export function idlePeek(
     // Lock the aim at launch. The eyes keep tracking a last-second dodge.
     impact = window.setTimeout(() => {
       const caught = kind==='tag' || kind==='bat' ||
+        (kind==='tease' && drag?.withinReach(aim) && bottom-aim.y<width*.98) ||
         (kind==='try' && cursor && Math.hypot(cursor.x-aim.x,cursor.y-aim.y) < width * .14);
       if(kind==='try'&&!caught) window.dispatchEvent(new CustomEvent('neko-miss',{detail:aim.x}));
       cat.dataset.mood = caught ? 'caught' : 'missed';
@@ -182,11 +192,40 @@ export function idlePeek(
   }
 
   let takeover = 0;
+  function enableDrag(node:HTMLElement,stopPaper?:()=>void) {
+    const press=()=>{
+      clearTimeout(takeover);
+      takeover=0;
+      moved=false;
+    };
+    drag=mouseDrag(node,cat,layer,press,()=>{
+      press();
+      stopPaper?.();
+      clearTimeout(release);
+      clearTimeout(impact);
+      clearTimeout(recover);
+      playing=allowed=false;
+      previousAim=undefined;
+      delete cat.dataset.escape;
+      cat.style.removeProperty('--duck');
+      cat.dataset.chase='mumo';
+      cat.dataset.mood='watch';
+      cat.dataset.mouth='smile';
+      chase=drag;
+      if (!frame && !cat.hidden) frame=requestAnimationFrame(track);
+    },()=>{
+      const box=node.querySelector('.mm-rump')!.getBoundingClientRect();
+      greetMouse(box.left+box.width/2,box.top+box.height/2);
+    });
+  }
+
   function leaveChase() {
     clearTimeout(takeover);
     takeover=0;
     if (cat.hidden) mode = 'called';
     if (!chase) return;
+    drag?.dispose();
+    drag=undefined;
     chase.finish(false);
     chase = undefined;
     previousAim = undefined;
@@ -197,6 +236,10 @@ export function idlePeek(
   function track(time: number) {
     frame = 0;
     if (!cat.isConnected || cat.hidden) return;
+    if (drag?.pending) {
+      frame=requestAnimationFrame(track);
+      return;
+    }
     if (chase && (moved || !chase.active())) leaveChase();
     const point = chase?.target(time) ?? cursor;
     if (!point) {
@@ -216,9 +259,9 @@ export function idlePeek(
     }
     if (chase) {
       const up = ready();
-      if (up && !chase.searching(time)) pursue(point.x, dt, .71);
+      if (up && !chase.searching(time)) pursue(point.x, dt, 'clearance' in chase ? chase.clearance : .71);
       chase.update(time,up,!pull && !swing && cat.dataset.mood === 'watch',
-        (kind?:'tag'|'bat')=>swat(point,kind ?? 'miss'));
+        (kind?:'tag'|'bat'|'tease')=>swat(point,kind ?? 'miss'));
     } else if (playing || pull) {
       const distance = Math.hypot(Math.abs(point.x-middle-offset)-width*.47,bottom-point.y);
       if (distance > width) previousAim = undefined;
@@ -249,12 +292,16 @@ export function idlePeek(
   }
 
   function follow(point?: Cursor, canSwat = false, motion = !!point) {
+    if (drag && (drag.pressed || chase===drag)) {
+      if (!frame && cat.isConnected && !cat.hidden) frame=requestAnimationFrame(track);
+      return;
+    }
     cursor = point;
     allowed = canSwat;
     if (point && motion && chase && 'greet' in chase) {
       // Give the pointer time to reach Mumo before handing control to Neko.
       if (!greetMouse(point.x,point.y,false) && !takeover) {
-        takeover=window.setTimeout(()=>{ takeover=0; moved=true; },320);
+        takeover=window.setTimeout(()=>{ takeover=0; moved=true; },850);
       }
       return;
     }
@@ -275,6 +322,8 @@ export function idlePeek(
   function stop() {
     cancelAnimationFrame(frame);
     clearTimeout(takeover);
+    drag?.dispose();
+    drag=undefined;
     chase?.finish(document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches);
     chase = undefined;
     ledge?.remove();
@@ -310,6 +359,7 @@ export function idlePeek(
     cat.hidden = false;
     if (runner && !moved && mode === 'mouse') {
       chase = stageMouse(runner,cat,layer);
+      enableDrag(runner);
     } else {
       runner?.remove();
       const bird = mode === 'idle' && !moved && availableChick();
@@ -320,10 +370,10 @@ export function idlePeek(
       }
     }
     measure();
-    if (chase) position(chase.initial);
+    if (chase && 'initial' in chase) position(chase.initial);
     follow(cursor,allowed,moved);
   }).catch(stop);
-  return { stop, pet, playAt, greetMouse, follow, measure, leaveChase, get active() { return cat.isConnected; } };
+  return { stop, pet, playAt, greetMouse, enableDrag, follow, measure, leaveChase, get active() { return cat.isConnected; } };
 }
 
 /** One short-lived hunt. All positions are viewport pixels. */
