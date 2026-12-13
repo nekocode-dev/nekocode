@@ -6,8 +6,8 @@ interface Props { items?: NavItem[]; }
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const { items = [
   { label: 'Home', href: '/' },
-  { label: 'Games', href: '/games', isActive: path === '/games' || path === '/apps/sarsa' },
-  { label: 'Apps', href: '/apps' },
+  { label: 'Games', href: '/games', isActive: path === '/games' || /^\/apps\/(sarsa|chickubo)(\/|$)/.test(path) },
+  { label: 'Apps', href: '/apps', isActive: path === '/apps' || /^\/apps\/(beanbop|flipfocus)(\/|$)/.test(path) },
   { label: 'Team', href: '/team' },
 ] } = Astro.props;
 const links = items.map(link => ({ ...link, current: link.isActive ?? (path === link.href) }));

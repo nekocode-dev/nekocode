@@ -2,7 +2,7 @@
 /**
  * FlipFocusTestimonials - Premium testimonial carousel for FlipFocus
  * Fetches testimonials from Google Sheet via Apps Script API
- * Falls back to placeholder data if API unavailable
+ * Only show reviews when the configured source returns them.
  */
 
 interface Props {
@@ -32,37 +32,7 @@ function getInitials(name: string): string {
   return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 }
 
-// Fallback testimonials (used if API fails or during development)
-const fallbackTestimonials: Testimonial[] = [
-  {
-    name: "Alex Chen",
-    initials: "AC",
-    role: "Medical Student",
-    rating: 5,
-    quote: "FlipFocus transformed my USMLE prep. The FSRS algorithm helps me retain so much more!",
-    gradient: gradients[0]
-  },
-  {
-    name: "Sarah Kim",
-    initials: "SK",
-    role: "Language Learner",
-    rating: 5,
-    quote: "The most beautiful flashcard app I've used. Game modes make studying addictive!",
-    gradient: gradients[1]
-  },
-  {
-    name: "Marcus Johnson",
-    initials: "MJ",
-    role: "Software Developer",
-    rating: 5,
-    quote: "OCR scanning is a game changer. I create cards from textbooks in seconds!",
-    gradient: gradients[2]
-  }
-];
-
-// Fetch testimonials from Google Apps Script API
-let testimonials: Testimonial[] = fallbackTestimonials;
-
+let testimonials: Testimonial[] = [];
 const googleScriptUrl = import.meta.env.PUBLIC_GOOGLE_SCRIPT_URL;
 
 if (googleScriptUrl) {
@@ -81,13 +51,13 @@ if (googleScriptUrl) {
       }));
     }
   } catch (error) {
-    console.warn('Failed to fetch testimonials, using fallback:', error);
+    console.warn('Failed to fetch testimonials, skipping reviews:', error);
   }
 }
 ---
 
-<section class:list={["testimonials-section", className]}>
-  <div class="testimonials-header reveal">
+{testimonials.length > 0 && <section class:list={["testimonials-section", className]}>
+  <div class="testimonials-header">
     <span class="section-badge">User Reviews</span>
     <h2 class="text-title-1">Loved by <span class="gradient-text">Learners</span></h2>
     <p class="section-subtitle">See what students and professionals are saying about FlipFocus</p>
@@ -148,12 +118,12 @@ if (googleScriptUrl) {
       </button>
     </div>
   </div>
-</section>
+</section>}
 
 <script>
   import EmblaCarousel from 'embla-carousel';
   
-  document.addEventListener('astro:page-load', () => {
+  function setupReviews() {
     const emblaNode = document.getElementById('embla-viewport') as HTMLElement;
     const dotsContainer = document.getElementById('embla-dots');
     const prevBtn = document.getElementById('embla-prev');
@@ -217,7 +187,8 @@ if (googleScriptUrl) {
     emblaNode.addEventListener('mouseleave', startAutoplay);
     
     startAutoplay();
-  });
+  }
+  setupReviews();
 </script>
 
 <style>

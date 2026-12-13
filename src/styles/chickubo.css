@@ -1,0 +1,138 @@
+@font-face {
+  font-family:'Baloo 2'; font-weight:400 800; font-display:swap;
+  src:url('/fonts/baloo2-latin.woff2') format('woff2');
+}
+/* The title art was composed for landscape. On phones use the field set
+   and place each hen independently so both stay in view. */
+.chickubo {
+  --chocolate:#431f10;
+  --sun:#ffbd36;
+  --display: 'Baloo 2', var(--font-display);
+  color:var(--chocolate);
+}
+.chickubo button { color:inherit; cursor:pointer; font-family:var(--display); padding:0; background:none; border:0; }
+.chickubo .barn { position:relative; isolation:isolate; background:#ffda99; aspect-ratio:1842/854; overflow:hidden; }
+.chickubo .scenery { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.chickubo h1 { position:absolute; width:43%; left:28.5%; top:10%; }
+.chickubo h1 img { width:100%; height:auto; filter:drop-shadow(0 .4vw #67390e3b); animation:drift 5s ease-in-out infinite; }
+@keyframes drift { 50% { transform:translateY(-3%) rotate(1deg); } }
+.chickubo .barn-links { position:absolute; inset:49% 0 auto; display:grid; justify-items:center; gap:1.35vw; }
+.chickubo .farm-button,.chickubo .utilities button {
+  display:inline-flex; align-items:center; justify-content:center; gap:.38em; white-space:nowrap;
+  min-height:2.7em; padding:.45em 1.13em; border-radius:1em;
+  background:linear-gradient(#ffdf58,var(--sun) 85%); border:max(2px,.13em) solid var(--chocolate);
+  box-shadow:inset 0 .16em #fff6bc, inset 0 -.15em #ef8720,0 .16em var(--chocolate),0 .32em #69350d36;
+  color:var(--chocolate); font:800 clamp(16px,1.57vw,32px)/1 var(--display);
+}
+.chickubo .farm-button svg { width:1.17em; height:1.17em; }
+.chickubo .farm-button.light,.chickubo .utilities button {
+  background:linear-gradient(white,#ffe6b5); box-shadow:inset 0 -.15em #f6c475,0 .16em var(--chocolate),0 .32em #69350d36;
+}
+.chickubo .farm-button.light { font-size:clamp(15px,1.32vw,28px); }
+.chickubo .farm-button:hover,.chickubo .utilities button:hover { filter:brightness(1.08); transform:translateY(-2px); }
+.chickubo .farm-button:active,.chickubo .utilities button:active { transform:translateY(3px); }
+.chickubo .utilities { position:absolute; top:4%; right:2.4%; display:flex; gap:12px; }
+.chickubo .utilities button { padding:0; min-height:auto; width:clamp(44px,3.7vw,72px); aspect-ratio:1; border-radius:50%; }
+.chickubo .utilities svg { width:60%; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+.chickubo [aria-pressed=true] .off,.chickubo [aria-pressed=false] .on,.chickubo .mobile-hen { display:none; }
+.chickubo .wander { position:absolute; width:max(6.7%,48px); bottom:6%; left:47%; animation:ramble 13s infinite ease-in-out; }
+.chickubo .wander:is(:hover,:focus-visible,.happy) { animation-play-state:paused; }
+.chickubo .wander::before { content:''; position:absolute; inset:85% 5% -3%; background:#753b1e35; border-radius:50%; }
+.chickubo .wander img { width:100%; transform-origin:bottom; animation:hop .54s infinite ease-in-out; }
+.chickubo .wander span { position:absolute; left:72%; top:-46%; font-size:clamp(24px,2.4vw,50px); line-height:1; color:#ff4654; -webkit-text-stroke:1.5px #421609; opacity:0; }
+.chickubo .wander.happy span { opacity:1; animation:peep .7s ease-out both; }
+@keyframes ramble {
+  0%,100% { transform:translateX(-138%); }
+  44%,48% { transform:translateX(138%); }
+  50%,54% { transform:translateX(138%) scaleX(-1); }
+  94%,98% { transform:translateX(-138%) scaleX(-1); }
+}
+@keyframes hop { 0%,100% { transform:scale(1.05,.95); } 46% { transform:translateY(-12%) rotate(4deg); } }
+@keyframes peep { 0% { transform:scale(.3); } 80%,100% { transform:translateY(-40%) rotate(16deg); } }
+.chickubo .rounds { display:grid; grid-template-columns: .9fr 1.1fr; align-items:center; gap:5vw; padding-block:clamp(48px,6vw,110px); scroll-margin-top:72px; }
+.chickubo .farm-label { font:800 clamp(14px,1vw,19px)/1.4 var(--display); color:#924412; letter-spacing:.14em; text-transform:uppercase; margin:0 0 8px; }
+.chickubo .studio-heading,.chickubo .studio-title { font-family:var(--display); }
+.chickubo .stations { display:flex; flex-wrap:wrap; gap:10px; margin-block:1.8vw; }
+.chickubo .stations button {
+  display:flex; align-items:center; gap:.35em; border:2px solid #d8ae75; background:#fffdf7;
+  border-radius:14px; padding:.48em .8em; font-weight:760; font-size:clamp(15px,1.27vw,22px);
+}
+.chickubo .stations button:hover { background:#ffecb9; }
+.chickubo .stations button[aria-pressed=true] { background:#ffcc50; border-color:var(--chocolate); box-shadow:0 2px var(--chocolate); }
+.chickubo .stations img { width:1.58em; height:1.55em; object-fit:contain; }
+.chickubo h3 { font:800 clamp(23px,2vw,36px)/1.18 var(--display); }
+.chickubo [data-story] p,.chickubo .farewell p { margin:8px 0 0; font-size:clamp(16px,1.2vw,22px); line-height:1.55; color:#674b36; }
+.chickubo .vistas {
+  position:relative; aspect-ratio:1.65; border-radius:8% 8% 7% 7% / 12%; overflow:hidden;
+  border:4px solid var(--chocolate); box-shadow:0 6px #bd783d,0 10px var(--chocolate); background:#ffd482;
+}
+.chickubo .vista { position:absolute; inset:0; animation:visit .35s both; }
+@keyframes visit { from { opacity:.4; transform:scale(1.03); } }
+.chickubo .house { position:absolute; width:94%; left:3%; bottom:22%; }
+.chickubo .roost { display:flex; position:absolute; width:89%; left:5%; bottom:36%; }
+.chickubo .roost img { width:25%; transform-origin:bottom; animation:peck 3s var(--delay) infinite; }
+@keyframes peck { 30%,56% { transform:none; } 39%,50% { transform:rotate(7deg) scale(1.03,.92); } }
+.chickubo .eggs { position:absolute; inset:auto 19% 11%; display:flex; justify-content:space-between; }
+.chickubo .eggs img { width:10%; rotate:-9deg; }
+.chickubo .plots { position:absolute; bottom:15%; left:2%; width:96%; }
+.chickubo .plants { position:absolute; inset:auto 4% 29%; display:flex; align-items:end; }
+.chickubo .plants img { width:20%; animation:sprout .49s var(--delay) cubic-bezier(.3,1.65,.45,1) both; transform-origin:bottom; }
+@keyframes sprout { from { transform:scale(.01); } }
+.chickubo .nests { display:flex; align-items:end; justify-content:space-between; position:absolute; inset:auto 4% 18%; }
+.chickubo .nests div { position:relative; width:31%; }
+.chickubo .nests div:nth-child(2) { margin-bottom:10%; }
+.chickubo .nests img { width:100%; }
+.chickubo .nests img:last-child { position:absolute; bottom:0; }
+.chickubo .nests .rock,.chickubo .nests .baby { position:absolute; bottom:35%; width:41%; left:29%; transform-origin:bottom; animation:rock 2.8s var(--delay) infinite; }
+.chickubo .nests .baby { width:64%; left:18%; animation:hop 1.4s infinite; }
+@keyframes rock { 35%,58% { transform:none; } 42% { transform:rotate(12deg); } 51% { transform:rotate(-9deg); } }
+.chickubo .flock { background:#ffedc1; padding-block:clamp(42px,5vw,80px); text-align:center; }
+.chickubo .collection { display:grid; grid-template-columns:repeat(8,1fr); gap:1vw; margin:2vw auto 1vw; }
+.chickubo .collection button { display:grid; grid-template-rows:1fr auto; justify-items:center; border-radius:12px; align-items:end; min-width:0; }
+.chickubo .collection img { grid-area:1/1; width:100%; }
+.chickubo .collection .shell { width:61%; margin-block:20% 11%; transform-origin:bottom; }
+.chickubo .collection .hay { z-index:1; }
+.chickubo .collection button:hover :is(.shell,.hatched) { animation:rock 1.3s infinite -.39s; }
+.chickubo .collection .hatched { margin-block:1% 12%; animation:sprout .38s cubic-bezier(.34,1.64,.6,1); transform-origin:bottom; }
+.chickubo .collection span { font:760 clamp(14px,1.13vw,20px)/1.1 var(--display); min-height:2.2em; margin-top:12px; }
+.chickubo .progress-row { display:flex; justify-content:center; align-items:center; gap:20px; font:700 clamp(16px,1.23vw,21px)/1.2 var(--display); }
+.chickubo [data-reset] { text-decoration:underline; min-height:44px; font-weight:inherit; white-space:nowrap; }
+.chickubo [data-reset]:disabled { opacity:.6; cursor:default; }
+.chickubo .farewell { display:flex; gap:2vw; align-items:center; background:#ffedc1; border-radius:35px; padding:3vw; }
+.chickubo .farewell img { width:10%; }
+.chickubo .farewell a { margin-left:auto; }
+.chickubo .policies { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:0 24px; margin:24px auto 44px; padding-inline:20px; }
+.chickubo .policies a { line-height:44px; text-decoration:underline; text-underline-offset:4px; }
+.chickubo.still * { animation:none !important; transition:none !important; }
+.chickubo .out-of-view * { animation-play-state:paused !important; }
+@media(max-width:1080px) {
+  .chickubo .collection { grid-template-columns:repeat(4,1fr); width:min(100%,680px); column-gap:3vw; }
+  .chickubo .stations button { padding:.45em .55em; }
+  .chickubo .stations { gap:6px; }
+}
+@media(max-width:900px) {
+  .chickubo .rounds { grid-template-columns:1fr; max-width:650px; }
+  .chickubo .stations { margin-block:21px; }
+}
+@media(max-width:760px) {
+  .chickubo .barn { height:clamp(475px,128vw,624px); aspect-ratio:auto; }
+  .chickubo .utilities { top:16px; right:16px; }
+  .chickubo h1 { top:17%; left:50%; transform:translateX(-50%); width:min(88%,430px); }
+  .chickubo .barn-links { top:46%; gap:15px; }
+  .chickubo .farm-button { font-size:clamp(17px,4vw,21px); }
+  .chickubo .farm-button.light { font-size:16px; }
+  .chickubo .mobile-hen { display:block; position:absolute; width:min(27%,132px); bottom:7%; left:6%; animation:peck 3s infinite; transform-origin:bottom; }
+  .chickubo .mobile-hen.other { left:auto; right:6%; scale:-1 1; animation-delay:-1s; }
+  .chickubo .wander { width:min(13%,72px); left:44%; --range:68%; animation-name:waddle; }
+  @keyframes waddle { 0%,100% { transform:translateX(-65%); } 50% { transform:translateX(65%); } }
+  .chickubo .farewell { flex-direction:column; padding:28px; text-align:center; }
+  .chickubo .farewell img { width:86px; }
+  .chickubo .farewell a { margin:16px 0 0; }
+  .chickubo .farewell h2 { justify-content:center; }
+  .chickubo .collection { margin-block:22px; gap:14px 8px; }
+}
+@media(max-width:390px) {
+  .chickubo .stations button { font-size:14px; padding-inline:.34em; }
+  .chickubo .stations img { width:1.28em; }
+  .chickubo .collection { grid-template-columns:repeat(3,1fr); }
+}

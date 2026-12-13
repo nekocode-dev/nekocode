@@ -75,7 +75,7 @@ export function setupPaws() {
     if (!enabled || motion.matches || document.hidden || hunt?.active ||
         document.activeElement?.closest('form,input,textarea,select,[contenteditable]') ||
         document.querySelector('dialog[open], [aria-modal="true"]:not([hidden])')) return;
-    visitor?.stop();
+    if (visitor?.active) return;
     visitor = idlePeek(layer,face,grips,cursor);
   }
   function activity() {
@@ -152,6 +152,7 @@ export function setupPaws() {
       play(purr);
       return;
     }
+    if (visitor?.playAt(x,y)) return;
     dismiss();
     const now = performance.now();
     if (hunt?.active) {
@@ -315,7 +316,7 @@ export function setupPaws() {
   document.addEventListener('click', event => {
     if (!enabled || motion.matches || !event.detail || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const target = event.target;
-    if (!(target instanceof Element) || target.closest('.neko-controls')) return;
+    if (!(target instanceof Element) || target.closest('.neko-controls,[data-no-paws]')) return;
     if (target.closest('form, label, input, textarea, select, [contenteditable], dialog')) {
       clear();
       return;

@@ -408,3 +408,37 @@ test('the tail curls away from high and low taps without leaving the viewport', 
     expect(pose).toEqual({above:y>.5,inside:true});
   }
 });
+
+test('Neko follows sustained play to both edges and settles after the last move', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.clock.install({time:new Date('2026-01-01T00:00:00Z')});
+  await page.goto('/team/');
+  await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
+  await page.keyboard.press('Shift');
+  await page.clock.fastForward(8300);
+  const cat=page.locator('.neko-peek.idle');
+  await expect(cat.locator('.nose')).toBeVisible();
+  await cat.evaluate(el=>{
+    const lift=el.querySelector('.neko-slide')!.getAnimations()[0];
+    lift.currentTime=2000;
+  });
+  for(const side of [1,-1,1,-1]) {
+    for(let i=0;i<3;i++) {
+      await page.evaluate(({side,i})=>document.querySelector('.duo')!.dispatchEvent(new PointerEvent('pointermove',{
+        isPrimary:true, bubbles:true, pointerType:'mouse', clientX:side>0?innerWidth-4:4, clientY:80+i
+      })),{side,i});
+      await page.clock.runFor(950);
+    }
+    await expect(cat).toHaveClass(/engaged/);
+    const pos=await cat.evaluate(el=>{
+      const [a,b]=Array.from(el.querySelectorAll('.grip'),paw=>paw.getBoundingClientRect());
+      return {left:a.left, right:innerWidth-b.right, x:el.getBoundingClientRect().left/innerWidth};
+    });
+    expect(Math.min(pos.left,pos.right)).toBeGreaterThanOrEqual(0);
+    expect((pos.x-.5)*side).toBeGreaterThan(.18);
+    await page.evaluate(()=>window.dispatchEvent(new Event('resize')));
+  }
+  await page.clock.runFor(2900);
+  await expect(cat).not.toHaveClass(/engaged/);
+  await expect(cat).toHaveCount(0,{timeout:6000});
+});

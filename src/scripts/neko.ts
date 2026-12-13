@@ -47,8 +47,9 @@ export function idlePeek(
   const reach = cat.querySelector<HTMLElement>('.idle-reach')!;
   const eyes = cat.querySelectorAll<HTMLElement>('.eye');
   const paws = cat.querySelectorAll<HTMLElement>('.grip');
-  let origin: DOMRect;
-  let width: number;
+  let middle: number, bottom: number, width: number, limit: number;
+  let offset = 0, speed = 0, step = 0, lastFrame = 0;
+  let playing = false, allowed = false;
   let recover = 0, frame = 0, impact = 0, release = 0;
   let moved = false;
   let previousAim: Cursor | undefined;
@@ -57,26 +58,63 @@ export function idlePeek(
 
   function measure() {
     // Use the actual fixed layer to account for scrollbars and mobile toolbars.
-    origin = cat.getBoundingClientRect();
+    const bounds = layer.getBoundingClientRect();
+    middle = bounds.left + bounds.width / 2;
+    bottom = bounds.bottom;
     width = parseFloat(getComputedStyle(cat).fontSize);
+    limit = Math.max(0, bounds.width / 2 - width * .68);
+    position(offset);
+  }
+
+  function position(x: number) {
+    offset = Math.min(limit, Math.max(-limit, x));
+    cat.style.transform = 'translateX(' + offset + 'px)';
+  }
+
+  function ready() {
+    const phase = slide.getAnimations()[0]?.effect?.getComputedTiming().progress ?? 0;
+    return phase >= .33 && phase < .85;
   }
 
   function linger() {
+    playing = true;
     cat.classList.add('engaged');
     clearTimeout(release);
-    release = window.setTimeout(() => cat.classList.remove('engaged'), 1350);
+    release = window.setTimeout(() => {
+      playing = false;
+      previousAim = undefined;
+      cat.classList.remove('engaged');
+    }, 2700);
+  }
+
+  function pursue(x: number, dt: number) {
+    // Eyes lead. Leave the near paw beside the target, and plant both feet
+    // while a reach is in flight so its screen-space contact point stays put.
+    const delta = x - middle - offset;
+    const gap = Math.max(0, Math.abs(delta) - .29 * width);
+    const planted = swing || cat.dataset.mood === 'petted';
+    const goal = Math.sign(delta) * Math.min(gap * 6, width * 3.25);
+    speed = planted ? 0 : speed + (goal - speed) * (1 - Math.exp(-dt * 17));
+    const before = offset;
+    if (Math.abs(speed) > 1) position(offset + speed * dt);
+    const stride = (offset - before) / width;
+    step += Math.abs(stride) * 9;
+    const lean = dt ? Math.max(-1, Math.min(1, stride / (dt * 3))) : 0;
+    cat.style.setProperty('--tilt', (lean * 6) + 'deg');
+    cat.style.setProperty('--step', (Math.sin(step) * lean * 7) + 'deg');
   }
 
   function swat(aim: Cursor) {
-    const left = aim.x < origin.left;
+    const center = middle + offset;
+    const left = aim.x < center;
     const grip = paws[left ? 0 : 1].getBoundingClientRect();
     const wrist = grip.x + grip.width / 2;
-    const x = aim.x - origin.left;
-    const y = Math.min(aim.y - origin.top, -.055 * width);
+    const x = aim.x - center;
+    const y = Math.min(aim.y - bottom, -.055 * width);
     const angle = Math.atan2(aim.x - wrist, width * .16 - y);
     const pose = (dx: number, dy: number, turn: number) =>
       'translate(' + dx + 'px,' + dy + 'px) rotate(' + turn + 'rad)';
-    const tucked = pose(wrist - origin.left, width * .11, 0);
+    const tucked = pose(wrist - center, width * .11, 0);
     reach.style.setProperty('--impact-time',contact + 'ms');
     cat.dataset.swat = left ? 'left' : 'right';
     previousAim = aim;
@@ -100,9 +138,16 @@ export function idlePeek(
     };
   }
 
-  function track() {
+  function track(time: number) {
     frame = 0;
     if (!cursor || !cat.isConnected || cat.hidden) return;
+    const dt = Math.min(.05, (time - lastFrame) / 1000);
+    lastFrame = time;
+    if (moved && (playing || ready())) {
+      moved = false;
+      linger();
+    }
+    if (playing) pursue(cursor.x, dt);
     const a = eyes[0].getBoundingClientRect(), b = eyes[1].getBoundingClientRect();
     const cx = (a.left+a.right+b.left+b.right)/4, cy = (a.top+a.bottom+b.top+b.bottom)/4;
     const dx = cursor.x - cx, dy = cursor.y - cy;
@@ -113,27 +158,34 @@ export function idlePeek(
     cat.style.setProperty('--look-x',(dx*c + dy*s)*scale + '%');
     cat.style.setProperty('--look-y',(dy*c - dx*s)*scale + '%');
     cat.classList.add('tracking');
-    if (moved) {
-      const phase = slide.getAnimations()[0]?.effect?.getComputedTiming().progress ?? 0;
-      if (phase >= .32 && phase < .84) {
-        moved = false;
-        const near = Math.hypot(Math.abs(cursor.x-origin.left)-width*.47,origin.top-cursor.y) < width*.88;
-        if (!near) previousAim = undefined;
-        else {
-          linger();
-          const fresh = !previousAim || Math.hypot(cursor.x-previousAim.x,cursor.y-previousAim.y) > width*.38;
-          if (fresh && !swing && cat.dataset.mood === 'watch') swat(cursor);
-        }
+    if (playing && allowed && !swing && cat.dataset.mood === 'watch') {
+      const distance = Math.hypot(Math.abs(cursor.x-middle-offset)-width*.47,bottom-cursor.y);
+      if (distance > width) previousAim = undefined;
+      else if (distance < width*.88 &&
+          (!previousAim || Math.hypot(cursor.x-previousAim.x,cursor.y-previousAim.y) > width*.38)) {
+        swat(cursor);
       }
     }
     frame = requestAnimationFrame(track);
   }
 
-  function follow(point?: Cursor, canSwat = false) {
+  function follow(point?: Cursor, canSwat = false, motion = !!point) {
     cursor = point;
-    moved = canSwat;
-    if (!cursor) cat.classList.remove('tracking');
+    moved = motion;
+    allowed = canSwat;
+    if (!cursor) {
+      speed = 0;
+      cat.style.removeProperty('--tilt');
+      cat.style.removeProperty('--step');
+      cat.classList.remove('tracking');
+    }
     else if (!frame && cat.isConnected && !cat.hidden) frame = requestAnimationFrame(track);
+  }
+
+  function playAt(x: number, y: number) {
+    if (!cat.isConnected || cat.hidden || (!playing && !ready()) || (!playing && y < bottom - width * 1.3)) return false;
+    follow({x,y},true);
+    return true;
   }
 
   function stop() {
@@ -146,7 +198,8 @@ export function idlePeek(
   }
   function pet(x: number, y: number) {
     if (cat.hidden || !strokeHead(cat,x,y)) return false;
-    moved = false;
+    if (ready()) linger();
+    moved = allowed = false;
     // A deliberate pat takes priority over a swat that is still winding up.
     if (swing && swing.playbackRate > 0 && Number(swing.currentTime) < contact) swing.reverse();
     clearTimeout(impact);
@@ -163,9 +216,9 @@ export function idlePeek(
     if (!cat.isConnected) return;
     cat.hidden = false;
     measure();
-    follow(cursor,moved);
+    follow(cursor,allowed,moved);
   }).catch(stop);
-  return { stop, pet, follow, measure, get active() { return cat.isConnected; } };
+  return { stop, pet, playAt, follow, measure, get active() { return cat.isConnected; } };
 }
 
 /** One short-lived hunt. All positions are viewport pixels. */

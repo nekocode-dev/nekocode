@@ -2,7 +2,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import AppLandingContent from '@/components/apps/AppLandingContent.astro';
 import FlipFocusTestimonials from '@/components/cards/FlipFocusTestimonials.astro';
-import FlipFocusNav from '@/components/nav/FlipFocusNav.astro';
+import NavBar from '@/components/nav/NavBar.astro';
 import Footer from '@/components/nav/Footer.astro';
 import { appLandingPages, appStructuredData } from '@/data/appLanding';
 
@@ -11,15 +11,15 @@ const siteURL = new URL(Astro.site ?? 'https://nekocode.dev');
 const pageURL = new URL(Astro.url.pathname, siteURL).href;
 ---
 
-<BaseLayout
+<BaseLayout appearance="studio"
   title={app.metaTitle}
   description={app.metaDescription}
-  image={app.heroImage}
+  image={"/assets/studio/"+app.slug+".webp"} imageSize={[1400,700]}
   imageAlt={app.heroImageAlt}
   mainEntityId={`${pageURL}#app`}
   structuredData={appStructuredData(app, pageURL, siteURL.href)}
 >
-  <FlipFocusNav slot="header" />
+  <NavBar slot="header" />
   <AppLandingContent app={app} />
   <FlipFocusTestimonials />
   <Footer slot="footer" />

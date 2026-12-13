@@ -309,6 +309,9 @@ const heart = '/assets/studio/neko-heart.webp';
   .idle .nose { animation: sniff .32s 1.96s ease-in-out 2; }
   .idle[data-mood="watch"] .whiskers { animation: fan .32s 1.96s ease-in-out 2; }
   .idle[data-mood="watch"] .open-eye { animation: peek-blink var(--peek-time) ease-in-out; }
+  .idle.engaged[data-mood="watch"] .open-eye { animation: blink 3.2s ease-in-out infinite; }
+  .idle.engaged .grip { rotate: var(--step,0deg); }
+  .idle.engaged .grip[data-cheek="right"] { rotate: calc(-1 * var(--step,0deg)); }
   .idle:is([data-mood="petted"],[data-mood="caught"]) .neko-bob { animation: nuzzle .6s ease-in-out; }
   .idle .affection { top: -.45em; left: .24em; }
   .grip {

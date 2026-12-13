@@ -1,11 +1,8 @@
 ---
-import BaseLayout from '@/layouts/BaseLayout.astro';
-import FlipFocusNav from '@/components/nav/FlipFocusNav.astro';
-import Footer from '@/components/nav/Footer.astro';
+import ProductInfo from '@/layouts/ProductInfo.astro';
 import Container from '@/components/layout/Container.astro';
 import Section from '@/components/layout/Section.astro';
 import Button from '@/components/ui/Button.astro';
-import Tag from '@/components/ui/Tag.astro';
 
 const base = import.meta.env.BASE_URL;
 
@@ -68,20 +65,14 @@ const faqs = [
 ];
 ---
 
-<BaseLayout 
-  title="Pricing | FlipFocus"
-  description="Simple, transparent pricing for FlipFocus. Start for free, upgrade for unlimited learning."
->
-  <FlipFocusNav slot="header" />
-  
+<ProductInfo slug="flipfocus" wide title="Pricing" description="Simple, transparent pricing for FlipFocus. Start for free, upgrade for unlimited learning.">
+
   <Section size="lg" class="pricing-hero">
     <Container>
       <div class="section-header">
-        <Tag variant="accent">Pricing</Tag>
-        <h1 class="text-display-2">Simple, transparent pricing</h1>
-        <p class="section-subtitle">Start your learning journey for free. Upgrade when you're ready to master more.</p>
+        <p class="section-subtitle">Compare the free and Pro study features.</p>
       </div>
-      
+
       <div class="pricing-grid">
         <!-- Free Tier -->
         <div class="pricing-card">
@@ -93,7 +84,7 @@ const faqs = [
             </div>
             <p class="pricing-desc">Perfect for getting started</p>
           </div>
-          
+
           <ul class="pricing-features">
             {pricing.free.features.map(feature => (
               <li>
@@ -104,16 +95,16 @@ const faqs = [
               </li>
             ))}
           </ul>
-          
+
           <Button href={`${base}apps/flipfocus#download`} variant="secondary" size="lg" class="pricing-cta">
             {pricing.free.cta}
           </Button>
         </div>
-        
+
         <!-- Pro Tier -->
         <div class="pricing-card pro">
           <div class="popular-badge">✨ Most Popular</div>
-          
+
           <div class="pricing-header">
             <h3 class="pricing-name">{pricing.pro.name}</h3>
             <div class="pricing-price">
@@ -122,7 +113,7 @@ const faqs = [
             </div>
             <div class="yearly-price">or {pricing.pro.yearlyPrice} <span class="save-badge">2 Months Free</span></div>
           </div>
-          
+
           <ul class="pricing-features">
             {pricing.pro.features.map(feature => (
               <li>
@@ -133,7 +124,7 @@ const faqs = [
               </li>
             ))}
           </ul>
-          
+
           <p class="trial-note">{pricing.pro.trial}</p>
           <Button href={`${base}apps/flipfocus#download`} variant="accent" size="lg" class="pricing-cta">
             {pricing.pro.cta}
@@ -156,7 +147,7 @@ const faqs = [
       </div>
     </Container>
   </Section>
-  
+
   <Section class="cta-section">
     <Container size="narrow" class="text-center">
       <h2 class="text-title-2 mb-6">Ready to start learning?</h2>
@@ -165,9 +156,7 @@ const faqs = [
       </Button>
     </Container>
   </Section>
-  
-  <Footer slot="footer" />
-</BaseLayout>
+</ProductInfo>
 
 <style>
   .pricing-hero {
@@ -178,7 +167,7 @@ const faqs = [
     text-align: center;
     margin-bottom: var(--space-12);
   }
-  
+
   .section-header h1 {
     margin-top: var(--space-4);
     background: linear-gradient(135deg, var(--color-text), var(--color-text-secondary));
@@ -186,7 +175,7 @@ const faqs = [
     background-clip: text;
     -webkit-text-fill-color: transparent;
   }
-  
+
   .section-subtitle {
     color: var(--color-text-secondary);
     margin-top: var(--space-4);
@@ -194,7 +183,7 @@ const faqs = [
     max-width: 600px;
     margin-inline: auto;
   }
-  
+
   .pricing-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -202,7 +191,7 @@ const faqs = [
     max-width: 900px;
     margin-inline: auto;
   }
-  
+
   .pricing-card {
     background: var(--color-surface);
     border: 1px solid var(--color-border);
@@ -213,19 +202,19 @@ const faqs = [
     position: relative;
     transition: transform var(--duration-normal) var(--ease-out);
   }
-  
+
   .pricing-card:hover {
     transform: translateY(-4px);
   }
-  
+
   .pricing-card.pro {
     background: linear-gradient(145deg, rgba(var(--color-accent-rgb, 193, 154, 107), 0.05), rgba(var(--color-surface-rgb), 0.8));
     border-color: rgba(var(--color-accent-rgb, 193, 154, 107), 0.3);
-    box-shadow: 
+    box-shadow:
       0 10px 30px -10px rgba(var(--color-accent-rgb, 193, 154, 107), 0.15),
       0 0 0 1px rgba(var(--color-accent-rgb, 193, 154, 107), 0.1) inset;
   }
-  
+
   .popular-badge {
     position: absolute;
     top: -12px;
@@ -239,51 +228,51 @@ const faqs = [
     font-weight: 600;
     box-shadow: 0 4px 12px rgba(var(--color-accent-rgb), 0.3);
   }
-  
+
   .pricing-header {
     text-align: center;
     margin-bottom: var(--space-8);
     border-bottom: 1px solid var(--color-border-subtle);
     padding-bottom: var(--space-6);
   }
-  
+
   .pricing-name {
     font-family: var(--font-display);
     font-size: var(--text-xl);
     color: var(--color-text);
     margin-bottom: var(--space-2);
   }
-  
+
   .pricing-price {
     display: flex;
     align-items: baseline;
     justify-content: center;
     gap: 2px;
   }
-  
+
   .price-amount {
     font-size: var(--text-4xl);
     font-weight: 700;
     color: var(--color-text);
   }
-  
+
   .price-period {
     font-size: var(--text-base);
     color: var(--color-text-secondary);
   }
-  
+
   .pricing-desc {
     font-size: var(--text-sm);
     color: var(--color-text-secondary);
     margin-top: var(--space-2);
   }
-  
+
   .yearly-price {
     font-size: var(--text-sm);
     color: var(--color-text-secondary);
     margin-top: var(--space-2);
   }
-  
+
   .save-badge {
     color: var(--color-success, #4ade80);
     font-weight: 600;
@@ -292,14 +281,14 @@ const faqs = [
     padding: 2px 6px;
     border-radius: 4px;
   }
-  
+
   .pricing-features {
     list-style: none;
     padding: 0;
     margin: 0 0 var(--space-8) 0;
     flex-grow: 1;
   }
-  
+
   .pricing-features li {
     display: flex;
     align-items: center;
@@ -308,18 +297,18 @@ const faqs = [
     font-size: var(--text-base);
     color: var(--color-text-secondary);
   }
-  
+
   .check-icon {
     width: 20px;
     height: 20px;
     color: var(--color-accent);
     flex-shrink: 0;
   }
-  
+
   .pricing-cta {
     width: 100%;
   }
-  
+
   .trial-note {
     text-align: center;
     font-size: var(--text-xs);
@@ -334,26 +323,26 @@ const faqs = [
     max-width: 800px;
     margin-inline: auto;
   }
-  
+
   .faq-item {
     background: var(--color-surface-elevated);
     padding: var(--space-6);
     border-radius: var(--radius-xl);
     border: 1px solid var(--color-border-subtle);
   }
-  
+
   .faq-question {
     font-size: var(--text-lg);
     font-weight: 600;
     color: var(--color-text);
     margin-bottom: var(--space-2);
   }
-  
+
   .faq-answer {
     color: var(--color-text-secondary);
     line-height: 1.6;
   }
-  
+
   .text-center { text-align: center; }
   .mb-6 { margin-bottom: var(--space-6); }
   .mb-12 { margin-bottom: var(--space-12); }

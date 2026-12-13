@@ -1,24 +1,150 @@
 ---
-import ChickuboInfoLayout from '@/layouts/ChickuboInfoLayout.astro';
-const base = import.meta.env.BASE_URL;
----
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import NavBar from '@/components/nav/NavBar.astro';
+import Footer from '@/components/nav/Footer.astro';
+import PaperWave from '@/components/ui/PaperWave.astro';
+import Burst from '@/components/ui/Burst.astro';
+import StudioIcon from '@/components/ui/StudioIcon.astro';
+import ProductQuestions from '@/components/apps/ProductQuestions.astro';
+import '@/styles/chickubo.css';
 
-<ChickuboInfoLayout title="Chickubo" description="Official support, privacy information, and terms for Chickubo: Cozy Chicken Farm by NekoCode.">
-  <div class="highlight-box">
-    <p>Welcome to your cozy chicken farm. Care for hens, collect eggs, grow crops, and build your farm at your own pace.</p>
+const art = '/assets/projects/chickubo/';
+const store = 'https://apps.apple.com/app/id6820598481';
+const name = 'Chickubo: Cozy Chicken Farm';
+const description = 'Raise hens, hatch chicks and grow crops in Chickubo, a cozy offline farming game for iPhone and iPad. Explore the farm and meet the flock.';
+const url = new URL(Astro.url.pathname, Astro.site).href;
+const questions = [
+  {title:'Can I play offline?', description:'Yes. Your farm saves on your device, and you can play without creating a game account. Optional iCloud sync and App Store purchases need an internet connection.'},
+  {title:'What happens when I close the game?', description:'Your farm can keep producing for up to two hours at first. Upgrades extend that to eight hours. Fill the feeders, top up the water and leave room for eggs before you go.'},
+  {title:'Why did my hens stop laying?', description:'Check the feed and water in each house. If the conveyor is full, collect the waiting eggs and make some room in storage.'},
+  {title:'Where can I play Chickubo?', description:'Chickubo is free to download on iPhone and iPad. The game offers optional in-app purchases.'},
+];
+const schema = [
+  {
+    '@context':'https://schema.org', '@type':['VideoGame','MobileApplication'], '@id':url+'#game',
+    name, url, description, applicationCategory:'GameApplication', genre:'Farming simulation',
+    operatingSystem:'iOS, iPadOS', playMode:'SinglePlayer', installUrl:store, sameAs:[store],
+    author:{'@id':new URL('/#organization',url).href}, image:new URL(art+'title.webp',url).href,
+    mainEntityOfPage:{'@id':url+'#webpage'}, offers:{'@type':'Offer', price:'0', priceCurrency:'USD', url:store}
+  },
+  {'@context':'https://schema.org', '@type':'BreadcrumbList',
+   itemListElement:['NekoCode','Games','Chickubo'].map((label,i)=>({
+     '@type':'ListItem',position:i+1,name:label,item:new URL(['/','/games/',url][i],url).href
+   }))},
+  {'@context':'https://schema.org','@type':'FAQPage',mainEntity:questions.map(q=>({
+    '@type':'Question',name:q.title,acceptedAnswer:{'@type':'Answer',text:q.description}
+  }))}
+];
+const tour = [
+  {place:'Coop', icon:'hen-0', scene:'farm', title:'Good morning, hens!', text:'Fill the feeders and bring fresh water from Hydro. When the eggs start rolling in, gather them up to sell or save for later.'},
+  {place:'Fields', icon:'corn', scene:'crop', title:'Grow your own feed', text:'Choose seeds and plant a row of crops. Harvest the field for feed, then take it back to the coop for your hungry flock.'},
+  {place:'Hatchery', icon:'egg-2', scene:'hatchery', title:'A tiny new arrival', text:'Set an egg in a warm nest. Watch a chick hatch, raise it into a hen and look up the new breed in your Chicken Dex.'}
+];
+const breeds = ['White Hen','Brown Hen','Buff Orpington','Black Hen','Barred Rock','Silver Laced','Leghorn','Silkie'];
+const hens = [0,1,2,3,4,5,7,9];
+---
+<BaseLayout title={name+' for iPhone & iPad'} description={description} appearance="studio"
+  image={art+'title.webp'} imageSize={[1842,854]} imageAlt="Two hens tending their eggs in the Chickubo barn."
+  mainEntityId={url+'#game'} structuredData={schema}>
+  <link slot="head" rel="preload" href="/fonts/baloo2-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <NavBar slot="header" />
+  <div class="chickubo" data-farm>
+    <section class="barn" aria-label="Chickubo title scene">
+      <picture>
+        <source media="(max-width: 760px)" srcset={art+'crop.webp'} />
+        <img class="scenery" src={art+'title.webp'} width="1842" height="854" alt="" fetchpriority="high" />
+      </picture>
+      <h1><img src={art+'logo.webp'} width="1150" height="419" alt={name} fetchpriority="high" /></h1>
+      <div class="barn-links">
+        <a class="farm-button" href={store}><StudioIcon name="ios" />Get on the App Store</a>
+        <a class="farm-button light" href="#farm-tour">Explore the farm <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="utilities" data-no-paws>
+        <button type="button" data-sound aria-label="Farm sound" aria-pressed="false" title="Farm music and sounds">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path class="off" d="m16 10 5 5m-5 0 5-5"/><path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg>
+        </button>
+        <button type="button" data-pause aria-label="Pause farm animations" aria-pressed="false" title="Pause farm animations">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" stroke-width="4" d="M8 6v12m8-12v12"/><path class="on" fill="currentColor" d="M7 5v14l12-7z"/></svg>
+        </button>
+      </div>
+      <img class="mobile-hen" src={art+'hen-0.webp'} alt="" />
+      <img class="mobile-hen other" src={art+'hen-1.webp'} alt="" />
+      <button type="button" class="wander" aria-label="Pet the chick" data-no-paws>
+        <img src={art+'chick.webp'} alt="" /><span aria-hidden="true">♥</span>
+      </button>
+      <PaperWave />
+    </section>
+    <section id="farm-tour" class="rounds studio-wrap" aria-labelledby="tour-title">
+      <div>
+        <p class="farm-label">Farm tour</p>
+        <h2 id="tour-title" class="studio-heading">A day on the farm<Burst /></h2>
+        <div class="stations" data-no-paws role="group" aria-label="Visit a part of the farm">
+          {tour.map(({place,icon},i)=><button type="button" aria-pressed={i===0?'true':'false'} data-stop={i}>
+            <img alt="" src={art+icon+'.webp'} />{place}
+          </button>)}
+        </div>
+        <div aria-live="polite">
+          {tour.map(({title,text},i)=><div data-story={i} hidden={i!==0}>
+            <h3>{title}</h3><p>{text}</p>
+          </div>)}
+        </div>
+      </div>
+      <div class="vistas" aria-hidden="true">
+        {tour.map(({scene},i)=><div class={'vista '+scene} data-view={i} hidden={i!==0}>
+          <img class="scenery" src={art+scene+'.webp'} alt="" loading="lazy" />
+          {i===0 && <>
+            <img class="house" src={art+'coop.webp'} alt="" />
+            <div class="roost">{[1,0,4,2].map((id,n)=><img style={{'--delay':(-n*.63)+'s'}} src={art+'hen-'+id+'.webp'} alt="" />)}</div>
+            <div class="eggs">{[0,1,2,1,0].map(id=><img src={art+'egg-'+id+'.webp'} alt="" />)}</div>
+          </>}
+          {i===1 && <>
+            <img class="plots" src={art+'plots.webp'} alt="" />
+            <div class="plants">{['sprout','corn','corn','sprout','corn'].map((id,n)=><img style={{'--delay':(n*.085)+'s'}} src={art+id+'.webp'} alt="" />)}</div>
+          </>}
+          {i===2 && <div class="nests">{['egg-2','chick','egg-1'].map((id,n)=><div>
+            <img src={art+'nest.webp'} alt=""/>
+            <img class={id==='chick'?'baby':'rock'} style={{'--delay':(-n*.42)+'s'}} src={art+id+'.webp'} alt="" />
+            <img src={art+'straw.webp'} alt="" />
+          </div>)}</div>}
+        </div>)}
+      </div>
+    </section>
+    <section class="flock" data-no-paws aria-labelledby="flock-heading">
+      <div class="studio-wrap">
+        <p class="farm-label">Chicken Dex</p>
+        <h2 class="studio-heading" id="flock-heading">Who’s in the nest?</h2>
+        <p class="studio-lead">Tap an egg to meet a hen. Can you find the Silkie?</p>
+        <div class="collection">
+          {breeds.map((breed,i)=><button type="button" data-hatch aria-label={'Hatch egg '+(i+1)} data-breed={breed}>
+            <img class="shell" src={art+'egg-'+(i%3)+'.webp'} alt="" loading="lazy"/>
+            <img class="hatched" src={art+'hen-'+hens[i]+'.webp'} alt="" hidden loading="lazy"/>
+            <img class="hay" src={art+'straw.webp'} alt="" loading="lazy" />
+            <span>?</span>
+          </button>)}
+        </div>
+        <div class="progress-row">
+          <output aria-live="polite">0 of 8 discovered</output>
+          <button type="button" data-reset disabled>Start over</button>
+        </div>
+      </div>
+    </section>
+    <ProductQuestions questions={questions} title="Farm questions" />
+    <section class="farewell studio-wrap">
+      <img src={art+'chick.webp'} alt="" width="100" loading="lazy"/>
+      <div><h2 class="studio-title">Your flock is waiting</h2><p>Free on iPhone and iPad with optional in-app purchases.</p></div>
+      <a class="farm-button" href={store}><StudioIcon name="ios" />Get on the App Store</a>
+    </section>
+    <nav class="policies" aria-label="Chickubo help and policies">
+      <a href="/apps/chickubo/support/">Support</a>
+      <a href="/apps/chickubo/privacy/">Privacy Policy</a>
+      <a href="/apps/chickubo/terms/">Terms of Service</a>
+      <a href="mailto:nekocode.dev@gmail.com?subject=Chickubo%20Support">Email us</a>
+    </nav>
+    {['sunny-farm','egg_crack','chick_peep','hen_cluck'].map((id,i)=>
+      <audio data-tone={id} preload="none" loop={i===0} src={art+id+'.mp3'} />)}
   </div>
-  <section>
-    <h2>Help for your farm</h2>
-    <p>Find help with feed and water, egg storage, crops, offline progress, local saves, and purchases.</p>
-    <p><a href={`${base}apps/chickubo/support/`}>Visit Chickubo Support →</a></p>
-  </section>
-  <section>
-    <h2>Your game and your data</h2>
-    <p>Farm progress is saved on your device. Apple/iCloud sync is being validated for supported iOS builds; Settings shows whether it is available.</p>
-    <p><a href={`${base}apps/chickubo/privacy/`}>Read the Privacy Policy</a> · <a href={`${base}apps/chickubo/terms/`}>Read the Terms of Service</a></p>
-  </section>
-  <section>
-    <h2>Contact NekoCode</h2>
-    <p>Email <a href="mailto:nekocode.dev@gmail.com?subject=Chickubo%20Support">nekocode.dev@gmail.com</a> for Chickubo help.</p>
-  </section>
-</ChickuboInfoLayout>
+  <Footer slot="footer" />
+</BaseLayout>
+<script>
+  import '@/scripts/chickubo';
+</script>
