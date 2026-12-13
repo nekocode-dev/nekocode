@@ -1,4 +1,5 @@
 import { ease } from './ledge';
+import { catchesMumo, mouseCatch } from './mouseCatch';
 import { arc, flickEars } from './mouseScenes';
 import type { Cursor } from './neko';
 
@@ -23,8 +24,9 @@ export function mouseDrag(
   const limitX = (x:number) => clamp(x,view.left+radius,view.right-radius);
   let grab: {id:number; start:Cursor; dx:number; dy:number; time:number} | undefined;
   let hold = 0;
+  let cradle:ReturnType<typeof mouseCatch> | undefined;
   let x=0, y=0, vx=0, vy=0, facing=1;
-  let phase: 'idle'|'held'|'fall'|'run'|'dodge'|'gone' = 'idle';
+  let phase: 'idle'|'held'|'fall'|'run'|'scoop'|'dodge'|'gone' = 'idle';
   let last=0, began=0, nextSwipe=0, tilt=0;
   let fromX=0, fromY=0, toX=0, duration=0, height=0, cross=false;
 
@@ -45,14 +47,36 @@ export function mouseDrag(
     return {x,y};
   }
 
-  function pickUp() {
-    if (!grab) return;
+  function releasePaws() {
+    cradle?.reset();
+    cradle=undefined;
+  }
+
+  function takeControl() {
     clearTimeout(hold);
+    releasePaws();
     takeOver();
     runner.style.opacity='';
     runner.querySelectorAll('.mumo-toy,.mumo-hello,.paper-dash > img').forEach(el=>el.remove());
     actor.classList.remove('joy');
     delete runner.dataset.goodbye;
+  }
+
+  function scoop(time:number, at=x) {
+    if (phase==='idle') {
+      // The idle tag scene joins the same catch at its current position.
+      takeControl();
+      x=at;
+      y=floor;
+      facing=x<center() ? 1 : -1;
+    }
+    setPhase('scoop',time);
+    cradle=mouseCatch(cat,runner,view,w,size,x,center(),facing);
+  }
+
+  function pickUp() {
+    if (!grab) return;
+    takeControl();
     flickEars(cat);
     setPhase('held',performance.now());
     nextSwipe=began+380;
@@ -159,6 +183,15 @@ export function mouseDrag(
       x=cross ? x+facing*Math.max(0,Math.min(room,(step-x)*facing)) : step;
       return draw(-4-7*ease((t-duration)/200),progress>0 && progress<1 && (!cross || room>0),.15*arc(t/155));
     }
+    if (cradle) {
+      const pose=cradle.frame(t);
+      x=pose.x;
+      y=floor-pose.rise;
+      facing=pose.facing;
+      if (pose.done) phase='gone';
+      draw(pose.lean,pose.running,pose.squash);
+      return {x:pose.lookX,y};
+    }
     const u=clamp((t-65)/duration,0,1);
     const run=Math.max(0,t-65-duration);
     x=fromX+(toX-fromX)*u+facing*w*run*.0033;
@@ -169,6 +202,7 @@ export function mouseDrag(
 
   function dispose() {
     clearTimeout(hold);
+    releasePaws();
     events.abort();
     if (grab && actor.hasPointerCapture(grab.id)) actor.releasePointerCapture(grab.id);
     grab=undefined;
@@ -178,13 +212,13 @@ export function mouseDrag(
 
   runner.classList.add('can-drag');
   return {
-    lift:0, target, dispose,
+    lift:0, target, dispose, scoop,
     get pressed(){ return !!grab; },
     get pending(){ return !!grab && phase!=='held'; },
     withinReach:(aim:Cursor)=>phase==='held' && Math.hypot(x-aim.x,y-aim.y)<size*.35,
     get clearance(){ return phase==='held' ? .39 : .56; },
     active:()=>runner.isConnected && phase!=='gone',
-    searching:(time:number)=>phase==='dodge' && cross && time-began<950,
+    searching:(time:number)=>!!cradle || (phase==='dodge' && cross && time-began<950),
     update(time:number,ready:boolean,free:boolean,strike:(kind?:'tease')=>void) {
       if (!ready) return;
       cat.classList.add('engaged');
@@ -194,6 +228,7 @@ export function mouseDrag(
         strike('tease');
       }
       if (phase!=='run' || time-began<300) return;
+      if (catchesMumo()) return scoop(time);
       strike();
       setPhase('dodge',time);
       cross=(center()-x)*facing>0;

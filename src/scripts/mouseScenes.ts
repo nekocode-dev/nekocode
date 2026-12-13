@@ -81,26 +81,12 @@ export function playTogether(stage:Stage) {
   const snout = first+size*.27;
   const paw = ambush-width*.44;
   const direction = Math.sign(screenX(1)-screenX(0));
-  function home(t:number,from=first) {
-    const s=from-(from+size)*ease(t/840);
+  function home(t:number) {
+    const s=first-(first+size)*ease(t/840);
     return pose(s,0,-5,true,0,-1);
   }
 
   function play(t:number) {
-    if (scene==='tag') {
-      // The paw rests gently on Mumo's back before a wiggle and a getaway.
-      if (t<1000) {
-        const wriggle=arc((t-250)/710);
-        return pose(first+size*.04*Math.sin(t*.034)*wriggle,0,-4+9*Math.sin(t*.03)*wriggle,
-          false,.09*wriggle);
-      }
-      if (t<1600) {
-        const u=(t-1000)/600;
-        return pose(first-(first-size*.46)*ease(u),size*.48*arc(u),-7,true,0,-1);
-      }
-      cue(t<2190?'peek':'leave',t<2190);
-      return t<2190 ? pose(size*.46,0,-12,false) : home(t-2190,size*.46);
-    }
     if (scene==='snack') {
       // A little roll slides from Mumo's nose to the paw, then up to the mouth.
       const offer=ease(t/790);

@@ -79,7 +79,7 @@ export function idlePeek(
 
   function position(x: number) {
     offset = Math.min(limit, Math.max(-limit, x));
-    cat.style.transform = 'translateX(' + offset + 'px)';
+    cat.style.setProperty('--ledge-x',offset+'px');
   }
 
   function ready() {
@@ -145,9 +145,8 @@ export function idlePeek(
     }
   }
 
-  function swat(aim: Cursor, kind: 'try'|'miss'|'tag'|'bat'|'tease' = 'try') {
-    const hold = kind==='tag' ? 510 : 0;
-    const duration = 720+hold;
+  function swat(aim: Cursor, kind: 'try'|'miss'|'bat'|'tease' = 'try') {
+    const duration = 720;
     const center = middle + offset;
     const left = aim.x < center;
     const grip = paws[left ? 0 : 1].getBoundingClientRect();
@@ -172,17 +171,17 @@ export function idlePeek(
       {transform:tucked, offset:0},
       {transform:tucked, offset:72/duration, easing:'cubic-bezier(.22,.65,.32,1)'},
       {transform:pose(x,y,angle), offset:contact/duration, easing:'ease-out'},
-      {transform:pose(x,y + width * .018,angle), offset:(410+hold)/duration, easing:'ease-in-out'},
+      {transform:pose(x,y + width * .018,angle), offset:410/duration, easing:'ease-in-out'},
       {transform:tucked, offset:1},
     ],{duration,fill:'both'});
     // Lock the aim at launch. The eyes keep tracking a last-second dodge.
     impact = window.setTimeout(() => {
-      const caught = kind==='tag' || kind==='bat' ||
+      const caught = kind==='bat' ||
         (kind==='tease' && drag?.withinReach(aim) && bottom-aim.y<width*.98) ||
         (kind==='try' && cursor && Math.hypot(cursor.x-aim.x,cursor.y-aim.y) < width * .14);
       if(kind==='try'&&!caught) window.dispatchEvent(new CustomEvent('neko-miss',{detail:aim.x}));
       cat.dataset.mood = caught ? 'caught' : 'missed';
-      recover = window.setTimeout(() => { cat.dataset.mood = 'watch'; }, caught ? 420+hold : 920);
+      recover = window.setTimeout(() => { cat.dataset.mood = 'watch'; }, caught ? 420 : 920);
     },contact);
     swing.onfinish = () => {
       delete cat.dataset.swat;
@@ -261,7 +260,7 @@ export function idlePeek(
       const up = ready();
       if (up && !chase.searching(time)) pursue(point.x, dt, 'clearance' in chase ? chase.clearance : .71);
       chase.update(time,up,!pull && !swing && cat.dataset.mood === 'watch',
-        (kind?:'tag'|'bat'|'tease')=>swat(point,kind ?? 'miss'));
+        (kind?:'tag'|'bat'|'tease')=>kind==='tag' ? drag?.scoop(time,point.x) : swat(point,kind ?? 'miss'));
     } else if (playing || pull) {
       const distance = Math.hypot(Math.abs(point.x-middle-offset)-width*.47,bottom-point.y);
       if (distance > width) previousAim = undefined;
@@ -281,7 +280,8 @@ export function idlePeek(
     cat.style.setProperty('--look-x',(dx*c + dy*s)*scale + '%');
     cat.style.setProperty('--look-y',(dy*c - dx*s)*scale + '%');
     cat.classList.add('tracking');
-    frame = requestAnimationFrame(track);
+    // A tag can hand off to the drag controller during this very frame.
+    if (!frame) frame = requestAnimationFrame(track);
   }
 
   function greetMouse(x:number,y:number,tap=true) {

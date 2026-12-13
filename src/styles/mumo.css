@@ -55,6 +55,8 @@
  .running .mm-far{animation-delay:-.06s}
  .running .mm-tail,.running .mm-tip{animation-duration:.44s}
  .running .mm-tip{animation-delay:-.06s}
+ .can-drag[data-play="wiggle"] :is(.mm-tail,.mm-tip){animation-duration:.21s}
+ .can-drag[data-play="wiggle"] :is(.mm-near,.mm-far){animation:mm-fold .18s ease-in-out infinite alternate}
  :is(.mumo.joy,.got .mumo) .mm-pose{animation:mm-cheer .5s ease-out 2}
  :is(.mumo.joy,.got .mumo) .mm-near,:is(.mumo.joy,.got .mumo) .mm-far{animation-duration:1.2s}
  @keyframes mm-flick{0%,55%,68%,100%{transform:none}58%,64%{transform:rotate(9deg) scaleY(.92)}61%{transform:rotate(-5deg)}}

@@ -295,9 +295,16 @@ const heart = '/assets/studio/neko-heart.webp';
   :global(.neko-ledge) { position:absolute; inset:0; overflow:hidden; }
   .neko-peek.idle {
     top: 100%; left: 50%; width: 0; --lean: 0px; --tilt: 0rad;
+    transform: translateX(var(--ledge-x,0px));
     font-size: min(clamp(132px,15vw,206px),42vw,42vh);
     --look-x: 0%; --look-y: -10%; --peek-time: 4.9s;
   }
+  /* Let the mouse pass between the face and both real grips. While the
+     cat is stationary, left preserves its position without isolating z-index. */
+  .neko-peek.idle.cradling {
+    left: calc(50% + var(--ledge-x,0px)); transform: none; z-index: auto;
+  }
+  .idle.cradling .grip-shift { z-index: 5; }
   .idle .notice, .idle .puzzle { display: none; }
   .idle[data-chase="chick"] { font-size:min(clamp(112px,15vw,206px),27vw,42vh); }
   .idle .neko-slide { animation: lift-head var(--peek-time) ease-in-out both; }

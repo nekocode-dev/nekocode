@@ -180,6 +180,7 @@ test('drag Mumo across the page, tease Neko up high, then release for a chase',a
   await page.mouse.move(width*.13,height*.4);
   await expect.poll(catX,{timeout:7000}).toBeLessThan(width*.4);
   await expect(visit).toHaveAttribute('data-play','held');
+  await page.evaluate(()=>{ Math.random=()=>.9; }); // Take the dodge branch.
   await page.mouse.up();
   await page.waitForFunction(()=>document.querySelector('.mouse-visit')?.getAttribute('data-play')==='run');
   await page.waitForFunction(()=>document.querySelector('.mouse-visit[data-play=dodge]') &&
@@ -187,6 +188,69 @@ test('drag Mumo across the page, tease Neko up high, then release for a chase',a
   await expect(visit).toHaveCount(0,{timeout:6000});
   await expect(page.locator('.paw-tap,.paw-print')).toHaveCount(0);
   expect(await page.evaluate(()=>scrollY)).toBe(0);
+});
+
+test('Neko catches Mumo in both paws, then looks puzzled when Mumo wriggles free',async({page})=>{
+  const cat=await quiet(page,true);
+  const visit=page.locator('.mouse-visit');
+  await expect(cat).toHaveAttribute('data-chase','mumo');
+  await page.clock.runFor(32);
+  await page.clock.fastForward(2100);
+  const body=visit.locator('.mm-rump');
+  const start=(await body.boundingBox())!;
+  const {width,height}=page.viewportSize()!;
+  await page.mouse.move(start.x+start.width/2,start.y+start.height/2);
+  await page.mouse.down();
+  await page.mouse.move(width*.17,height*.62);
+  await expect(visit).toHaveAttribute('data-play','held');
+  await page.mouse.up();
+  await page.clock.resume();
+  await page.waitForSelector('.mouse-visit[data-play=caught]',{timeout:8500});
+  await expect(cat).toHaveAttribute('data-mood','caught');
+  const [left,mouse,right]=await page.evaluate(()=>
+    ['.idle .grip[data-cheek=left]','.mouse-visit .mm-rump','.idle .grip[data-cheek=right]'].map(selector=>{
+      const r=document.querySelector(selector)!.getBoundingClientRect();
+      return {mid:r.left+r.width/2,left:r.left,right:r.right,top:r.top,bottom:r.bottom};
+    }));
+  expect(left.mid).toBeLessThan(mouse.mid);
+  expect(right.mid).toBeGreaterThan(mouse.mid);
+  expect(left.right).toBeGreaterThan(mouse.left);
+  expect(right.left).toBeLessThan(mouse.right);
+  expect(Math.max(left.top,right.top)).toBeLessThan(mouse.bottom);
+  await page.waitForSelector('.mouse-visit[data-play=wiggle]');
+  const turn=await body.evaluate(el=>el.closest<HTMLElement>('.mumo')!.style.transform);
+  await page.waitForFunction(last=>{
+    const actor=document.querySelector<HTMLElement>('.mouse-visit[data-play=wiggle] .mumo');
+    return actor && actor.style.transform!==last;
+  },turn);
+  await page.waitForSelector('.mouse-visit[data-play=escape]');
+  await expect(cat).toHaveAttribute('data-mood','missed');
+  await expect(cat.locator('.puzzle')).toBeVisible();
+  await expect.poll(async()=>Math.abs((await body.boundingBox())!.x-mouse.left)).toBeGreaterThan(mouse.right-mouse.left);
+  await expect(visit).toHaveCount(0,{timeout:5500});
+  await expect(page.locator('.cradling')).toHaveCount(0);
+});
+
+test('the idle tag catch lets the player rescue Mumo and restores both grips',async({page})=>{
+  await page.goto('/team/');
+  await page.evaluate(()=>{
+    sessionStorage.setItem('nekocode.mumo.visits',JSON.stringify({last:'leap',bag:['tag']}));
+    window.dispatchEvent(new Event('mumo-call'));
+  });
+  const visit=page.locator('.mouse-visit');
+  await expect(visit).toHaveAttribute('data-scene','tag');
+  await page.waitForSelector('.mouse-visit[data-play=caught]',{timeout:7200});
+  const box=(await visit.locator('.mm-rump').boundingBox())!;
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+  await page.mouse.down();
+  await page.mouse.move(172,120);
+  await expect(visit).toHaveAttribute('data-play','held');
+  await expect(page.locator('.idle')).not.toHaveClass(/cradling/);
+  await expect(page.locator('.idle')).toHaveAttribute('data-mood','watch');
+  await expect(page.locator('.idle .grip')).toHaveCount(2);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.mouse.up();
+  await expect(page.locator('.mouse-visit,.idle')).toHaveCount(0);
 });
 
 test('a paper chase can be grabbed, caught again mid-fall and dismissed',async({page})=>{

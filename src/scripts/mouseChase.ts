@@ -64,7 +64,6 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
     together.present(s,rise);
     const aim = pose(s,rise,-4-10*brake,enter<1 || fake>0,.06*arc((t-950)/260));
     if (scene==='yarn' && enter===1) aim.x=screenX(together.paw);
-    if (scene==='tag' && enter===1) aim.x-=side*size*.11;
     return aim;
   }
 
