@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { stickers } from '@/scripts/stickers';
 import NavBar from '@/components/nav/NavBar.astro';
 import Footer from '@/components/nav/Footer.astro';
 import Burst from '@/components/ui/Burst.astro';
@@ -56,6 +57,12 @@ const list = {
               <span>{card.category}</span>
             </div>
             <p>{card.summary}</p>
+            {stickers.filter(s=>s.id===card.slug).map(sticker=>
+              <a class="sticker-link" href={sticker.href} data-sticker={card.slug}>
+                <img src={'/assets/stickers/'+card.slug+'.webp'} width="40" height="40" alt="" loading="lazy"/>
+                {sticker.hint} <StudioIcon name="arrow" size={17}/>
+              </a>
+            )}
             <div class="actions">
               <a class="studio-action" href={'/apps/'+card.slug+'/'}>Explore {card.title} <StudioIcon name="arrow" /></a>
               {card.slug === 'sarsa' && <span class="status">In development</span>}
@@ -91,6 +98,11 @@ const list = {
   <Footer slot="footer" />
 </BaseLayout>
 <style>
+  .sticker-link { display:inline-flex; min-height:44px; align-items:center; gap:8px; width:fit-content; align-self:flex-start; position:relative; z-index:1; color:var(--ink); font:740 17px/1.2 var(--font-display); margin-bottom:14px; }
+  .sticker-link img { transition:transform .22s; }
+  .sticker-link:hover img { transform:rotate(-12deg) scale(1.17); }
+  .sticker-link[data-owned]::after { content:'✓'; color:#15673a; }
+  @media(max-width:740px){.sticker-link { margin-inline:auto; }}
   .catalog { background: linear-gradient(180deg, #ffefd2, var(--paper) 56%); padding-block: clamp(38px,4.1vw,78px) clamp(38px,4vw,72px); }
   header { text-align: center; padding-inline: var(--gutter); margin-bottom: clamp(28px,3vw,54px); }
   .studio-heading { padding-left: .55em; }

@@ -7,7 +7,8 @@ test('catalogs show their own artwork, product routes and working secondary link
     await expect(page.locator('.feature')).toHaveCount(2);
     for (const slug of slugs) {
       const product = page.locator('.feature.' + slug);
-      await product.locator('img').evaluate((img: HTMLImageElement) => img.decode());
+      await product.locator('.art img').evaluate((img: HTMLImageElement) => img.decode());
+      await expect(product.locator('.sticker-link img')).toHaveAttribute('src','/assets/stickers/'+slug+'.webp');
       await expect(product.getByRole('link',{name:/Explore/})).toHaveAttribute('href','/apps/'+slug+'/');
       if (slug !== 'sarsa') await expect(product.locator('.extra').first()).toBeVisible();
     }

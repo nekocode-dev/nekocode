@@ -152,3 +152,6 @@
   .chickubo .stations img { width:1.28em; }
   .chickubo .collection { grid-template-columns:repeat(3,1fr); }
 }
+.farm-day { display:flex; align-items:center; gap:16px; margin-top:22px; flex-wrap:wrap; }
+.chickubo .farm-day .farm-button { font-size:17px; min-height:48px; padding:9px 18px; cursor:pointer; }
+.farm-day span { font:650 16px/1.35 var(--font-display); color:#64402b; max-width:23ch; }

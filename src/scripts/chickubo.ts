@@ -1,3 +1,4 @@
+import { earn } from './stickers';
 const farm = document.querySelector<HTMLElement>('[data-farm]')!;
 const sound = farm.querySelector<HTMLButtonElement>('[data-sound]')!;
 const pause = farm.querySelector<HTMLButtonElement>('[data-pause]')!;
@@ -61,6 +62,36 @@ stops.forEach((button,i)=>button.addEventListener('click',()=>{
 }));
 
 // This is a page-only collection. It never reads or writes a player's save.
+const chore=farm.querySelector<HTMLButtonElement>('[data-chore]')!;
+const journal=chore.nextElementSibling!;
+chore.parentElement!.hidden=false;
+const rounds=[
+  {view:1, sprite:'.plants img', next:'Feed the hens', result:'1 / 3 · Fresh corn for the coop!'},
+  {view:0, sprite:'.roost img', next:'Hatch an egg', result:'2 / 3 · A warm egg for the hatchery.'},
+  {view:2, sprite:'.nests .baby', next:'Start another day', result:'3 / 3 · A chick hatched! Meet the flock below.'}
+];
+let step=0;
+let effects:Animation[]=[];
+function clearChores(){
+  effects.forEach(effect=>effect.cancel());
+  effects=[];
+}
+pause.addEventListener('click',clearChores);
+preference.addEventListener('change',clearChores);
+stops.forEach(button=>button.addEventListener('click',clearChores));
+chore.onclick=()=>{
+  if(step===rounds.length) step=0;
+  const turn=rounds[step++];
+  stops[turn.view].click();
+  chore.textContent=turn.next;
+  journal.textContent=turn.result;
+  if(paused || preference.matches)return;
+  effects=Array.from(farm.querySelectorAll<HTMLElement>(turn.sprite),(item,index)=>{
+    const lift=turn.view===0?'13%':turn.view===1?'-32%':'-48%';
+    return item.animate([{translate:'0 0'},{translate:'0 '+lift,scale:'1.12',offset:.4},{translate:'0 0'}],
+      {duration:540,delay:index*80,easing:'ease-out'});
+  });
+};
 const eggs = Array.from(farm.querySelectorAll<HTMLButtonElement>('[data-hatch]'));
 const reset = farm.querySelector<HTMLButtonElement>('[data-reset]')!;
 const status = farm.querySelector('output')!;
@@ -80,6 +111,7 @@ eggs.forEach((button,i)=>button.addEventListener('click',()=>{
   play('egg_crack');
   reveal(button,i,true);
   count++;
+  if(button.dataset.breed==='Silkie') earn('chickubo');
   reset.disabled = false;
   const result = button.dataset.breed==='Silkie' ? 'You found the Silkie!' : button.dataset.breed+'!';
   status.textContent = result+' '+count+' of '+eggs.length+' discovered';

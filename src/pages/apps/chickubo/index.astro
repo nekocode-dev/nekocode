@@ -88,6 +88,10 @@ const hens = [0,1,2,3,4,5,7,9];
             <h3>{title}</h3><p>{text}</p>
           </div>)}
         </div>
+        <div class="farm-day" data-no-paws hidden>
+          <button class="farm-button" type="button" data-chore>Harvest corn</button>
+          <span role="status">Try a farm day in three steps.</span>
+        </div>
       </div>
       <div class="vistas" aria-hidden="true">
         {tour.map(({scene},i)=><div class={'vista '+scene} data-view={i} hidden={i!==0}>
@@ -109,7 +113,7 @@ const hens = [0,1,2,3,4,5,7,9];
         </div>)}
       </div>
     </section>
-    <section class="flock" data-no-paws aria-labelledby="flock-heading">
+    <section id="chicken-dex" class="flock" data-no-paws aria-labelledby="flock-heading">
       <div class="studio-wrap">
         <p class="farm-label">Chicken Dex</p>
         <h2 class="studio-heading" id="flock-heading">Who’s in the nest?</h2>

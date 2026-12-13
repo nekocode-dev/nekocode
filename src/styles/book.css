@@ -1,0 +1,119 @@
+/* Neko's book sits in the native top layer, above the scene and paw effects. */
+.book-launch,.sticker-book button,.sticker-notice button,.book-invite {
+  border: 0; background: transparent; padding: 0; color: inherit; cursor: pointer; font-family: var(--font-display);
+}
+.book-launch { position:relative; width:44px; height:44px; flex:none; display:grid; place-items:center; }
+.book-launch img { transition:transform .24s cubic-bezier(.2,1.6,.5,1); filter:drop-shadow(0 2px 1px #65351155); }
+.book-launch:hover img { transform:rotate(13deg) translateY(-3px); }
+.book-launch span {
+  position:absolute; bottom:-1px; right:-1px; min-width:20px; padding:1px 3px; border:2px solid #fff9ee;
+  background:#b62918; color:white; border-radius:16px; font:750 12px/1.2 var(--font-display);
+}
+html:has(.sticker-book[open]) { overflow:hidden; }
+.sticker-book {
+  margin:auto; padding:0; color:#32170f; background:#fff9ed; width:min(94vw,566px);
+  max-height:92dvh; overscroll-behavior:contain; border-radius:28px; border:3px solid #361c14;
+  box-shadow:0 6px #f5ac4c,0 9px #361c14,0 20px 50px #34140540;
+  font:550 16px/1.35 var(--font-display); text-align:left;
+}
+.sticker-book::backdrop { background:#26100cc2; }
+.book-paper { padding:clamp(14px,3.8vw,26px); background:radial-gradient(#be844517 1px,transparent 1.3px) 0 0 / 18px 18px; }
+.book-top,.book-progress,.book-tabs,.book-bottom,.play-actions { display:flex; align-items:center; gap:10px; }
+.book-top h2 { font:820 clamp(20px,5.3vw,31px)/1.05 var(--font-display); letter-spacing:-.035em; }
+.book-top .book-close { font-size:32px; margin-left:auto; width:44px; height:44px; border-radius:50%; background:#ffe8c6; line-height:1; flex:none; }
+.book-tabs { margin:18px 0; gap:4px; padding:4px; border-radius:18px; background:#f6e6ca; }
+.book-tabs button { flex:1; min-height:40px; padding:4px; border-radius:14px; font-weight:700; font-size:clamp(13px,3.4vw,16px); }
+.book-tabs button:nth-child(2) { flex:1.35; }
+.book-tabs [aria-pressed="true"] { color:#fff; background:#3a1a12; }
+.book-progress { margin:4px 2px 16px; gap:16px; }
+.meter { border-radius:12px; height:12px; flex:1; overflow:hidden; background:#efdec3; }
+.meter i { display:block; width:0; height:100%; background:repeating-linear-gradient(115deg,#ffbd31 0 8px,#ffdb73 8px 16px);transition:width .28s; }
+.stickers { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.collectible {
+  position:relative; display:flex; flex-direction:column; align-items:center; text-align:center;
+  background:#fffefa; border:2px dashed #d9bf98; border-radius:19px; padding:10px 4px 13px;
+  line-height:1.14; color:#331910; transition:transform .18s,background .18s;
+}
+.collectible img { width:clamp(62px,17vw,100px); max-width:95%; height:auto; transform:rotate(var(--twist)); filter:saturate(.26) opacity(.7); transition:transform .22s; }
+.collectible strong { font-size:clamp(14px,3.6vw,18px); margin:6px 0 4px; }
+.collectible span { font-size:clamp(12px,3vw,14px); color:#674436; }
+.collectible[data-owned] { border:2px solid #eeae39; background:#fff0b9; }
+.collectible[data-owned] img { filter:drop-shadow(1px 4px 1px #76380031); }
+.collectible[data-owned]::after { content:"✓"; position:absolute; top:4px; right:5px; font-size:15px; color:white; background:#196443; border-radius:50%; width:22px; line-height:22px; }
+.collectible:is(:hover,:focus-visible) { transform:translateY(-3px); background:#fff1d4; }
+.collectible:is(:hover,:focus-visible) img { transform:scale(1.05); filter:none; }
+.book-bottom { justify-content:space-between; font-size:14px; color:#65493c; margin-top:12px; }
+.book-bottom button { text-decoration:underline; text-underline-offset:3px; min-height:44px; font-weight:650; }
+.book-news { color:#206447; text-align:center; font-size:15px; font-weight:700; }
+.book-news:not(:empty) { margin-top:10px; }
+.play-actions { justify-content:center; flex-wrap:wrap; margin:16px auto; }
+.play-actions button {
+  padding:8px 16px; min-height:44px; border:2px solid; border-radius:16px;
+  box-shadow:0 3px #351609; font:730 16px/1.15 var(--font-display); background:#fff;
+}
+.play-actions button:nth-child(2) { background:#ffd365; }
+.play-actions button:hover,.book-close:hover { background:#ffddb3; }
+.play-actions button:active { transform:translateY(3px); box-shadow:none; }
+.play-actions button:disabled { opacity:.6; cursor:wait; }
+.book-note,.play-caption { text-align:center; text-wrap:balance; }
+.book-note { font-size:14px; color:#66483b; }
+.sticker-book canvas { height:auto; width:100%; border-radius:14px; box-shadow:0 2px 6px #27170828; }
+.caption-field { display:flex; align-items:center; gap:12px; font-size:16px; margin-top:16px; }
+.caption-field input { min-width:0; flex:1; border-radius:12px; border:1px solid #bb956b; padding:9px 12px; background:white; color:#35170f; font:500 16px/1.45 var(--font-display); }
+.playmat {
+  position:relative; isolation:isolate; height:clamp(200px,34vh,288px); overflow:hidden;
+  border-radius:22px; border:2px solid #3c1f16; margin-bottom:14px; background:radial-gradient(#fff7d5,#ffe1af);
+}
+.playmat::before { content:''; position:absolute; inset:auto 0 0; height:19%; background:linear-gradient(#ffe59b 8%,#ffca6a 9%,#fda958 88%,#db7741 89%); border-top:3px solid #391d19; z-index:1; }
+.garden,.garden::before { position:absolute;inset:0; background:center top/cover no-repeat; }
+.garden { background-image:url('/assets/stickers/morning.webp'); }
+.garden::before { content:'';background-image:url('/assets/stickers/night.webp');opacity:0;transition:opacity .6s; }
+.night .garden::before { opacity:1; }
+.garden i { position:absolute;display:none;width:5px;height:5px;background:#fffacc;box-shadow:0 0 8px 4px #ffce36;border-radius:50%; }
+.night .garden i { display:block; }
+.playmat [data-light] { position:absolute;z-index:3;top:8px;left:8px;padding:0 14px;min-height:40px;background:#fff9edeb;border:2px solid;border-radius:28px;font-size:15px;font-weight:750; }
+.play-cat { position:absolute; width:clamp(135px,39%,180px); aspect-ratio:1; bottom:9%; inset-inline:0; margin-inline:auto; }
+.play-cat .pat { position:absolute; inset:0; width:100%; height:100%; }
+html[data-studio-crown] .play-cat .pat::after,
+html[data-studio-crown] .idle:not([data-chase]) .neko-face::after {
+  content:''; position:absolute; z-index:2; width:35%; aspect-ratio:1;
+  top:-.095em; left:32%; transform:rotate(-8deg); background:url('/assets/stickers/crown.webp') center/contain no-repeat;
+  pointer-events:none;
+}
+html[data-studio-crown] .play-cat .pat::after { top:-10%; }
+html[data-studio-crown] .play-cat .reward-heart { left:69%; }
+.pat>img:first-child { position:absolute; inset:0; width:100%; height:auto; }
+.play-eye { position:absolute; width:23%; height:24%; top:44%; left:21%; background:url('/assets/studio/neko-eye-white.webp') center / contain no-repeat; }
+.play-eye.right { left:55.5%; }
+.play-eye b { position:absolute; inset:26%; background:url('/assets/studio/neko-pupil.webp') center / contain no-repeat; transform:translate(var(--x,0),var(--y,0)); }
+.play-eye b::before { content:''; position:absolute; inset:14% 55% 55% 18%; border-radius:50%; background:white; }
+.play-cat.loved .play-eye { background-image:url('/assets/studio/neko-happy-lid.webp'); }
+.play-cat.loved .play-eye b { opacity:0; }
+.reward-heart { position:absolute; width:22%; top:-12%; left:39%; opacity:0; }
+.loved .reward-heart { opacity:1; }
+.catch-paw { position:absolute; z-index:2; width:32%; bottom:5%; left:-4%; pointer-events:none; }
+.catch-paw.right { left:auto; right:-4%; scale:-1 1; }
+.playmat .yarn { position:absolute; left:3%; bottom:4%; z-index:3; width:clamp(48px,14%,68px); aspect-ratio:1; }
+.yarn img { width:100%; height:100%; filter:drop-shadow(0 4px 1px #56220140); }
+.sticker-notice { position:fixed; z-index:101; top:clamp(86px,7vw,108px); right:4vw; max-width:90vw; }
+.sticker-notice button {
+  display:flex; align-items:center; text-align:left; gap:10px; padding:8px 20px 8px 10px; border:2px solid;
+  border-radius:22px; background:#fff6d9; box-shadow:0 4px #38170c,0 8px 23px #35190022;
+}
+.sticker-notice small,.sticker-notice strong { display:block; }
+.sticker-notice small { color:#79533d; font-size:14px; }
+.sticker-notice strong { font-size:18px; }
+@media (max-width:520px) {
+  .stickers { gap:7px; }
+  .collectible { border-radius:14px; }
+  .book-top>img { width:32px; height:32px; }
+  .play-actions { gap:6px; }
+  .play-actions button { padding:6px 9px; font-size:14px; }
+  .sticker-notice { top:72px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .night .garden i { animation:firefly 2.2s ease-in-out alternate 2; }
+  @keyframes firefly { 0% {opacity:.2;transform:translate(-6px,7px)} 55% {opacity:1} 100% {opacity:.45;transform:translate(9px,-10px)} }
+  .sticker-book[open],.sticker-notice button:not([hidden]) { animation:book-arrival .28s cubic-bezier(.18,.84,.26,1.25); }
+  @keyframes book-arrival { from { opacity:0; transform:translateY(9px) scale(.96); } }
+}

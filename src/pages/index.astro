@@ -40,6 +40,13 @@ import { art } from '@/data/sarsa';
     <PaperWave />
   </section>
   <StudioShelf />
+  <button class="studio-wrap book-invite" type="button" data-open-book data-no-paws hidden>
+    <span class="fan" aria-hidden="true">
+      {['sarsa','neko','chickubo'].map(id=><img src={'/assets/stickers/'+id+'.webp'} alt="" width="94" height="94" loading="lazy"/>)}
+    </span>
+    <span class="invitation"><strong>Neko’s sticker book</strong>Play across the studio, collect six stickers and make a postcard.</span>
+    <span class="open">Open book <StudioIcon name="arrow"/></span>
+  </button>
   <section class="studio-wrap story">
     <div>
       <h2 class="studio-title">Meet NekoCode</h2>
@@ -51,6 +58,23 @@ import { art } from '@/data/sarsa';
   <Footer slot="footer" />
 </BaseLayout>
 <style>
+  .book-invite {
+    margin-top:clamp(20px,2vw,36px);
+    display:flex; gap:clamp(18px,3vw,44px); align-items:center; text-align:left;
+    border-radius:26px; padding:clamp(20px,2.35vw,36px) 4%; border:2px dashed #bb853c;
+    background:radial-gradient(#e69a4933 1px,transparent 1.3px) 0 0 / 20px 20px,#ffefc8;
+  }
+  .fan { display:flex; padding-left:27px; }
+  .fan img { width:clamp(64px,7vw,108px); height:auto; margin-left:-27px; transform:rotate(-11deg); transition:transform .24s; filter:drop-shadow(1px 4px 0 #652c1426); }
+  .fan img:nth-child(2) { transform:translateY(-7%); z-index:1; }
+  .fan img:last-child { transform:rotate(13deg); }
+  .book-invite:hover img:first-child { transform:translateX(-12%) rotate(-21deg); }
+  .book-invite:hover img:nth-child(2) { transform:translateY(-16%) scale(1.06); }
+  .book-invite:hover img:last-child { transform:translateX(12%) rotate(21deg); }
+  .invitation { font:500 clamp(16px,1.2vw,21px)/1.45 var(--font-display); }
+  .invitation strong { display:block; font:810 clamp(25px,2.4vw,39px)/1.24 var(--font-display); letter-spacing:-.03em; }
+  .open { display:flex; gap:10px; align-items:center; white-space:nowrap; background:#371a10; color:white; padding:14px 22px; border-radius:30px; margin-left:auto; font:700 17px/1.1 var(--font-display); }
+  @media(max-width:740px){ .book-invite { flex-direction:column; text-align:center; gap:12px; } .open { margin:auto; } }
   .hero { position: relative; isolation: isolate; overflow: hidden; margin-bottom: clamp(20px,1.6vw,32px); background: radial-gradient(ellipse at 18% 50%, #fffaf1, #ffedcd 54%, #ffe4b9); }
   .hero-art { position: absolute; inset: 0 0 0 30%; z-index: -1; mask-image: linear-gradient(to right, transparent 0%, #0001 5%, #0009 13%, #000 23%); }
   .hero-art img { width: 100%; height: 100%; object-fit: cover; object-position: 51% 46%; }

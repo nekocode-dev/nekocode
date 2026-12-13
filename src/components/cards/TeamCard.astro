@@ -98,11 +98,18 @@ const hasLinks = Boolean(safeLinks.github || safeLinks.linkedin || safeLinks.web
         )}
       </div>
     )}
+    <button type="button" data-no-paws data-high-five hidden aria-pressed="false" aria-label={'High five '+name}>
+      <img src="/assets/studio/paw-print.webp" width="26" height="26" loading="lazy" alt=""/>
+      <span>High five</span>
+    </button>
   </div>
 </article>
 
 <style>
   .team-card { --wash: #ffdfc5; text-align: center; }
+  [data-high-five] { display:inline-flex; align-items:center; gap:9px; min-height:44px; margin-top:16px; padding:6px 16px; background:#fff; color:#36180e; font:700 16px var(--font-display); border-radius:30px; border:2px solid; cursor:pointer;box-shadow:0 3px #36180e; }
+  [data-high-five]:hover,[data-high-five][aria-pressed="true"] { background:var(--wash); }
+  [data-high-five]:active { transform:translateY(3px);box-shadow:none; }
   .is-neko { --wash: #dbeafb; }
   .avatar {
     position: relative;

@@ -33,7 +33,7 @@ const imageAlt = 'NekoCode and DaniCat at their studio desk with a laptop.';
       srcset={`/assets/studio/duo.webp?v=2 850w, ${image} 2055w`} sizes="(max-width:760px) 150vw, 100vw" />
     <PaperWave />
   </section>
-  <section class="studio-wrap profiles" aria-label="Founders">
+  <section class="studio-wrap profiles" id="founders" aria-label="Founders">
     {members.map(({data}) => <TeamCard {...data} class="studio-rise" />)}
   </section>
   <section class="studio-wrap collab" id="collaborate" aria-labelledby="ways">
@@ -51,6 +51,29 @@ const imageAlt = 'NekoCode and DaniCat at their studio desk with a laptop.';
   </section>
   <Footer slot="footer" />
 </BaseLayout>
+<script>
+  import { earn, bounce } from '@/scripts/stickers';
+  const hands=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-high-five]'));
+  for(const hand of hands) {
+    hand.hidden=false;
+    hand.onclick=()=>{
+      hand.setAttribute('aria-pressed','true');
+      hand.querySelector('span')!.textContent='High five! ✓';
+      bounce(hand.querySelector('img')!);
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        const card=hand.closest('article')!;
+        const mark=hand.querySelector('img')!.cloneNode() as HTMLImageElement;
+        mark.style.cssText='position:absolute;left:41%;top:67%;width:18%;height:auto;pointer-events:none';
+        card.querySelector('.avatar')!.append(mark);
+        mark.animate([{transform:'translateY(80%) scale(.4)',opacity:0},
+          {transform:'translateY(-20%) scale(1.35) rotate(-9deg)',opacity:1,offset:.34},
+          {transform:'translateY(-150%) scale(.86) rotate(15deg)',opacity:0}],
+          {duration:920,easing:'ease-out'}).onfinish=()=>mark.remove();
+      }
+      if(hands.every(b=>b.getAttribute('aria-pressed')==='true'))earn('team');
+    };
+  }
+</script>
 <style>
   .intro { display: grid; position: relative; isolation: isolate; align-items: center; overflow: hidden; background: linear-gradient(110deg,#fff7e6,#ffe5bb); }
   .intro .studio-wrap,.duo { grid-area: 1 / 1; }

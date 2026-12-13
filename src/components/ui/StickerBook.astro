@@ -1,0 +1,86 @@
+---
+import { stickers, stickerPath } from '@/scripts/stickers';
+import '@/styles/book.css';
+---
+<button type="button" data-open-book class="book-launch" aria-label="Open sticker book" title="Neko’s sticker book" aria-haspopup="dialog" data-no-paws hidden>
+  <img src={stickerPath('book')} alt="" width="37" height="37" />
+  <span data-book-count hidden></span>
+</button>
+<dialog class="sticker-book" aria-labelledby="book-title" data-no-paws>
+  <div class="book-paper">
+    <div class="book-top">
+      <img src={stickerPath('book')} width="46" height="46" alt="" />
+      <h2 id="book-title">Neko’s sticker book</h2>
+      <button class="book-close" type="button" aria-label="Close sticker book">×</button>
+    </div>
+    <div class="book-tabs" role="group" aria-label="Sticker book pages">
+      <button type="button" data-sheet="collection" aria-pressed="true">Stickers</button>
+      <button type="button" data-sheet="play" aria-pressed="false">Play with Neko</button>
+      <button type="button" data-sheet="card" aria-pressed="false">Postcard</button>
+    </div>
+    <div data-leaf="collection">
+      <div class="book-progress"><strong data-book-progress></strong><span class="meter"><i></i></span></div>
+      <div class="stickers">
+        {stickers.map(({id, name, hint, href}, i) =>
+          <a href={href} class="collectible" data-sticker={id} style={{'--twist':(i%2 ? 6 : -6)+'deg'}}>
+            <img src={stickerPath(id)} width="96" height="96" alt="" loading="lazy" />
+            <strong>{name}</strong><span>{hint}</span>
+          </a>
+        )}
+      </div>
+      <div class="book-bottom">
+        <span data-storage>Saved on this device</span>
+        <button type="button" data-reset-book>Reset stickers</button>
+      </div>
+      <div class="book-bottom" data-confirm hidden>
+        <strong>Clear all six sticker slots?</strong><button type="button" data-keep>Keep</button>
+        <button type="button" data-clear>Clear</button>
+      </div>
+    </div>
+    <div data-leaf="play" hidden>
+      <div class="playmat">
+        <div class="garden" aria-hidden="true">
+          {Array.from({length:8},(_,i)=><i style={{left:(7+12*i)+'%',top:(12+(i*23)%56)+'%',animationDelay:(i*-.28)+'s'}}></i>)}
+        </div>
+        <button type="button" data-light aria-pressed="false" aria-label="Night garden">Night</button>
+        <div class="play-cat">
+          <button class="pat" aria-label="Pet Neko" type="button">
+            <img src="/assets/studio/neko-base.webp" width="540" height="720" alt="" loading="lazy"/>
+            {['left','right'].map(side => <i class={'play-eye '+side}><b></b></i>)}
+            <img class="reward-heart" src="/assets/studio/neko-heart.webp" alt="" loading="lazy"/>
+          </button>
+          <img class="catch-paw" src="/assets/studio/neko-grip-left.webp" alt="" loading="lazy"/>
+          <img class="catch-paw right" src="/assets/studio/neko-grip-right.webp" alt="" loading="lazy"/>
+        </div>
+        <button class="yarn" aria-label="Toss the yarn" type="button"><img src={stickerPath('yarn')} width="64" height="64" alt="" loading="lazy"/></button>
+      </div>
+      <p class="play-caption" aria-live="polite">Give Neko a pat or toss the yarn three times.</p>
+      <div class="play-actions">
+        <button type="button" data-pat>Give a pat</button>
+        <button type="button" data-toss>Toss yarn</button>
+        <button type="button" data-call>Call Neko</button>
+      </div>
+      <p class="book-note" data-call-tip>Call Neko to the bottom of the page. Move close to play or press Esc to say goodbye.</p>
+    </div>
+    <div data-leaf="card" hidden>
+      <canvas width="1440" height="960" aria-label="Your NekoCode postcard with the stickers you collected" role="img"></canvas>
+      <label class="caption-field">Caption
+        <input data-card-title type="text" maxlength="34" placeholder="Add your own message" autocomplete="off" />
+      </label>
+      <div class="play-actions">
+        <button type="button" data-scene>Next scene</button>
+        <button type="button" data-save disabled>Save PNG</button>
+        <button type="button" data-share hidden>Share</button>
+      </div>
+      <p class="book-note" data-card-note role="status">Collect all six to crown Neko. Every postcard is yours to keep.</p>
+    </div>
+    <div role="status" class="book-news"></div>
+  </div>
+</dialog>
+<div class="sticker-notice" role="status" data-no-paws>
+  <button type="button" data-open-book hidden>
+    <img width="52" height="52" alt="" />
+    <span><strong></strong><small></small></span>
+  </button>
+</div>
+<script src="@/scripts/book.ts"></script>

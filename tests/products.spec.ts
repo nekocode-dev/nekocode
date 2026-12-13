@@ -91,12 +91,12 @@ test('the walking chick dodges twice and hands the chase back to the player', as
   await expect(cat).toHaveAttribute('data-chase','chick');
   await expect(chick).toHaveAttribute('data-dodges','1');
   await expect(cat).toHaveAttribute('data-mood','missed');
-  const gap=await chick.evaluate(el=>{
+  // The miss timer can fire just before the next frame moves the chick.
+  await expect.poll(()=>chick.evaluate(el=>{
     const box=el.getBoundingClientRect();
     const center=document.querySelector('.idle')!.getBoundingClientRect().left;
     return Math.abs(center-box.x-box.width/2)-Number((el as HTMLElement).dataset.gap);
-  });
-  expect(gap).toBeGreaterThan(8);
+  }),{timeout:800,intervals:[30,60,90]}).toBeGreaterThan(8);
   await expect(chick).toHaveAttribute('data-dodges','2');
   await expect(page.locator('[data-tone="chick_peep"]')).toHaveJSProperty('paused',true);
   await page.mouse.move(40,260);

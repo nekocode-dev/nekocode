@@ -33,16 +33,20 @@ const cards = [['Pusa','Cat'],['Kape','Coffee'],['Manok','Chicken'],['Araw','Sun
       <h2 class="studio-title">How it works<Burst /></h2>
       <ol>{app.workflow.map(step=><li><h3>{step.title}</h3><p>{step.description}</p></li>)}</ol>
     </div>
-    <div class="sample" data-no-paws>
+    <div class="sample" data-no-paws id={coffee?'drink-log':'practice'}>
       {coffee ? <div data-log>
+        <div class="brew" aria-hidden="true">
+          <img width="108" height="108" src="/assets/stickers/beanbop.webp" loading="lazy" alt="" />
+          <div class="brew-slots">{[0,1,2].map(()=><span></span>)}</div>
+        </div>
         <h3>Try a drink log</h3>
-        <p>Add a drink to this sample day.</p>
+        <p data-log-note>Log three drinks to get the BeanBop sticker.</p>
         <div class="drink-menu">
           {['Coffee','Tea','Water'].map(drink=><button type="button" data-drink={drink}>+ {drink}</button>)}
         </div>
         <div class="receipt">
           <output aria-live="polite">No drinks yet</output>
-          <button type="button" data-undo disabled>Undo</button>
+          <div><button type="button" data-clear-log hidden>Clear</button> <button type="button" data-undo disabled>Undo</button></div>
         </div>
       </div> : <div data-deck>
         <h3>A little Filipino practice</h3>
@@ -55,6 +59,12 @@ const cards = [['Pusa','Cat'],['Kape','Coffee'],['Manok','Chicken'],['Araw','Sun
         <div class="controls">
           <output aria-live="polite">1 / {cards.length} · {cards[0][0]}</output>
           <button type="button" data-next>Next card →</button>
+        </div>
+        <div class="study">
+          <button type="button" data-quiz>Quiz me</button>
+          <small data-reviewed>Reveal all four cards to collect a sticker.</small>
+          <div data-answers hidden>{cards.map(([,answer])=><button type="button">{answer}</button>)}</div>
+          <p role="status" data-feedback></p>
         </div>
       </div>}
     </div>
@@ -78,10 +88,13 @@ const cards = [['Pusa','Cat'],['Kape','Coffee'],['Manok','Chicken'],['Araw','Sun
   </nav>
 </div>
 <script>
+  import { earn, bounce } from '@/scripts/stickers';
   const log = document.querySelector('[data-log]');
   if (log) {
     const drinks: string[] = [];
     const undo = log.querySelector<HTMLButtonElement>('[data-undo]')!;
+    const clear = log.querySelector<HTMLButtonElement>('[data-clear-log]')!;
+    const slots = log.querySelectorAll<HTMLElement>('.brew-slots span');
     const choices = Array.from(log.querySelectorAll<HTMLButtonElement>('[data-drink]'));
     function updateLog(){
       const totals = choices.map(b=>b.dataset.drink!).map(name=>({
@@ -90,17 +103,36 @@ const cards = [['Pusa','Cat'],['Kape','Coffee'],['Manok','Chicken'],['Araw','Sun
       log!.querySelector('output')!.textContent = totals.filter(t=>t.count)
         .map(t=>t.name+' × '+t.count).join(' · ') || 'No drinks yet';
       undo.disabled = !drinks.length;
+      clear.hidden=drinks.length<2;
+      slots.forEach((slot,i)=>{
+        const drink=drinks.slice(-3)[i];
+        slot.textContent=drink||'';
+        slot.dataset.cup=drink||'';
+      });
+      log!.querySelector('[data-log-note]')!.textContent=drinks.length>=3
+        ? 'Sample day · '+drinks.length+' drinks logged.' : 'Log three drinks to get the BeanBop sticker.';
+      if(drinks.length>=3)earn('beanbop');
     }
     choices.forEach(button=>button.addEventListener('click',()=>{
       drinks.push(button.dataset.drink!);
       updateLog();
+      bounce(slots[Math.min(2,drinks.length-1)]);
+      bounce(log.querySelector('.brew img')!);
     }));
     undo.addEventListener('click',()=>{ drinks.pop(); updateLog(); });
+    clear.addEventListener('click',()=>{drinks.length=0;updateLog();choices[0].focus({preventScroll:true})});
   }
   const deck = document.querySelector('[data-deck]');
   if (deck) {
     const cards=deck.querySelectorAll<HTMLElement>('[data-card]');
     const card=deck.querySelector('button')!;
+    const quiz=deck.querySelector<HTMLButtonElement>('[data-quiz]')!;
+    const answers=deck.querySelector<HTMLElement>('[data-answers]')!;
+    const note=deck.querySelector<HTMLElement>('[data-feedback]')!;
+    const reviewed=deck.querySelector<HTMLElement>('[data-reviewed]')!;
+    const next=deck.querySelector<HTMLButtonElement>('[data-next]')!;
+    const seen=new Set<number>();
+    let testing=false,score=0,missed=false;
     let current=0, flipped=false;
     function show(){
       cards.forEach((el,i)=>{ el.hidden = i!==current; });
@@ -108,20 +140,70 @@ const cards = [['Pusa','Cat'],['Kape','Coffee'],['Manok','Chicken'],['Araw','Sun
       const back=cards[current].querySelector<HTMLElement>('.back')!;
       front.hidden=flipped;
       back.hidden=!flipped;
-      card.querySelector('small')!.textContent=flipped?'Flip back':'Tap to reveal';
+      card.querySelector('small')!.textContent=testing ? (flipped?'Correct!':'Pick the meaning below') : (flipped?'Flip back':'Tap to reveal');
+      card.disabled=testing;
+      next.textContent=testing && flipped && current===cards.length-1 ? 'Quiz again' : 'Next card →';
+      answers.hidden=!testing||flipped;
+      next.disabled=testing&&!flipped;
+      if(flipped){
+        seen.add(current);
+        reviewed.textContent=seen.size+' of '+cards.length+' cards revealed';
+        if(seen.size===cards.length) earn('flipfocus');
+      }
       deck!.querySelector('output')!.textContent=(current+1)+' / '+cards.length+' · '+(flipped?back:front).textContent;
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches) {
         card.animate([{transform:'perspective(600px) rotateX(-48deg)'},{transform:'none'}],{duration:280,easing:'ease-out'});
       }
     }
     card.addEventListener('click',()=>{ flipped=!flipped; show(); });
-    deck.querySelector('[data-next]')!.addEventListener('click',()=>{
-      current=(current+1)%cards.length; flipped=false; show();
+    next.addEventListener('click',()=>{
+      note.textContent='';
+      current=(current+1)%cards.length; flipped=false; missed=false;
+      if(!current)score=0;
+      show();
+      if(testing)answers.querySelector('button')!.focus({preventScroll:true});
+    });
+    quiz.onclick=()=>{
+      testing=!testing;flipped=false;missed=false;score=0;note.textContent='';
+      if(testing) {
+        current=0;
+        const options=Array.from(answers.querySelectorAll('button'));
+        for(let n=options.length-1;n>0;n--){
+          const j=Math.floor(Math.random()*(n+1));
+          [options[n],options[j]]=[options[j],options[n]];
+        }
+        answers.append(...options);
+      }
+      quiz.textContent=testing?'Free practice':'Quiz me';show();
+    };
+    answers.querySelectorAll('button').forEach((button,i)=>button.onclick=()=>{
+      if(i!==current){missed=true;note.textContent='Try another meaning.';bounce(button);return;}
+      if(!missed)score++;
+      note.textContent=current===cards.length-1 ? 'All four matched! '+score+' correct on the first try.' :
+        cards[current].querySelector('.front')!.textContent+' · '+button.textContent+' ✓';
+      flipped=true;show();next.focus({preventScroll:true});
     });
   }
 </script>
 <style>
   .product { --tint:#ffe8cb; --shade:#853610; --bright:#ffbe55; --app-accent:var(--ink); }
+  .brew { display:flex; gap:5%; justify-content:center; align-items:center; margin-bottom:15px; }
+  .brew img { width:23%; height:auto; }
+  .brew-slots { width:68%; display:grid; grid-template-columns:repeat(3,1fr); gap:4%; }
+  .brew-slots span { aspect-ratio:1; display:grid; place-items:center; font:740 clamp(11px,1.2vw,17px)/1 var(--font-display); border:2px dashed #99563588; border-radius:50%; }
+  .brew-slots span:not(:empty) { border:3px solid white; box-shadow:0 2px 0 #35180c66; }
+  [data-cup="Coffee"] { background:#824120; color:white; }
+  [data-cup="Tea"] { background:#cce288; }
+  [data-cup="Water"] { background:#a6e3ff; }
+  [data-clear-log] { margin-right:12px; }
+  .study { border-top:2px dashed #9270bb66; margin-top:14px; padding-top:8px; }
+  .study small { margin-left:14px; }
+  .study p:empty { display:none; }
+  .study [data-answers] { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:8px; }
+  .study [data-answers] button { background:white; border:2px solid; border-radius:12px; }
+  .study [data-answers] button:hover { background:#fff0b6; }
+  .study [data-quiz] { text-decoration:underline; text-underline-offset:4px; }
+  .sample .card:disabled { opacity:1; }
   .flipfocus { --tint:#ede6ff; --shade:#593297; --bright:#c5acff; }
   .intro,.workflow { display:grid; gap:5vw; align-items:center; grid-template-columns: .85fr 1.15fr; padding-block:clamp(44px,5vw,94px); }
   .copy a { color:var(--shade); }

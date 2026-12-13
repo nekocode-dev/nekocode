@@ -23,6 +23,7 @@ const topics = [
           sizes="(max-width:760px) 150px, (max-width:1100px) 36vw, 390px" alt="A black cat delivers a letter sealed with a red heart." width="850" height="567" fetchpriority="high" />
         <div class="other">
           <a class="studio-link" href="mailto:hello@nekocode.dev"><StudioIcon name="email" size={21} />hello@nekocode.dev</a>
+          <button type="button" data-copy-email data-no-paws hidden aria-live="polite">Copy email</button>
         </div>
       </header>
       <form id="contact-form" class="contact-form studio-rise" method="post" data-endpoint={endpoint} aria-label="Contact NekoCode">
@@ -65,10 +66,25 @@ const topics = [
 </BaseLayout>
 <script>
   const form = document.querySelector<HTMLFormElement>('#contact-form')!;
+  const copy=document.querySelector<HTMLButtonElement>('[data-copy-email]')!;
+  copy.hidden=!navigator.clipboard;
+  let copyTimer=0;
+  copy.onclick=async()=>{
+    clearTimeout(copyTimer);
+    try {
+      await navigator.clipboard.writeText('hello@nekocode.dev');
+      copy.textContent='Copied ✓';
+    } catch { copy.textContent='Select the address to copy'; }
+    copyTimer=window.setTimeout(()=>copy.textContent='Copy email',2800);
+  };
   const subject = form.querySelector<HTMLSelectElement>('#subject')!;
   const topic = new URLSearchParams(location.search).get('topic');
   const option = Array.from(subject.options).find(item => item.dataset.topic === topic);
   if (option) subject.value = option.value;
+  subject.addEventListener('change',async()=>{
+    const {bounce}=await import('@/scripts/stickers');
+    bounce(document.querySelector('.contact header img')!);
+  });
   const endpoint = form.dataset.endpoint;
   const submit = form.querySelector('button')!;
   const label = submit.querySelector('span')!;
@@ -112,6 +128,7 @@ const topics = [
   .studio-lead { max-width: 32ch; margin-inline: auto; }
   header img { width: min(90%,390px); height: auto; margin: clamp(18px,2vw,38px) auto 12px; }
   .other { display: flex; flex-wrap: wrap; gap: 0 26px; justify-content: center; }
+  [data-copy-email] { font:650 15px var(--font-display); background:#fff6dd; color:#431e13; border:1px solid #b47c47; cursor:pointer; min-height:44px; padding:7px 14px; border-radius:30px; }
   .contact-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px 16px; padding: clamp(24px,3vw,52px); background: white; border-radius: clamp(24px,2.35vw,38px); box-shadow: 0 9px 0 #edd4ab66, 0 0 0 1px #5530100d; }
   .field { display: flex; flex-direction: column; gap: 7px; }
   label { font: 730 clamp(17px,1.22vw,20px)/1.3 var(--font-display); }

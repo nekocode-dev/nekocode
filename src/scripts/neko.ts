@@ -39,7 +39,7 @@ export type Cursor = { x: number; y: number };
 
 /** A single quiet visit per idle period. Only a deliberate pat can make sound. */
 export function idlePeek(
-  layer: HTMLElement, template: HTMLTemplateElement, grips: HTMLTemplateElement, cursor?: Cursor,
+  layer: HTMLElement, template: HTMLTemplateElement, grips: HTMLTemplateElement, cursor?: Cursor, called = false,
 ) {
   const cat = kitten(template);
   cat.classList.add('idle');
@@ -293,7 +293,7 @@ export function idlePeek(
     if (!cat.isConnected) return;
     cat.hidden = false;
     const bird = availableChick();
-    if (!moved && bird) {
+    if (!called && !moved && bird) {
       chase = stageChase(bird,cat,layer);
       ledge = chase.ledge;
     }

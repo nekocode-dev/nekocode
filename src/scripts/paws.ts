@@ -1,5 +1,6 @@
 import { idlePeek, startPeek, type Cursor } from './neko';
 import { availableChick } from './chickChase';
+import { earn } from './stickers';
 
 /** Decorative taps only. Native click handling and page navigation are never delayed. */
 export function setupPaws() {
@@ -155,6 +156,7 @@ export function setupPaws() {
     if (!enabled || motion.matches) return;
     activity();
     if (visitor?.pet(x,y)) {
+      earn('neko');
       play(purr);
       return;
     }
@@ -163,6 +165,7 @@ export function setupPaws() {
     const now = performance.now();
     if (hunt?.active) {
       if (hunt.pet(x,y)) {
+        earn('neko');
         play(purr);
         return;
       }
@@ -245,6 +248,16 @@ export function setupPaws() {
   };
 
   sync();
+  window.addEventListener('neko-book-open',clear);
+  window.addEventListener('neko-book-close',activity);
+  window.addEventListener('neko-purr',()=>{ if(enabled && !motion.matches) play(purr); });
+  window.addEventListener('neko-call',()=>{
+    if(!enabled || motion.matches || document.hidden) return;
+    clear();
+    visitor=idlePeek(layer,face,grips,undefined,true);
+    play(meow);
+    activity();
+  });
   motion.addEventListener('change', sync);
   window.addEventListener('pagehide', clear);
   window.addEventListener('pageshow', activity);

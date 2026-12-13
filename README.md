@@ -65,6 +65,14 @@ The peek stays silent until a head pat. The speaker button controls the kitten s
 
 The audio clips in `public/assets/studio/` are trimmed, filtered and volume-balanced excerpts of two CC0 recordings from Freesound. [Kitten meows by Luke100000](https://freesound.org/people/Luke100000/sounds/476918/) is the source of `meow.mp3`. [Cat purring by TiesWijnen](https://freesound.org/people/TiesWijnen/sounds/364893/) is the source of `purr.mp3`.
 
+## Studio sticker book
+
+Open the gold book in the navigation. Pet Neko in the garden, complete a practice order at Sarsa, find the Silkie in Chickubo, log three sample drinks in BeanBop, reveal four cards in FlipFocus and high-five both studio cats. The sixth sticker unlocks Neko’s crown. Toss the yarn three times to switch the garden between morning and dusk.
+
+`src/scripts/stickers.ts` defines the activity links and stores one flag per sticker under `nekocode.stickers.v1.` in local storage. Clearing the book affects only those flags. The demos are independent of installed apps and game saves. The Sarsa practice prices are sample values for this site.
+
+`src/components/ui/StickerBook.astro` and `src/scripts/book.ts` control the dialog and play area. Keep replacement art in `public/assets/stickers/` as WebP. The postcard module loads on demand, draws a 1440 × 960 PNG in the browser and offers file sharing on supported devices. Captions stay in the current page.
+
 ## Contact and visitor count
 
 The deployment workflow passes `PUBLIC_GOOGLE_SCRIPT_URL` to Astro during the build. This is a public browser endpoint. Keep any credentials on the server. Without the endpoint the contact page offers an email link, and the visitor counter displays a dash. Browser tests use a simulated response for the counter.

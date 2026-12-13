@@ -1,6 +1,7 @@
 ---
 import StudioIcon from '@/components/ui/StudioIcon.astro';
 import PawEffects from '@/components/ui/PawEffects.astro';
+import StickerBook from '@/components/ui/StickerBook.astro';
 interface NavItem { label: string; href: string; isActive?: boolean; }
 interface Props { items?: NavItem[]; }
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
@@ -26,6 +27,7 @@ const links = items.map(link => ({ ...link, current: link.isActive ?? (path === 
       </li>)}
     </ul>
     <div class="nav-actions">
+      <StickerBook />
       <PawEffects />
       <a class="build-link" href="/contact" aria-current={path === '/contact' ? 'page' : undefined}><StudioIcon name="email" size={21} />Get in touch</a>
       <button class="mobile-menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu" data-mobile-toggle><span></span><span></span><span></span></button>
@@ -58,7 +60,7 @@ const links = items.map(link => ({ ...link, current: link.isActive ?? (path === 
   .mobile-menu { position: absolute; top: 100%; left: 0; right: 0; padding: 8px 20px 24px; background: var(--paper); border-bottom: 1px solid var(--color-border); box-shadow: 0 12px 20px #38140515; }
   .mobile-menu a { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 12px; font-size: 18px; font-weight: 650; }
   .mobile-menu a:hover, .mobile-menu a[aria-current] { background: #ffe5c3; }
-  @media (min-width: 861px) and (max-width: 1160px) {
+  @media (min-width: 861px) and (max-width: 1280px) {
     .nav { grid-template-columns: auto 1fr auto; }
     .nav-links { justify-self: center; gap: clamp(16px, 2.1vw, 24px); }
     .build-link { padding-inline: 1em; }
@@ -69,13 +71,16 @@ const links = items.map(link => ({ ...link, current: link.isActive ?? (path === 
     .mobile-menu-toggle { display: flex; }
   }
   @media (max-width: 980px) { .nav-actions { gap: 4px; } }
-  @media (max-width: 560px) {
+  @media (max-width: 620px) {
     .nav-logo { font-size: 26px; gap: 7px; }
     .build-link { display: none; }
   }
-  @media (max-width: 365px) {
+  @media (max-width: 412px) {
     .nav { width: calc(100% - 24px); }
     .nav-logo { font-size: 22px; gap: 5px; }
+    .nav-actions { gap:0; }
+    .nav-actions :global(.neko-controls button:not([hidden])) { width:36px; }
+    .nav-actions :global(.book-launch),.mobile-menu-toggle { width:38px; }
   }
 </style>
 <script>
@@ -87,6 +92,7 @@ const links = items.map(link => ({ ...link, current: link.isActive ?? (path === 
     if (menu) menu.hidden = !open;
   };
   toggle?.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+  window.addEventListener('neko-book-open',()=>setOpen(false));
   menu?.addEventListener('click', event => { if ((event.target as Element).closest('a')) setOpen(false); });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && toggle?.getAttribute('aria-expanded') === 'true') { setOpen(false); toggle.focus(); }

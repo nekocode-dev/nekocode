@@ -41,6 +41,14 @@
 .studio-switch button:hover { background: #ffe9c6; }
 .studio-switch button[aria-pressed="true"] { color: var(--paper); background: var(--ink); }
 .studio-page [hidden] { display: none !important; }
+/* Keep navigation native. Supporting browsers can bridge same-origin documents. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; }
+  .studio-page .studio-action:active { transform:translateY(2px) scale(.98); }
+  .studio-page details[open] > p { animation: answer-in .23s ease-out; }
+  @keyframes answer-in { from { opacity:.4; transform:translateY(-5px); } }
+}
 .studio-page :focus-visible { outline: 3px solid #1659b7; outline-offset: 4px; }
 @media (max-width: 760px) {
   .studio-page { --gutter: 20px; }

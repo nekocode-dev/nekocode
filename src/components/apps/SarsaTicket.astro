@@ -1,0 +1,138 @@
+---
+import { art } from '@/data/sarsa';
+---
+<div class="ticket" hidden data-ticket data-no-paws>
+  <img class="guest" src={art+'kiko.webp'} width="190" height="220" alt="" loading="lazy" />
+  <div class="order">
+    <small>Practice order · <span data-round>Kiko</span></small>
+    <h3 data-request></h3>
+    <p role="status" data-result></p>
+  </div>
+  <div class="tray" aria-label="Selected items">
+    <span>Snack</span><span>Drink</span>
+  </div>
+  <div class="cash" hidden>
+    <div class="coins" aria-label="Give change">
+      {[1,5,10].map(value=><button type="button" data-coin={value}>₱{value}</button>)}
+      <button type="button" data-return>Undo</button>
+    </div>
+    <button type="button" class="studio-action" data-pay>Give change</button>
+  </div>
+  <button type="button" data-new>Another order</button>
+</div>
+<script>
+  import { earn, bounce } from '@/scripts/stickers';
+  const ticket=document.querySelector<HTMLElement>('[data-ticket]')!;
+  const find=(selector:string)=>ticket.querySelector<HTMLElement>(selector)!;
+  const dishes=Array.from(document.querySelectorAll<HTMLButtonElement>('.dishes button'));
+  const groups=[dishes.slice(0,6),dishes.slice(6)];
+  const categories=document.querySelectorAll<HTMLButtonElement>('[data-menu] button');
+  const slots=ticket.querySelectorAll<HTMLElement>('.tray span');
+  const guest=ticket.querySelector<HTMLImageElement>('.guest')!;
+  const order=find('[data-request]'), result=find('[data-result]'), cash=find('.cash');
+  const next=ticket.querySelector<HTMLButtonElement>('[data-new]')!;
+  const undo=ticket.querySelector<HTMLButtonElement>('[data-return]')!;
+  let round=0;
+  let targets:HTMLButtonElement[]=[];
+  let change=6;
+  const coins:number[]=[];
+  const total=()=>coins.reduce((sum,n)=>sum+n,0);
+  function start(){
+    const i=round++;
+    targets=[groups[0][(i*5)%6],groups[1][(i*2+1+Math.floor(i/3))%6]];
+    const [snack,drink]=targets;
+    find('[data-round]').textContent=i%2?'Lola Didang':'Kiko';
+    guest.src='/assets/projects/sarsa/'+(i%2?'lola_didang':'kiko')+'.webp';
+    order.textContent=snack.textContent!.trim()+' + '+drink.textContent!.trim()+', please!';
+    change=[6,12,8,15,7,11][i%6];
+    coins.length=0;
+    cash.hidden=true;
+    result.textContent='Pick the snack and drink below.';
+    slots.forEach((slot,j)=>{slot.textContent=j?'Drink':'Snack';});
+    dishes.forEach(dish=>{dish.removeAttribute('aria-pressed');dish.disabled=false;});
+    categories[0].click();
+    next.textContent='Another order';
+  }
+  function updateChange(){
+    result.textContent='Give ₱'+change+' in sukli. On the tray · ₱'+total();
+    undo.disabled=!coins.length;
+  }
+  function focusTicket(el:HTMLElement) {
+    el.focus({preventScroll:true});
+    if(ticket.getBoundingClientRect().top<85) ticket.scrollIntoView({block:'start',behavior:'instant'});
+  }
+  dishes.forEach((dish,index)=>{
+    dish.addEventListener('click',()=>{
+      const group=Number(index>=6);
+      const target=targets[group];
+      if(target!==dish){
+        result.textContent='Almost! Look for '+target.textContent!.trim()+'.';
+        bounce(target);return;
+      }
+      if(dish.hasAttribute('aria-pressed'))return;
+      dish.setAttribute('aria-pressed','true');
+      const img=dish.querySelector('img')!.cloneNode() as HTMLImageElement;
+      img.alt=target.textContent!.trim();
+      slots[group].replaceChildren(img);
+      bounce(slots[group]);
+      const missing=1-group;
+      if(!targets[missing].hasAttribute('aria-pressed')){
+        categories[missing].click();
+        result.textContent='Got it! Now pick '+targets[missing].textContent!.trim()+'.';
+        focusTicket(categories[missing]);return;
+      }
+      order.textContent='₱'+(50-change)+' total. Paid with ₱50.';
+      dishes.forEach(item=>item.disabled=true);
+      cash.hidden=false;
+      updateChange();
+      focusTicket(find('[data-coin]'));
+    });
+  });
+  ticket.querySelectorAll<HTMLButtonElement>('[data-coin]').forEach(btn=>btn.onclick=()=>{
+    const coin=Number(btn.dataset.coin);
+    if(total()+coin>change){
+      result.textContent='That would be too much. Add ₱'+(change-total())+' more.';return;
+    }
+    coins.push(coin);updateChange();bounce(btn);
+  });
+  undo.onclick=()=>{coins.pop();updateChange()};
+  find('[data-pay]').onclick=()=>{
+    if(total()!==change){result.textContent='Still short by ₱'+(change-total())+'. Try another coin.';return;}
+    cash.hidden=true;
+    order.textContent='Salamat! Order served.';
+    result.textContent='₱'+change+' in change. Exactly right!';
+    next.textContent='Next customer';
+    focusTicket(next);bounce(guest);earn('sarsa');
+  };
+  next.onclick=()=>{start();focusTicket(categories[0])};
+  start();ticket.hidden=false;
+</script>
+<style>
+  .ticket {
+    display:flex; align-items:center; gap:clamp(12px,2vw,28px); flex-wrap:wrap;
+    margin-bottom:24px; padding:18px clamp(16px,2vw,30px); border:2px solid #421e0c;
+    border-radius:24px; background:repeating-linear-gradient(90deg,#e95025 0 24px,#fff3d9 24px 48px) top / 100% 9px no-repeat,#fff6dc;
+    box-shadow:0 4px #461d0f; font-family:var(--font-display); scroll-margin-top:15px;
+  }
+  .guest { width:clamp(62px,7.7vw,110px); height:auto; }
+  .order { flex:1;min-width:190px; }
+  small { font-size:14px; color:#96371c; font-weight:740; }
+  h3 { font-size:clamp(21px,2vw,32px); font-weight:800; line-height:1.12; }
+  p { font:500 15px/1.4 var(--font-text); margin-top:4px; }
+  .tray,.coins,.cash { display:flex; gap:8px; align-items:center; }
+  .tray span { display:grid;place-items:center;width:clamp(60px,6vw,94px);aspect-ratio:1;border:2px dashed #d6a362;background:#fffefa;border-radius:18px;font-weight:700;font-size:14px;color:#7c4725; }
+  .tray :global(img) { width:80%;height:80%;object-fit:contain; }
+  .cash { flex-wrap:wrap; justify-content:center; }
+  button:not(.studio-action) { font:750 16px/1.1 var(--font-display);cursor:pointer;min-height:44px;border:0;background:transparent;color:#753316;text-decoration:underline; text-underline-offset:4px; }
+  .coins button[data-coin] { border:2px solid #9b5515;width:48px;height:48px;border-radius:50%;color:#613008;background:#ffda60;box-shadow:inset 0 0 0 3px #fff1a1,0 3px #994310;text-decoration:none;font-size:18px; }
+  button:disabled { opacity:.45; }
+  .studio-action { font-size:16px;min-height:44px; }
+  @media(max-width:760px) {
+    .ticket { gap:10px; justify-content:space-between; padding:20px 12px 12px; }
+    .order { min-width:calc(100% - 82px); }
+    .tray span { width:54px;font-size:13px; border-radius:12px; }
+    p { font-size:14px; }
+    .cash { order:5; width:100%; }
+    .coins button[data-coin] { width:44px;height:44px; }
+  }
+</style>
