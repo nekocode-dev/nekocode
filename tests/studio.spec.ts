@@ -411,6 +411,33 @@ test('the tail curls away from high and low taps without leaving the viewport', 
   }
 });
 
+test('the tail tucks above a side peek that moves into either lower corner',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/team/');
+  for(const edge of ['left','right']){
+    await page.evaluate(side=>{
+      window.dispatchEvent(new Event('resize'));
+      const target=document.querySelector('.duo')!;
+      const clientX=innerWidth*(side==='left'?.23:.77);
+      for(let i=0;i<2;i++) target.dispatchEvent(new MouseEvent('click',{
+        bubbles:true,detail:1,clientX,clientY:innerHeight*.19
+      }));
+    },edge);
+    const cat=page.locator('.neko-peek[data-edge="'+edge+'"]');
+    await expect(cat.locator('.neko-face')).toBeVisible();
+    await cat.evaluate(el=>{
+      document.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',isPrimary:true,
+        clientX:el.getBoundingClientRect().x,clientY:innerHeight-3,buttons:1}));
+    });
+    await expect.poll(()=>cat.evaluate(el=>{
+      const tip=el.querySelector('.tail-tip')!.getBoundingClientRect();
+      const arch=el.querySelector('.tail-arch')!.getBoundingClientRect();
+      return el.getBoundingClientRect().top>innerHeight*.5 && tip.bottom<el.getBoundingClientRect().top
+        && tip.left>0 && tip.right<innerWidth && arch.top>0;
+    })).toBe(true);
+  }
+});
+
 test('Neko follows sustained play to both edges and settles after the last move', async ({page})=>{
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.clock.install({time:new Date('2026-01-01T00:00:00Z')});

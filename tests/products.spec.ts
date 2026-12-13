@@ -113,6 +113,45 @@ test('the walking chick dodges twice and hands the chase back to the player', as
   await expect(chick).not.toHaveClass(/watchful/);
 });
 
+test('Chickubo returns from a complete chase without a frame at the old walking position',async({page})=>{
+  const phone=page.viewportSize()!.width<600;
+  await page.setViewportSize(phone?{width:390,height:844}:{width:1152,height:768});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.clock.install({time:new Date('2026-01-01T12:00:00Z')});
+  await page.goto('/apps/chickubo/');
+  await page.clock.pauseAt(new Date('2026-01-01T12:01:00Z'));
+  await page.keyboard.press('Shift');
+  const chick=page.locator('[data-neko-playmate]');
+  await chick.evaluate((el,phone)=>{
+    Math.random=()=>phone?.1:.9;
+    const bird=el as HTMLElement;
+    bird.getAnimations()[0].currentTime=phone?3200:2800;
+    let dodges=0;
+    bird.addEventListener('neko-dodge',()=>{
+      if(++dodges!==2) return;
+      let last=bird.getBoundingClientRect().left,peak=0,joined=0;
+      function frame(){
+        const x=bird.getBoundingClientRect().left;
+        if(!bird.classList.contains('watchful')){
+          peak=Math.max(peak,Math.abs(x-last));
+          if(!bird.classList.contains('rejoining') && ++joined>=5){
+            bird.dataset.handoff=String(peak/bird.offsetWidth);
+            return;
+          }
+        }
+        last=x;
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    });
+  },phone);
+  await page.clock.fastForward(8200);
+  await page.clock.resume();
+  await expect(chick).toHaveAttribute('data-handoff',/\d/,{timeout:20000});
+  expect(Number(await chick.getAttribute('data-handoff'))).toBeLessThan(.32);
+  await expect.poll(()=>chick.evaluate(el=>el.getAnimations()[0].playState)).toBe('running');
+});
+
 test('the chick clears both ears, reverses direction and surprises Neko',async({page})=>{
   const phone=page.viewportSize()!.width<600;
   await page.setViewportSize(phone?{width:390,height:844}:{width:1152,height:768});

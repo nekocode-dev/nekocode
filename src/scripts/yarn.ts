@@ -2,8 +2,8 @@ import { ease, ledgeStep } from './ledge';
 
 type Point = { x:number; y:number };
 type Grab = Point & { id:number; start:Point; samples:(Point & { t:number })[] };
-type Swat = Point & { start:number; wrist:number; left:boolean; tried:boolean; contact:boolean };
-type Catch = Point & { left:boolean; spin:number; hand:Point; end:number };
+type Swat = Point & { start:number; wrist:number; left:boolean; tried:boolean; contact:boolean; hop:number };
+type Catch = Point & { left:boolean; spin:number; hand:Point; end:number; rise:number; tilt:number };
 type Throw = Point & { end:number };
 const clamp = (v:number, lo:number, hi:number) => Math.max(lo,Math.min(hi,v));
 
@@ -22,6 +22,7 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
   let x=0, y=0, vx=0, vy=0, spin=0, squash=0;
   let frame=0, last=0, elapsed=0, rest=0;
   let grab:Grab|undefined, swat:Swat|undefined;
+  let puzzle:(Point & {start:number; turn:number})|undefined;
   let arc:Throw|undefined, returning:Throw|undefined, hug:Catch|undefined;
   let stride:{from:number; travel:number; progress:number}|undefined;
   let offset=0, intent=0, rise=0, tilt=0;
@@ -50,6 +51,8 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
   function plant() {
     stride=undefined; intent=rise=tilt=0;
     delete cat.dataset.step;
+    delete cat.dataset.jump;
+    face.style.scale=face.style.translate='';
     grips.forEach(paw=>{ paw.style.translate=''; paw.style.rotate=''; });
   }
 
@@ -81,12 +84,16 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
   }
 
   function look(at:Point, lean=false) {
-    const dx=at.x-center(), dy=at.y-(h*.91-size*.44+rise);
+    // Check the empty paw, tip the head, then find the yarn again.
+    const t=puzzle ? (elapsed-puzzle.start)/.7 : 1;
+    const glance=puzzle ? ease(t/.17)*(1-ease((t-.33)/.43)) : 0;
+    const dx=at.x-center()+(puzzle ? (puzzle.x-at.x)*glance : 0);
+    const dy=at.y-(h*.91-size*.44+rise)+(puzzle ? (puzzle.y-at.y)*glance : 0);
     const k=32/Math.max(25,Math.hypot(dx,dy));
     cat.style.setProperty('--x',dx*k+'%');
     cat.style.setProperty('--y',dy*k+'%');
     if(lean) {
-      const angle=tilt+clamp(dx/(w*.4),-1,1)*6;
+      const angle=tilt+clamp(dx/(w*.4),-1,1)*6+(puzzle?.turn ?? 0)*glance*12;
       face.style.transform='translateY('+(rise+clamp(dy*.09,-9,4))+'px) rotate('+angle+'deg)';
     }
   }
@@ -112,6 +119,9 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
 
   function retract() {
     swat=undefined;
+    puzzle=undefined;
+    delete cat.dataset.puzzled;
+    if(cat.dataset.jump) plant();
     delete mat.dataset.paw; delete mat.dataset.grip;
     delete cat.dataset.hug;
   }
@@ -149,9 +159,14 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
   function aim(target:Point, left:boolean) {
     const wrist=center()+(left?-1:1)*size*.38;
     const dx=target.x-wrist, dy=Math.max(size*.245,h*.91-target.y-r*.52);
-    const reach=Math.min(1,size*.74/Math.hypot(dx,dy));
-    swat={wrist,left,x:wrist+dx*reach, y:h*.91-dy*reach, start:elapsed,tried:false,contact:false};
-    mat.dataset.paw=left?'left':'right';
+    const high=grab && (target.y<h*.34 || dy>size*.74);
+    // Leave clearance above the ears and keep the wrist attached to the ledge.
+    const hop=high ? Math.max(7,Math.min(size*.19,h*.91-size*.9-12)) : 0;
+    const limit=hop ? Math.min(size*.74+hop,h*.91-r*1.78-size*.14) : size*.74;
+    const reach=Math.min(1,limit/Math.hypot(dx,dy));
+    swat={wrist,left,hop,x:wrist+dx*reach, y:h*.91-dy*reach, start:elapsed,tried:false,contact:false};
+    if(hop) cat.dataset.jump='crouch';
+    else mat.dataset.paw=left?'left':'right';
   }
   const near=(hand:Point)=>Math.hypot(x-hand.x,y-hand.y)<=r*.78+size*.113;
 
@@ -159,7 +174,8 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
     // A real catch ends this drag. Do not let the old pointer yank the ball
     // away during the hug or fire a synthetic tap when the finger lifts.
     const end=arc?.end ?? side(center()<w*.46 ? 1 : center()>w*.54 ? 0 : hand.left?0:1);
-    hug={x,y,left:hand.left,hand,spin:Math.atan2(Math.sin(spin),Math.cos(spin)),end};
+    hug={x,y,left:hand.left,hand,spin:Math.atan2(Math.sin(spin),Math.cos(spin)),end,rise,tilt};
+    plant();
     if(grab) ignoreClick=true;
     grab=undefined; swat=undefined; arc=undefined;
     elapsed=vx=vy=0; caught=true;
@@ -184,7 +200,37 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
     if(!grab) take(hand);
   }
 
+  function jump(hand:Swat,t:number) {
+    const air=clamp((t-.14)/.42,0,1);
+    const arc=4*air*(1-air);
+    const load=Math.sin(Math.PI*clamp(t/.14,0,1))+
+      .72*Math.sin(Math.PI*clamp((t-.56)/.14,0,1));
+    const side=hand.left?-1:1;
+    cat.dataset.jump=t<.14?'crouch':t<.56?'air':'land';
+    if(t>=.12) mat.dataset.paw=hand.left?'left':'right';
+    rise=.038*size*load-hand.hop*arc;
+    tilt=-side*(7*arc-2*load);
+    const stretch=.03*arc-.055*load;
+    face.style.scale=(1-stretch*.6)+' '+(1+stretch);
+    // Lean away from the reaching arm and keep the other paw hooked over the rail.
+    face.style.translate=(-side*size*.085*arc)+'px 0';
+    const other=grips[hand.left?1:0];
+    other.style.translate='0 '+Math.max(-size*.022,rise*.18)+'px';
+    other.style.rotate=side*arc*8+'deg';
+  }
+
+  function miss(hand:Swat) {
+    retract();
+    puzzle={x:hand.wrist,y:h*.8,start:elapsed,turn:hand.left?-1:1};
+    cat.dataset.puzzled=center()<w/2?'right':'left';
+    nextSwat=elapsed+.7;
+  }
+
   function reach() {
+    if(puzzle && elapsed>=nextSwat) {
+      puzzle=undefined;
+      delete cat.dataset.puzzled;
+    }
     if(stride || returning) return;
     if(!swat && elapsed>=nextSwat) {
       if(arc) {
@@ -201,16 +247,21 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
     }
     if(!swat) return;
     const t=elapsed-swat.start;
-    if(t>=.58 || (grab && Math.abs(x-center())>size*.62 && !near(swat))) {
-      retract();return;
+    const windup=swat.hop ? .12 : 0;
+    if(swat.hop) jump(swat,t);
+    if(t>=.58+windup || (!swat.hop && grab && Math.abs(x-center())>size*.62 && !near(swat))) {
+      if(swat.hop || (grab && swat.tried)) miss(swat);
+      else retract();
+      return;
     }
-    const amount=t<.22 ? 1-(1-t/.22)**3 : t<.39 ? 1 : Math.cos((t-.39)/.19*Math.PI*.5);
+    const swing=Math.max(0,t-windup);
+    const amount=swing<.22 ? 1-(1-swing/.22)**3 : swing<.39 ? 1 : Math.cos((swing-.39)/.19*Math.PI*.5);
     const dx=swat.x-swat.wrist, dy=h*.91-swat.y;
     arm(0,swat.wrist+dx*amount,h*.91-dy*amount,swat.wrist);
-    if(!swat.tried && t>=.21) return strike(swat);
+    if(!swat.tried && swing>=.21) return strike(swat);
     if(swat.contact) {
       if(!near(swat)) { swat.contact=false; delete mat.dataset.grip; }
-      else if(t>=.39) take(swat);
+      else if(swing>=.39) take(swat);
     }
   }
 
@@ -227,8 +278,8 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
     y=hug.y+(targetY-hug.y)*scoop+size*(.042*push-.19*lift-.025*cuddle);
     spin=hug.spin*(1-scoop)+dir*(.32*lift-.12*push);
     squash=.075*cuddle+.11*push;
-    rise=-liftRoom()*scoop+size*.045*push;
-    tilt=dir*(5*cuddle-4*push+6*lift);
+    rise=hug.rise*(1-scoop)-liftRoom()*scoop+size*.045*push;
+    tilt=hug.tilt*(1-scoop)+dir*(5*cuddle-4*push+6*lift);
     cat.toggleAttribute('data-hug',t>.29 && t<.76);
     if(t>=.23 && yarn.dataset.state==='catching') yarn.dataset.state='holding';
     for(let i=0;i<2;i++) {
@@ -390,7 +441,9 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
     vy=clamp((y-sample.y)/dt,-3.1*h,3.1*h);
     if(Math.abs(vx)<w*.18) vx=(x<w/2?1:-1)*w*.55;
     if(floor-y<h*.19 && Math.abs(vy)<h*.8) vy=-h*1.95;
-    retract();
+    // Changing from a drag to a free ball must not cut an airborne kitten short.
+    if(swat?.hop) swat.start-=elapsed;
+    else retract();
     start('bouncing',.1);
   };
   function cancel(e:PointerEvent) {

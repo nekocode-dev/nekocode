@@ -96,6 +96,29 @@ test('Neko steps after high yarn, cradles it between two paws and throws it back
   await expect(page.locator('.play-caption')).toContainText('Neko got it! · 1');
 });
 
+test('high yarn prompts a jump, a puzzled glance, a retry and a real catch',async({page})=>{
+  const {garden,yarn,move}=await openGarden(page);
+  const head=garden.locator('.pat');
+  const start=(await head.boundingBox())!.y;
+  await page.mouse.down();
+  await move(.48,.07);
+  await page.waitForFunction(top=>{
+    const cat=document.querySelector('[data-jump="air"]');
+    return cat && cat.querySelector('.pat')!.getBoundingClientRect().top<top-10;
+  },start);
+  await page.waitForFunction(()=>{
+    const q=document.querySelector('.play-cat[data-puzzled] .toy-question');
+    return q && Number(getComputedStyle(q).opacity)>.55;
+  });
+  await expect(yarn).toHaveAttribute('data-state','dragging');
+  await page.waitForSelector('.play-cat[data-jump="air"]');
+  await move(.61,.60);
+  await page.waitForSelector('.play-cat[data-hug]');
+  await page.mouse.up();
+  await expect(garden.locator('.play-cat')).not.toHaveAttribute('data-puzzled');
+  await expect(yarn).toHaveAttribute('data-state','returning');
+});
+
 test('cancel a drag without leaving the paw up or awarding a toss',async({page})=>{
   const {garden,yarn,move}=await openGarden(page);
   await page.mouse.down();

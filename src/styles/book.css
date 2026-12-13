@@ -133,6 +133,20 @@ html[data-studio-crown] .play-cat .reward-heart { left:69%; }
 .catch-paw { transition:transform .1s ease-out,opacity .075s ease-out; }
 .toy-spark { position:absolute; top:0; left:0; width:26px; opacity:0; z-index:5; pointer-events:none; }
 .play-cat .pat { transform-origin:50% 88%; }
+.toy-question { position:absolute; z-index:3; top:10%; width:24%; opacity:0; pointer-events:none; }
+.play-cat[data-puzzled="left"] .toy-question { left:-12%; }
+.play-cat[data-puzzled="right"] .toy-question { right:-12%; }
+@media(prefers-reduced-motion:no-preference) {
+  .play-cat[data-puzzled] .toy-question { animation:lost-yarn .7s ease-out both; }
+  .play-cat[data-puzzled] .play-eye { animation:lost-blink .18s ease-in-out; }
+  @keyframes lost-yarn {
+    0% { opacity:0; transform:translateY(28%) rotate(-18deg) scale(.4); }
+    26% { opacity:1; transform:translateY(-14%) rotate(9deg) scale(1.12); }
+    72% { opacity:1; transform:rotate(-5deg); }
+    100% { opacity:0; transform:translateY(-28%) scale(.85); }
+  }
+  @keyframes lost-blink { 0%,35%,100% { scale:1; } 54%,65% { scale:1 .08; } }
+}
 .sticker-notice { position:fixed; z-index:101; top:clamp(86px,7vw,108px); right:4vw; max-width:90vw; }
 .sticker-notice button {
   display:flex; align-items:center; text-align:left; gap:10px; padding:8px 20px 8px 10px; border:2px solid;

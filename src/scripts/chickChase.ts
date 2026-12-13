@@ -5,7 +5,7 @@ let nextLeap: boolean | undefined;
  * and give it back at the exact same point in the walking cycle. */
 export function availableChick() {
   const bird = document.querySelector<HTMLButtonElement>('[data-neko-playmate]');
-  if (!bird || bird.closest('.still, .out-of-view') || bird.matches(':focus-visible')) return;
+  if (!bird || bird.closest('.still, .out-of-view') || bird.matches(':focus-visible, .rejoining')) return;
   const bounds = bird.getBoundingClientRect();
   const header = document.querySelector('.nav-header')?.getBoundingClientRect();
   if (!bird.offsetWidth || bounds.top < Math.max(0,header?.bottom ?? 0) ||
@@ -18,6 +18,7 @@ export function stageChase(bird: HTMLButtonElement, cat: HTMLElement, layer: HTM
   const body = bird.querySelector('img')!;
   const view = layer.getBoundingClientRect();
   const center = view.width / 2;
+  bird.classList.add('watchful');
   const walk = getComputedStyle(bird).transform;
   const start = new DOMMatrix(walk === 'none' ? undefined : walk).m41;
   const box = bird.getBoundingClientRect();
@@ -44,7 +45,6 @@ export function stageChase(bird: HTMLButtonElement, cat: HTMLElement, layer: HTM
     cat.style.top = 'calc(100% - ' + (lift - barnLift) + 'px)';
     layer.append(lip);
   }
-  bird.classList.add('watchful');
   let run: Animation | undefined;
   let jump: Animation | undefined;
   let attempts = 0;
@@ -144,26 +144,57 @@ export function stageChase(bird: HTMLButtonElement, cat: HTMLElement, layer: HTM
     return {x:rect.left + rect.width/2,y:rect.top + rect.height/2};
   }
 
-  function finish(immediate:boolean) {
-    const here = getComputedStyle(bird).transform;
-    const airborne = takeoff && jump?.playState === 'running' && getComputedStyle(body).transform;
+  function stopRun(immediate:boolean) {
+    const here=bird.getBoundingClientRect();
+    const height=body.getBoundingClientRect().bottom;
+    const returning=!immediate && attempts>0;
+    // Freeze the CSS walk through the entire handoff. Cancelling the dash first
+    // used to expose the walk's old position for one frame, then leave it
+    // running underneath the return animation.
+    if(returning) bird.classList.add('rejoining');
     run?.cancel();
     jump?.cancel();
+    bird.classList.remove('watchful','leaping');
+    if(!returning) return;
+
+    const home=bird.getBoundingClientRect();
+    const dx=here.left-home.left;
+    const dy=height-body.getBoundingClientRect().bottom;
+    const transform=getComputedStyle(bird).transform;
+    const facing=transform==='none' ? 1 : Math.sign(new DOMMatrix(transform).a);
+    if(Math.abs(dx)>1) body.style.scale=(-Math.sign(dx)*facing)+' 1';
+    const duration=Math.min(1400,Math.max(320,340*Math.abs(dx)/home.width));
+    let last=performance.now(), elapsed=0;
+    // Translate relative to the paused walk, independently of its own transform.
+    // Paint the exact last chase pose synchronously, including a midair exit.
+    function step(now:number) {
+      elapsed+=Math.max(0,Math.min(40,now-last));
+      last=now;
+      const t=Math.min(1,elapsed/duration);
+      const fall=Math.min(1,elapsed/240);
+      bird.style.translate=dx*(1-t*t*(3-2*t))+'px';
+      body.style.translate='0 '+dy*(1-fall*fall)+'px';
+      if(t>=1 || !bird.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        bird.style.translate=body.style.translate=body.style.scale='';
+        bird.classList.remove('rejoining');
+      } else if(bird.closest('.still')) {
+        const resume=new MutationObserver(()=>{
+          if(bird.closest('.still')) return;
+          resume.disconnect();
+          last=performance.now();
+          requestAnimationFrame(step);
+        });
+        resume.observe(barn.closest('[data-farm]')!,{attributes:true,attributeFilter:['class']});
+      } else requestAnimationFrame(step);
+    }
+    step(last);
+  }
+
+  function finish(immediate:boolean) {
+    stopRun(immediate);
     delete cat.dataset.chase;
     delete cat.dataset.escape;
     cat.style.removeProperty('--duck');
-    bird.classList.remove('watchful','leaping');
-    if (!immediate && attempts && !bird.closest('.still')) {
-      if (airborne) body.animate([{transform:airborne},{transform:'none'}],{duration:220,easing:'ease-in'});
-      // Resume from the live walking animation, even if a pointer interrupts a leap.
-      const x = new DOMMatrix(here).m41;
-      const facing = Math.sign(start-x) || 1;
-      bird.animate([
-        {transform:pose(x,facing),easing:'ease-in-out'},
-        {transform:pose(start,facing),offset:.94,easing:'step-end'},
-        {transform:walk}
-      ],{duration:560});
-    }
     lip?.remove();
     if (immediate) ledge.remove();
     else {

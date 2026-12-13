@@ -296,8 +296,8 @@ export function startPeek(
   x: number, y: number, chase: (x: number, y: number) => void,
 ) {
   const cat = kitten(template);
-  // Reserve space for a curled tail behind the head, opposite the first reach.
-  // Pick its direction once so chasing the cursor never flips the tail.
+  // The first tap decides which way the face leans. The tail needs the space
+  // around the actual shoulders, which can move well past that initial tap.
   const available = Math.max(y,innerHeight-y);
   const width = Math.min(3.25 * pawWidth, innerWidth * .43, innerHeight * .45, available / 1.7);
   const sign = fromLeft ? 1 : -1;
@@ -306,11 +306,11 @@ export function startPeek(
   const margin = width * .63;
   const bound = (v: number, low: number, high: number) => Math.max(low, Math.min(v, high));
   const above = y >= Math.min(innerHeight / 2, width * 2.05);
-  const room = width * 1.08;
-  const minEye = above ? room : margin;
-  const maxEye = innerHeight - (above ? margin : room);
-  const anchor = bound(y + (above ? -.88 : .88) * width, minEye, maxEye);
-  cat.style.setProperty('--tail-side',above ? '1' : '-1');
+  const room = Math.min(width*1.18,innerHeight*.49);
+  const anchor = bound(y + (above ? -.88 : .88) * width, margin, innerHeight-margin);
+  const root=cat.querySelector<HTMLElement>('.tail-root')!;
+  let tailUp=anchor>innerHeight/2;
+  cat.style.setProperty('--tail-side',tailUp?'1':'-1');
   const tail = cat.querySelector<HTMLElement>('.neko-tail')!;
   let pointerX = x, pointerY = y, eyeY = anchor;
   let frame = 0, hide = 0, remove = 0, stalk = 0, contact = 0, recover = 0, release = 0;
@@ -322,11 +322,34 @@ export function startPeek(
   // Reveal the complete face together, including on a cold cache.
   cat.style.visibility = 'hidden';
 
+  function curlTail(target:number) {
+    // Leave a dead band at mid-height. Tuck the curl outside the edge before
+    // reversing it, so a pointer crossing the middle never pops it through Neko.
+    const band=Math.min(width*.13,innerHeight/2-room);
+    const up=target>innerHeight/2+(tailUp?-band:band);
+    if(up===tailUp) return;
+    const old=tailUp?1:-1, next=-old;
+    tailUp=up;
+    cat.style.setProperty('--tail-side',up?'1':'-1');
+    if(cat.style.visibility==='hidden') return;
+    const curl=(side:number,shift:number)=>({
+      scale:'1 '+side,translate:shift+'em '+(-.06*side)+'em'
+    });
+    root.animate([
+      curl(old,0), {...curl(old,-1),offset:.42,easing:'step-end'},
+      {...curl(next,-1),offset:.51}, curl(next,0)
+    ],{duration:355,easing:'ease-in-out'});
+  }
+
   function look() {
     frame = 0;
     const travel = bound((pointerY - y) * .43, -width, width);
     // Keep the neck next to the outstretched arm. The eyes can keep tracking a dodge.
-    if (!release) eyeY = bound(anchor + travel,minEye,maxEye);
+    if (!release) {
+      const target=anchor+travel;
+      curlTail(target);
+      eyeY=bound(target,tailUp?room:margin,innerHeight-(tailUp?margin:room));
+    }
     const dx = (pointerX - eyeX) * sign;
     const dy = pointerY - eyeY;
     const angle = Math.atan2(dy, Math.max(width,dx));
