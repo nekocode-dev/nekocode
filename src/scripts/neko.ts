@@ -1,3 +1,4 @@
+import { ledgeStep } from './ledge';
 import { availableChick, stageChase } from './chickChase';
 
 function kitten(template: HTMLTemplateElement) {
@@ -107,11 +108,6 @@ export function idlePeek(
     }
   }
 
-  function ease(t:number) {
-    t = Math.max(0,Math.min(1,t));
-    return t*t*(3-2*t);
-  }
-
   function pursue(x: number, dt: number, clearance = .29) {
     if (!pull) {
       if (swing || cat.dataset.mood === 'petted') return;
@@ -128,30 +124,20 @@ export function idlePeek(
     }
     const {from,travel,duration} = pull;
     const t = pull.phase = Math.min(1,pull.phase + dt/duration);
-    const direction = Math.sign(travel);
-    // Reach, hang from both paws, then pull the trailing paw in. The two
-    // reach intervals never overlap. Each planted paw stays in screen space.
-    const lead = ease(t/.43), trail = ease((t-.57)/.43);
-    const weight = ease((t-.32)/.36);
-    const body = .38*lead + .24*weight + .38*trail;
-    position(from + travel*body);
-    const effort = Math.min(1,Math.abs(travel)/(.35*width));
+    const step = ledgeStep(t,travel,width);
+    position(from + travel*step.body);
     paws.forEach((paw,i)=>{
-      const first = i === (direction>0 ? 1 : 0);
-      const progress = first ? lead : trail;
-      const arc = 4*progress*(1-progress)*effort;
+      const {progress,arc,angle} = step.paw(i);
       const dx = from + travel*progress - offset;
       paw.parentElement!.style.transform = 'translate('+dx+'px,'+(-.049*arc)+'em)';
-      paw.style.rotate = (direction * (first? -13:10) * arc)+'deg';
+      paw.style.rotate = angle+'deg';
       paw.style.scale = (1-.08*arc)+' '+(1+.18*arc);
     });
-    const hang = Math.sin(Math.PI*t);
-    const heave = Math.sin(2*Math.PI*t);
-    slide.style.translate = '0 '+((.04*heave*heave-.052*hang**8)*effort)+'em';
-    cat.style.setProperty('--tilt',(direction*(5*hang+3*heave)*effort)+'deg');
+    slide.style.translate = '0 '+step.rise+'em';
+    cat.style.setProperty('--tilt',step.tilt+'deg');
     if (t===1) {
       releaseGrip();
-      intent = direction * .12;
+      intent = Math.sign(travel) * .12;
     }
   }
 

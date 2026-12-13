@@ -20,11 +20,12 @@ test('tease either paw, release for multiple bounces and count one throw',async(
   for(const [side,x] of [['left',.32],['right',.68]] as const) {
     await move(x,.57);
     await expect(yarn).toHaveAttribute('data-state','dragging');
-    await expect(garden).toHaveAttribute('data-paw',side);
-    await expect.poll(()=>garden.evaluate(el=>{
-      const paw=el.querySelector<HTMLElement>(el.dataset.paw==='right'?'.catch-paw.right':'.catch-paw:not(.right)')!;
-      return getComputedStyle(paw).opacity==='0' && el.hasAttribute('data-grip');
-    }),{intervals:[40,50,60]}).toBe(true);
+    // Dodge as soon as the reaching paw touches the ball, before the second closes.
+    await page.waitForFunction(side=>{
+      const el=document.querySelector<HTMLElement>('.playmat')!;
+      const paw=el.querySelector<HTMLElement>(side==='right'?'.catch-paw.right':'.catch-paw:not(.right)')!;
+      return el.dataset.paw===side && getComputedStyle(paw).opacity==='0' && el.hasAttribute('data-grip');
+    },side,{timeout:4000});
   }
   // Move outside the play area while captured. The ball stays inside.
   await move(1.2,-.1);
@@ -35,7 +36,7 @@ test('tease either paw, release for multiple bounces and count one throw',async(
   await yarn.evaluate(el=>{
     const ys:number[]=[];
     const sample=()=>{
-      if(el.dataset.state==='bouncing') ys.push(el.getBoundingClientRect().top);
+      if(el.dataset.state==='bouncing' || el.dataset.state==='returning') ys.push(el.getBoundingClientRect().top);
       if(el.dataset.state) requestAnimationFrame(sample);
       else {
         let down=false,rebounds=0;
@@ -55,6 +56,44 @@ test('tease either paw, release for multiple bounces and count one throw',async(
   await expect(page.locator('.play-caption')).toContainText('· 1');
   await expect(garden).not.toHaveAttribute('data-paw');
   await expect(page.locator('.sticker-book')).toBeVisible();
+});
+
+test('Neko steps after high yarn, cradles it between two paws and throws it back once',async({page})=>{
+  const {garden,yarn,move,mat}=await openGarden(page);
+  const cat=garden.locator('.play-cat');
+  const position=()=>cat.evaluate(el=>{
+    const b=el.getBoundingClientRect();
+    return b.left+b.width/2;
+  });
+  await page.mouse.down();
+  await move(.12,.14);
+  await expect.poll(position).toBeLessThan(mat.x+mat.width*.37);
+  await move(.88,.14);
+  await expect.poll(position).toBeGreaterThan(mat.x+mat.width*.63);
+  await expect(yarn).toHaveAttribute('data-state','dragging');
+  await move(.79,.58);
+  await page.waitForFunction(()=>document.querySelector('.play-cat[data-hug]'));
+  const pose=await garden.evaluate(el=>{
+    const mat=el.getBoundingClientRect();
+    const ball=el.querySelector('.yarn')!.getBoundingClientRect();
+    const paws=Array.from(el.querySelectorAll('.toy-reach i')).map(paw=>{
+      const style=getComputedStyle(paw);
+      const m=new DOMMatrixReadOnly(style.transform);
+      return { x:mat.left+el.clientLeft+m.m41+parseFloat(style.width)/2,visible:style.visibility };
+    });
+    return {paws,x:ball.x+ball.width/2,width:ball.width,grip:el.dataset.paw};
+  });
+  expect(pose.grip).toBe('both');
+  expect(pose.paws.map(p=>p.visible)).toEqual(['visible','visible']);
+  expect(pose.paws[0].x).toBeLessThan(pose.x);
+  expect(pose.paws[1].x).toBeGreaterThan(pose.x);
+  for(const paw of pose.paws) expect(Math.abs(paw.x-pose.x)).toBeLessThan(pose.width/2);
+  await page.mouse.up();
+  await expect(yarn).toHaveAttribute('data-state','returning');
+  await expect(yarn).not.toHaveAttribute('data-state');
+  await expect(garden).not.toHaveAttribute('data-paw');
+  expect((await yarn.boundingBox())!.x).toBeLessThan(mat.x+mat.width*.3);
+  await expect(page.locator('.play-caption')).toContainText('Neko got it! · 1');
 });
 
 test('cancel a drag without leaving the paw up or awarding a toss',async({page})=>{

@@ -72,7 +72,10 @@ html:has(.sticker-book[open]) { overflow:hidden; }
 .garden i { position:absolute;display:none;width:5px;height:5px;background:#fffacc;box-shadow:0 0 8px 4px #ffce36;border-radius:50%; }
 .night .garden i { display:block; }
 .playmat [data-light] { position:absolute;z-index:3;top:8px;left:8px;padding:0 14px;min-height:40px;background:#fff9edeb;border:2px solid;border-radius:28px;font-size:15px;font-weight:750; }
-.play-cat { position:absolute; width:clamp(135px,39%,180px); aspect-ratio:1; bottom:9%; inset-inline:0; margin-inline:auto; }
+.play-cat {
+  position:absolute; width:clamp(135px,39%,180px); aspect-ratio:1; bottom:9%;
+  inset-inline:var(--shift,0px) calc(-1 * var(--shift,0px)); margin-inline:auto;
+}
 .play-cat .pat { position:absolute; inset:0; width:100%; height:100%; }
 html[data-studio-crown] .play-cat .pat::after,
 html[data-studio-crown] .idle:not([data-chase]) .neko-face::after {
@@ -87,8 +90,8 @@ html[data-studio-crown] .play-cat .reward-heart { left:69%; }
 .play-eye.right { left:55.5%; }
 .play-eye b { position:absolute; inset:26%; background:url('/assets/studio/neko-pupil.webp') center / contain no-repeat; transform:translate(var(--x,0),var(--y,0)); }
 .play-eye b::before { content:''; position:absolute; inset:14% 55% 55% 18%; border-radius:50%; background:white; }
-.play-cat.loved .play-eye { background-image:url('/assets/studio/neko-happy-lid.webp'); }
-.play-cat.loved .play-eye b { opacity:0; }
+.play-cat:is(.loved,[data-hug]) .play-eye { background-image:url('/assets/studio/neko-happy-lid.webp'); }
+.play-cat:is(.loved,[data-hug]) .play-eye b { opacity:0; }
 .reward-heart { position:absolute; width:22%; top:-12%; left:39%; opacity:0; }
 .loved .reward-heart { opacity:1; }
 .catch-paw { position:absolute; z-index:2; width:32%; bottom:5%; left:-4%; pointer-events:none; }
@@ -119,8 +122,11 @@ html[data-studio-crown] .play-cat .reward-heart { left:69%; }
   content:''; display:block; height:var(--paw);
   background:url('/assets/studio/paw.webp?v=plum') center top/100% auto no-repeat;
 }
-.playmat[data-paw] .toy-reach i { visibility:visible; }
+.playmat[data-paw] .toy-reach i:first-child,.playmat[data-paw="both"] .toy-reach i { visibility:visible; }
+.playmat[data-paw="both"] .toy-reach { z-index:5; }
+.playmat[data-paw="both"] .yarn { cursor:default; }
 .playmat[data-grip] .toy-reach i::after { background-image:url('/assets/studio/paw-press.webp'); }
+.playmat[data-paw="both"] .catch-paw,
 .playmat[data-paw="left"] .catch-paw:not(.right),.playmat[data-paw="right"] .catch-paw.right {
   transform:translateY(-12%) scale(.84,.5); opacity:0;
 }
