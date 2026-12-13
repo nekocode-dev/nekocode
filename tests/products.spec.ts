@@ -76,6 +76,8 @@ test('the walking chick dodges twice and hands the chase back to the player', as
   const chick=page.locator('[data-neko-playmate]');
   const cat=page.locator('.idle');
   await chick.evaluate(el=>{
+    // Exercise the original two ground dodges on the first visit.
+    Math.random=()=>.9;
     el.addEventListener('neko-dodge',()=>{
       const box=el.getBoundingClientRect();
       const center=document.querySelector('.idle')!.getBoundingClientRect().left;
@@ -109,4 +111,60 @@ test('the walking chick dodges twice and hands the chase back to the player', as
   await expect(cat.locator('.nose')).toBeVisible();
   await expect(cat).not.toHaveAttribute('data-chase','chick');
   await expect(chick).not.toHaveClass(/watchful/);
+});
+
+test('the chick clears both ears, reverses direction and surprises Neko',async({page})=>{
+  const phone=page.viewportSize()!.width<600;
+  await page.setViewportSize(phone?{width:390,height:844}:{width:1152,height:768});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.clock.install({time:new Date('2026-01-01T12:00:00Z')});
+  await page.goto('/apps/chickubo/');
+  await page.clock.pauseAt(new Date('2026-01-01T12:01:00Z'));
+  await page.keyboard.press('Shift');
+  const chick=page.locator('[data-neko-playmate]');
+  await chick.evaluate((el,phone)=>{
+    Math.random=()=>.1;
+    // Start on opposite sides in desktop and touch profiles.
+    const walk=el.getAnimations()[0];
+    walk.pause();
+    walk.currentTime=phone?1000:4800;
+    const bird=el as HTMLElement;
+    const center=(box:DOMRect)=>box.left+box.width/2;
+    const startingX=center(bird.getBoundingClientRect());
+    bird.addEventListener('neko-dodge',()=>{
+      if (!bird.classList.contains('leaping')) return;
+      const cat=document.querySelector<HTMLElement>('.idle')!;
+      const body=bird.querySelector('img')!;
+      const x=center(cat.getBoundingClientRect());
+      const from=center(bird.getBoundingClientRect());
+      const direction=Math.sign(x-from);
+      const firstLeg=Math.sign(from-startingX);
+      const time=performance.now();
+      function sample(){
+        const rect=body.getBoundingClientRect();
+        const distance=(center(rect)-x)*direction;
+        const elapsed=performance.now()-time;
+        if(Math.abs(distance)<rect.width*.65){
+          const top=Math.min(...Array.from(cat.querySelectorAll('.ear'),ear=>ear.getBoundingClientRect().top));
+          if(rect.bottom<top) bird.dataset.cleared='yes';
+        }
+        if(elapsed>1300 && distance>rect.width && direction===-firstLeg &&
+           Number(getComputedStyle(cat.querySelector('.puzzle')!).opacity)>.5 &&
+           parseFloat(cat.style.getPropertyValue('--look-x'))*direction>0){
+          bird.dataset.confused='yes';
+        }
+        if(elapsed<1900) requestAnimationFrame(sample);
+      }
+      requestAnimationFrame(sample);
+    });
+  },phone);
+  await page.clock.fastForward(8200);
+  await page.clock.resume();
+  await expect(chick).toHaveClass(/leaping/,{timeout:8000});
+  await expect(chick).toHaveAttribute('data-cleared','yes');
+  await expect(chick).toHaveAttribute('data-confused','yes');
+  await page.mouse.move(60,220);
+  await expect(page.locator('.idle')).not.toHaveAttribute('data-escape',/./);
+  await expect(chick).not.toHaveClass(/leaping|watchful/);
+  await expect(page.locator('[data-tone="chick_peep"]')).toHaveJSProperty('paused',true);
 });

@@ -202,7 +202,7 @@ export function idlePeek(
     frame = 0;
     if (!cat.isConnected || cat.hidden) return;
     if (chase && (moved || !chase.active())) leaveChase();
-    const point = chase?.target() ?? cursor;
+    const point = chase?.target(time) ?? cursor;
     if (!point) {
       if (pull) {
         pursue(middle+offset,Math.min(.05,(time-lastFrame)/1000));
@@ -220,7 +220,7 @@ export function idlePeek(
     }
     if (chase) {
       const up = ready();
-      if (up) pursue(point.x, dt, .71);
+      if (up && !chase.searching(time)) pursue(point.x, dt, .71);
       chase.update(time,up,!pull && !swing && cat.dataset.mood === 'watch',()=>swat(point,true));
     } else if (playing || pull) {
       const distance = Math.hypot(Math.abs(point.x-middle-offset)-width*.47,bottom-point.y);

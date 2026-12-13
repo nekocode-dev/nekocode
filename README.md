@@ -41,6 +41,8 @@ Edit the App Store link, tour stops, breed names, FAQs and metadata in `src/page
 
 Leave the walking chick in view for eight seconds to see Neko try two swipes. The chick dodges and resumes its walk. The scene can repeat after 36 seconds of continued inactivity. Moving the pointer takes over the chase. The farm pause button, the site paw switch and reduced motion each prevent automatic chases. See `src/scripts/chickChase.ts` for the staging and timing.
 
+On the second swipe, the chick either runs ahead or leaps over Neko and doubles back. The first visit picks one at random. Subsequent visits alternate between the two while the page stays open.
+
 ## Studio and app pages
 
 The homepage, Games and Apps share `src/components/cards/StudioShelf.astro`. Edit app content in `src/content/projects/`, team profiles in `src/content/team/`, and shared studio styling in `src/styles/studio.css`. Existing product pages and their support and privacy URLs live under `src/pages/apps/`.

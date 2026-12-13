@@ -47,6 +47,12 @@
   25%,77% { opacity:1; scale:1; translate:0 -20%; }
 }
 .chickubo .wander::before { content:''; position:absolute; inset:85% 5% -3%; background:#753b1e35; border-radius:50%; }
+.chickubo .wander.leaping::before { animation:flight-shadow 1.32s ease-in-out; }
+.chickubo .wander.leaping img { pointer-events:none; }
+@keyframes flight-shadow {
+  0%,6%,63%,100% { scale:1; opacity:1; }
+  35% { scale:.48; opacity:.3; }
+}
 .chickubo .wander img { width:100%; transform-origin:bottom; animation:hop .54s infinite ease-in-out; }
 .chickubo .wander span { position:absolute; left:72%; top:-46%; font-size:clamp(24px,2.4vw,50px); line-height:1; color:#ff4654; -webkit-text-stroke:1.5px #421609; opacity:0; }
 .chickubo .wander.happy span { opacity:1; animation:peep .7s ease-out both; }

@@ -310,6 +310,28 @@ const heart = '/assets/studio/neko-heart.webp';
     35% { transform: rotate(7deg) translateY(.026em); }
     75% { transform: rotate(-2deg); }
   }
+  /* The question mark appears on the empty side, clear of the landing. */
+  .idle[data-escape] { --turn:1; }
+  .idle[data-escape="left"] { --turn:-1; }
+  .idle[data-escape] .puzzle {
+    display:block; bottom:.32em; width:.22em;
+    animation:puzzled 1.24s .78s ease-out both;
+  }
+  .idle[data-escape="right"] .puzzle { left:-.69em; }
+  .idle[data-escape] .neko-bob { animation:lost-chick 1.92s ease-in-out; }
+  .idle.engaged[data-chase][data-escape] .open-eye { animation:duck-blink .88s ease-in-out; }
+  @keyframes lost-chick {
+    3% { transform:none; }
+    12%,36% { transform:translateY(var(--duck)) rotate(calc(-4deg * var(--turn))); }
+    46% { transform:translateY(.04em) rotate(calc(-9deg * var(--turn))); }
+    56% { transform:translateY(-.035em); }
+    69% { transform:translateX(calc(.04em * var(--turn))) rotate(calc(13deg * var(--turn))); }
+    82% { transform:rotate(calc(6deg * var(--turn))); }
+  }
+  @keyframes duck-blink {
+    0%,20%,74%,100% { transform:scaleY(1); }
+    32%,62% { transform:scaleY(.08); }
+  }
   .idle .nose { animation: sniff .32s 1.96s ease-in-out 2; }
   .idle[data-mood="watch"] .whiskers { animation: fan .32s 1.96s ease-in-out 2; }
   .idle[data-mood="watch"] .open-eye { animation: peek-blink var(--peek-time) ease-in-out; }
