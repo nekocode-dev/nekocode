@@ -2,333 +2,150 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import NavBar from '@/components/nav/NavBar.astro';
 import Footer from '@/components/nav/Footer.astro';
-import Container from '@/components/layout/Container.astro';
-import Section from '@/components/layout/Section.astro';
-import Button from '@/components/ui/Button.astro';
+import StudioIcon from '@/components/ui/StudioIcon.astro';
+import Burst from '@/components/ui/Burst.astro';
 
-// Get the Google Script URL from environment variable
-// Falls back to empty string if not set (will show error to user)
-const googleScriptUrl = import.meta.env.PUBLIC_GOOGLE_SCRIPT_URL || '';
+const endpoint = import.meta.env.PUBLIC_GOOGLE_SCRIPT_URL || '';
+const topics = [
+  ['sarsa', 'Sarsa'], ['chickubo', 'Chickubo'], ['beanbop', 'BeanBop'], ['flipfocus', 'FlipFocus'],
+  ['project', 'Project Inquiry'], ['consulting', 'Consulting'], ['collaboration', 'Collaboration'], ['other', 'Other']
+];
 ---
-
-<BaseLayout title="Contact" description="Get in touch with NekoCode" appearance="studio">
+<BaseLayout title="Contact NekoCode | Games, apps and project inquiries" appearance="studio"
+  description="Ask NekoCode about a game, get help with an app, or start a conversation about a website, app or consulting project.">
   <NavBar slot="header" />
-  
-  <Section size="lg">
-    <Container size="narrow">
-      <div class="contact-header">
-        <h1 class="text-title-1">Get in Touch</h1>
-        <p class="contact-description">
-          Ask about Sarsa, get help with an app, or tell us about a project.
-        </p>
-      </div>
-      
-      <form id="contact-form" class="contact-form">
-        <div class="form-group">
+  <div class="contact">
+    <div class="studio-wrap columns">
+      <header>
+        <h1 class="studio-heading">Get in touch<Burst /></h1>
+        <p class="studio-lead">Have a question about a game, need help with an app, or want to work together?</p>
+        <img src="/assets/studio/mail.webp" srcset="/assets/studio/mail-small.webp 410w, /assets/studio/mail.webp 850w"
+          sizes="(max-width:760px) 150px, (max-width:1100px) 36vw, 390px" alt="A black cat delivers a letter sealed with a red heart." width="850" height="567" fetchpriority="high" />
+        <div class="other">
+          <a class="studio-link" href="mailto:hello@nekocode.dev"><StudioIcon name="email" size={21} />hello@nekocode.dev</a>
+          <a class="studio-link" href="https://github.com/nekocode-dev"><StudioIcon name="github" size={20} />GitHub</a>
+        </div>
+      </header>
+      <form id="contact-form" class="contact-form studio-rise" method="post" data-endpoint={endpoint} aria-label="Contact NekoCode">
+        <div class="field">
           <label for="name">Name</label>
-          <input type="text" id="name" name="name" required placeholder="Your name" />
+          <input type="text" id="name" name="name" autocomplete="name" required placeholder="Your name" />
         </div>
-        
-        <div class="form-group">
+        <div class="field">
           <label for="email">Email</label>
-          <input type="email" id="email" name="email" required placeholder="you@example.com" />
+          <input type="email" id="email" name="email" autocomplete="email" required placeholder="you@example.com" />
         </div>
-        
-        <div class="form-group">
+        <div class="field wide">
           <label for="subject">Subject</label>
           <select id="subject" name="subject" required>
             <option value="">Select a topic</option>
-            <option value="Sarsa">Sarsa</option>
-            <option value="Project Inquiry">Project Inquiry</option>
-            <option value="Consulting">Consulting</option>
-            <option value="Collaboration">Collaboration</option>
-            <option value="Other">Other</option>
+            {topics.map(([key,topic]) => <option value={topic} data-topic={key}>{topic}</option>)}
           </select>
         </div>
-        
-        <div class="form-group">
+        <div class="field wide">
           <label for="message">Message</label>
-          <textarea id="message" name="message" rows="6" required placeholder="How can we help?"></textarea>
+          <textarea id="message" name="message" rows="5" required placeholder="How can we help?"></textarea>
         </div>
-
-        <!-- Honeypot Field (Hidden from humans) -->
-        <div class="form-group honeypot" aria-hidden="true">
+        <div hidden aria-hidden="true">
           <label for="website_url">Website URL (Do not fill)</label>
           <input type="text" id="website_url" name="website_url" tabindex="-1" autocomplete="off" />
         </div>
-        
-        <!-- Time-based spam protection (set by JS on page load) -->
         <input type="hidden" id="form_loaded_at" name="form_loaded_at" value="" />
-        
-        <div id="form-status" class="form-status hidden"></div>
-
-        <Button type="submit" variant="accent" size="lg" id="submit-btn">
-          Send Message
-        </Button>
+        <div class="wide notice" id="form-status" role="status" aria-live="polite">
+          {!endpoint && <>The form is offline. Email <a href="mailto:hello@nekocode.dev">hello@nekocode.dev</a> instead.</>}
+        </div>
+        <button class="studio-action wide" type="submit" id="submit-btn" disabled><span>Send message</span>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M21.5 2.5 15 21l-4.5-7.5L3 9zM10.5 13.5l11-11" />
+          </svg>
+        </button>
       </form>
-      
-<script define:vars={{ googleScriptUrl }}>
-  // Google Script URL is loaded from environment variable for security
-  const GOOGLE_SCRIPT_URL = googleScriptUrl;
-  
-  // Wait for DOM and Astro page transitions
-  function initContactForm() {
-    const form = document.getElementById('contact-form');
-    if (location.search === '?topic=sarsa') document.getElementById('subject').value = 'Sarsa';
-    const statusDiv = document.getElementById('form-status');
-    const submitBtn = document.getElementById('submit-btn');
-    
-    if (!form || !statusDiv || !submitBtn) return;
-    
-    // Check if URL is configured
-    if (!GOOGLE_SCRIPT_URL) {
-      statusDiv.innerHTML = 'Email <a href="mailto:hello@nekocode.dev">hello@nekocode.dev</a> while the form is offline.';
-      statusDiv.className = 'form-status info';
-      statusDiv.classList.remove('hidden');
-      submitBtn.setAttribute('disabled', 'true');
-      return;
-    }
-    
-    // Set form load time for anti-spam validation
-    const formLoadedAt = document.getElementById('form_loaded_at');
-    if (formLoadedAt) formLoadedAt.value = Date.now().toString();
-
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-
-      // UI Loading State
-      const originalBtnText = submitBtn.innerText;
-      submitBtn.innerText = 'Sending...';
-      submitBtn.style.opacity = '0.7';
-      submitBtn.style.pointerEvents = 'none';
-      statusDiv.classList.add('hidden');
-
-      // Honeypot Check
-      const honeypot = document.getElementById('website_url');
-      if (honeypot && honeypot.value) {
-        await new Promise(r => setTimeout(r, 1000));
-        statusDiv.innerHTML = '✅ Message sent successfully! I will get back to you soon.';
-        statusDiv.className = 'form-status success';
-        form.reset();
-        submitBtn.innerText = originalBtnText;
-        submitBtn.style.opacity = '1';
-        submitBtn.style.pointerEvents = 'auto';
-        return;
-      }
-
-      try {
-        const formData = new FormData(form);
-        formData.delete('website_url'); 
-        const jsonData = Object.fromEntries(formData.entries());
-
-        // POST to Google Apps Script
-        await fetch(GOOGLE_SCRIPT_URL, {
-          method: 'POST',
-          mode: 'no-cors', // Required for Google Apps Script
-          headers: { 'Content-Type': 'text/plain' },
-          body: JSON.stringify(jsonData)
-        });
-
-        // With no-cors, we can't read response, but if no error thrown, assume success
-        statusDiv.innerHTML = '✅ Message sent successfully! I will get back to you soon.';
-        statusDiv.className = 'form-status success';
-        form.reset();
-        // Reset form load time for next submission
-        if (formLoadedAt) formLoadedAt.value = Date.now().toString();
-
-      } catch (error) {
-        console.error('Submission error:', error);
-        statusDiv.innerHTML = '❌ Something went wrong. Please try again or email directly.';
-        statusDiv.className = 'form-status error';
-      } finally {
-        submitBtn.innerText = originalBtnText;
-        submitBtn.style.opacity = '1';
-        submitBtn.style.pointerEvents = 'auto';
-      }
-    });
-  }
-  
-  // Run on initial load and Astro page transitions
-  initContactForm();
-  document.addEventListener('astro:page-load', initContactForm);
-</script>
-      
-      <div class="contact-alt">
-        <p>Prefer email directly?</p>
-        <a href="mailto:hello@nekocode.dev" class="email-link">
-          hello@nekocode.dev
-        </a>
-      </div>
-      
-      <div class="social-links">
-        <a href="https://github.com/nekocode-dev" target="_blank" rel="noopener noreferrer">
-          GitHub
-        </a>
-
-      </div>
-    </Container>
-  </Section>
-  
+    </div>
+  </div>
   <Footer slot="footer" />
 </BaseLayout>
-
+<script>
+  const form = document.querySelector<HTMLFormElement>('#contact-form')!;
+  const subject = form.querySelector<HTMLSelectElement>('#subject')!;
+  const topic = new URLSearchParams(location.search).get('topic');
+  const option = Array.from(subject.options).find(item => item.dataset.topic === topic);
+  if (option) subject.value = option.value;
+  const endpoint = form.dataset.endpoint;
+  const submit = form.querySelector('button')!;
+  const label = submit.querySelector('span')!;
+  const status = form.querySelector<HTMLElement>('#form-status')!;
+  const loaded = form.querySelector<HTMLInputElement>('#form_loaded_at')!;
+  loaded.value = String(Date.now());
+  submit.disabled = !endpoint;
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!endpoint || submit.disabled) return;
+    const fields = new FormData(form);
+    if (fields.get('website_url')) return;
+    fields.delete('website_url');
+    submit.disabled = true;
+    label.textContent = 'Sending…';
+    status.textContent = '';
+    try {
+      // Apps Script returns an opaque response. A completed request does not confirm delivery.
+      await fetch(endpoint, {
+        method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(Object.fromEntries(fields))
+      });
+      status.dataset.state = 'success';
+      status.textContent = 'Message submitted. Thanks for getting in touch!';
+      form.reset();
+      loaded.value = String(Date.now());
+    } catch {
+      status.dataset.state = 'error';
+      status.textContent = 'Couldn’t send your message. Try again or email hello@nekocode.dev.';
+    } finally {
+      submit.disabled = false;
+      label.textContent = 'Send message';
+    }
+  });
+</script>
 <style>
-  .contact-header {
-    text-align: center;
-    margin-bottom: var(--space-12);
+  .contact { background: radial-gradient(ellipse at 29% 45%, #ffe6b9, var(--paper) 71%); padding-block: clamp(44px,5.2vw,96px); }
+  .columns { display: grid; grid-template-columns: .85fr 1.15fr; gap: clamp(32px,5.5vw,96px); align-items: center; max-width: 1220px; }
+  header { text-align: center; }
+  .studio-heading { font-size: clamp(39px,4.4vw,72px); padding-left: .45em; }
+  .studio-lead { max-width: 32ch; margin-inline: auto; }
+  header img { width: min(90%,390px); height: auto; margin: clamp(18px,2vw,38px) auto 12px; }
+  .other { display: flex; flex-wrap: wrap; gap: 0 26px; justify-content: center; }
+  .contact-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px 16px; padding: clamp(24px,3vw,52px); background: white; border-radius: clamp(24px,2.35vw,38px); box-shadow: 0 9px 0 #edd4ab66, 0 0 0 1px #5530100d; }
+  .field { display: flex; flex-direction: column; gap: 7px; }
+  label { font: 730 clamp(17px,1.22vw,20px)/1.3 var(--font-display); }
+  .wide { grid-column: 1/-1; }
+  input, select, textarea {
+    display: block; width: 100%; min-width: 0; padding: 13px 15px; background-color: #fffaf1; border: 1.5px solid #dac7b1;
+    border-radius: 14px; font-size: 16px; line-height: 1.45; color: var(--ink); transition: border-color .17s;
   }
-  
-  .contact-header h1 {
-    margin-bottom: var(--space-4);
+  input::placeholder,textarea::placeholder { color: #785e50; }
+  input:focus,select:focus,textarea:focus { border-color: #713627; background-color: white; }
+  select { appearance: none; padding-right: 38px; cursor: pointer; background: #fffaf1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%2332170f' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m4 7 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 15px center; }
+  textarea { resize: vertical; min-height: 128px; }
+  .notice { font-size: 15px; color: var(--color-text-secondary); }
+  .notice:empty { display: none; }
+  .notice a { text-decoration: underline; }
+  .notice[data-state="success"] { color: #176133; }
+  .notice[data-state="error"] { color: #ac2417; }
+  .studio-action:disabled { cursor: default; opacity: .72; transform: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    header img { transform-origin: 55% 94%; animation: deliver .74s var(--ease-out); }
+    @keyframes deliver { from { transform: translateX(-28px) rotate(-7deg); } 52% { transform: translate(3px,-5px) rotate(3deg); } }
+    button svg { transition: transform .25s; }
+    button:enabled:hover svg { transform: translate(3px,-3px); }
   }
-  
-  .contact-description {
-    font-size: var(--text-lg);
-    color: var(--color-text-secondary);
-    max-width: 480px;
-    margin-inline: auto;
-  }
-  
-  .contact-form {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-5);
-    padding: var(--space-8);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-2xl);
-  }
-  
-  .form-group {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-  
-  .form-group label {
-    font-size: var(--text-sm);
-    font-weight: 500;
-    color: var(--color-text);
-  }
-  
-  .form-group input,
-  .form-group select,
-  .form-group textarea {
-    padding: var(--space-3) var(--space-4);
-    background: var(--color-bg);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    font-size: var(--text-base);
-    color: var(--color-text);
-    transition: all var(--duration-fast) var(--ease-out);
-  }
-  
-  .form-group input::placeholder,
-  .form-group textarea::placeholder {
-    color: var(--color-muted);
-  }
-  
-  .form-group select {
-    appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 12px center;
-    background-size: 16px;
-    padding-right: 40px;
-    cursor: pointer;
-  }
-
-  .form-group input:focus,
-  .form-group select:focus,
-  .form-group textarea:focus {
-    outline: none;
-    border-color: var(--color-accent);
-    box-shadow: 0 0 0 3px var(--color-glow);
-  }
-  
-  .form-group textarea {
-    resize: vertical;
-    min-height: 120px;
-  }
-  
-  .contact-alt {
-    text-align: center;
-    margin-top: var(--space-10);
-    padding-top: var(--space-10);
-    border-top: 1px solid var(--color-border);
-  }
-  
-  .contact-alt p {
-    font-size: var(--text-sm);
-    color: var(--color-muted);
-    margin-bottom: var(--space-2);
-  }
-  
-  .email-link {
-    font-size: var(--text-xl);
-    font-weight: 500;
-    color: var(--color-text);
-    transition: color var(--duration-fast) var(--ease-out);
-  }
-  
-  .email-link:hover {
-    color: var(--color-accent);
-  }
-  
-  .social-links {
-    display: flex;
-    justify-content: center;
-    gap: var(--space-4);
-    margin-top: var(--space-8);
-    font-size: var(--text-sm);
-    color: var(--color-text-secondary);
-  }
-  
-  .social-links a {
-    transition: color var(--duration-fast) var(--ease-out);
-  }
-  
-  .social-links a:hover {
-    color: var(--color-text);
-  }
-  
-  .divider {
-    color: var(--color-muted);
-  }
-
-  .form-status {
-    margin-bottom: var(--space-4);
-    padding: var(--space-3);
-    border-radius: var(--radius-md);
-    font-size: var(--text-sm);
-    text-align: center;
-  }
-
-  .form-status.success {
-    background: rgba(16, 185, 129, 0.1);
-    color: #10b981;
-    border: 1px solid rgba(16, 185, 129, 0.2);
-  }
-
-  .form-status.error {
-    background: rgba(239, 68, 68, 0.1);
-    color: #ef4444;
-    border: 1px solid rgba(239, 68, 68, 0.2);
-  }
-
-  .form-status.info {
-    background: rgba(245, 230, 211, 0.08);
-    color: var(--color-text-secondary);
-    border: 1px solid rgba(245, 230, 211, 0.18);
-  }
-
-  .hidden, 
-  .honeypot {
-    display: none;
-    visibility: hidden;
-    position: absolute;
-    left: -9999px;
+  @media (max-width: 980px) { .contact-form { grid-template-columns: 1fr; } .columns { gap: 24px; } }
+  @media (max-width: 760px) {
+    .contact { padding-block: 28px 46px; }
+    .columns { grid-template-columns: 1fr; gap: 16px; max-width: 550px; }
+    .studio-heading { font-size: clamp(33px,8.9vw,46px); }
+    header img { width: 150px; margin: 12px auto 3px; }
+    .other { gap: 0 17px; }
+    .other a { font-size: 15px; }
+    .contact-form { gap: 16px; padding: 22px 18px; }
+    textarea { height: 130px; }
   }
 </style>

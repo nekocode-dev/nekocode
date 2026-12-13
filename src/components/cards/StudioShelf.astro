@@ -1,46 +1,27 @@
 ---
 import Burst from '@/components/ui/Burst.astro';
-import { getCollection, type CollectionEntry } from 'astro:content';
-interface Props { view?: 'home' | 'games' | 'apps' }
-const { view = 'home' } = Astro.props;
-const home = view === 'home';
-const Title = home ? 'h2' : 'h1';
-const CardTitle = home ? 'h3' : 'h2';
-const projects: CollectionEntry<'projects'>[] = await getCollection('projects', (project: CollectionEntry<'projects'>) => project.data.type === 'app');
-const games = [
-  { slug: 'sarsa', title: 'Sarsa', category: 'Street Food Vendor', summary: 'Run a Filipino street food cart. Cook each order, mix your own sauce and count the change.', kind: 'games' },
-  { slug: 'chickubo', title: 'Chickubo', category: 'Cozy Chicken Farm', summary: 'Raise hens, collect eggs and grow crops at your own pace. The farm keeps going while you’re away.', kind: 'games' },
-];
-const apps = projects.sort((a,b) => a.data.title.localeCompare(b.data.title)).map(({slug,data}) => ({
-  slug, title: data.title, kind: 'apps', summary: data.summary,
-  category: slug === 'beanbop' ? 'Caffeine tracker' : slug === 'flipfocus' ? 'Study flashcards' : data.category
-}));
-const cards = home ? [...games,...apps] : view === 'games' ? games : apps;
-const heading = home ? 'Games & Apps' : view === 'games' ? 'Games' : 'NekoCode App Catalog';
+import { getStudioProducts, iconPath } from '@/data/studio';
+const { games, apps } = await getStudioProducts();
+const cards = [...games, ...apps];
 ---
-<section class:list={['studio-wrap', {catalog: !home}]} aria-labelledby="shelf-title">
+<section class="studio-wrap" aria-labelledby="shelf-title">
   <div class="heading">
-    <Title class="studio-title" id="shelf-title">{heading} <Burst /></Title>
-    {home && (
-      <div class="studio-switch" role="group" aria-label="Filter games and apps" data-filter-group hidden>
-        {['All','Games','Apps'].map(label =>
-          <button data-kind={label.toLowerCase()} aria-pressed={label==='All' ? 'true' : 'false'}>{label}</button>
-        )}
-      </div>
-    )}
+    <h2 class="studio-title" id="shelf-title">Games &amp; Apps <Burst /></h2>
+    <div class="studio-switch" role="group" aria-label="Filter games and apps" data-filter-group hidden>
+      {['All','Games','Apps'].map(label =>
+        <button data-kind={label.toLowerCase()} aria-pressed={label==='All' ? 'true' : 'false'}>{label}</button>
+      )}
+    </div>
   </div>
-  {view === 'apps' && <p class="catalog-copy">Thoughtful tools for your everyday life.</p>}
   <div class="tiles" data-testid="featured-apps">
     {cards.map(card => (
       <a class:list={['tile',card.slug]} href={'/apps/' + card.slug} data-product={card.kind}>
-        <img class="app-icon" width="120" height="120" alt="" src={'/assets/projects/' + card.slug + (card.slug === 'sarsa' ? '/icon.webp' : '/tile.webp')} />
+        <img class="app-icon" width="120" height="120" alt="" src={iconPath(card.slug)} />
         <div class="copy">
-          <CardTitle>{card.title}</CardTitle>
+          <h3>{card.title}</h3>
           <p>{card.category}</p>
         </div>
         <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
-        {!home && <p class="summary">{card.summary}</p>}
-        {!home && <span class="details">{card.slug === 'sarsa' ? 'In development' : card.slug === 'chickubo' ? 'Game & support' : card.slug === 'beanbop' ? 'Android & iOS' : 'Android'}</span>}
       </a>
     ))}
   </div>
@@ -60,7 +41,7 @@ const heading = home ? 'Games & Apps' : view === 'games' ? 'Games' : 'NekoCode A
 <style>
   .heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: clamp(22px,1.9vw,31px); }
   .tiles { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: clamp(14px,1.28vw,24px); }
-  .tiles:has([hidden]), .catalog .tiles { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .tiles:has([hidden]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .tile {
     display: grid; grid-template-columns: auto 1fr; align-items: center; position: relative;
     column-gap: clamp(13px,1.25vw,24px); padding: clamp(19px,1.74vw,30px) clamp(15px,1.45vw,26px);
@@ -78,16 +59,6 @@ const heading = home ? 'Games & Apps' : view === 'games' ? 'Games' : 'NekoCode A
   .copy { min-width: 0; }
   .copy :is(h3,h2) { font-size: clamp(23px,1.87vw,34px); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; }
   .copy p { font-size: clamp(13px,.97vw,17px); line-height: 1.24; margin-top: 6px; font-weight: 500; color: #604737; }
-  .catalog { padding-top: clamp(40px,5vw,90px); max-width: 1180px; }
-  .catalog .heading { margin-bottom: 28px; }
-  .catalog-copy { margin: -10px 0 32px; font-size: clamp(17px,1.6vw,21px); }
-  .catalog .studio-title { font-size: clamp(48px,5vw,76px); }
-  .catalog .tile { grid-template-rows: auto 1fr auto; padding: clamp(24px,2.6vw,44px); }
-  .catalog .copy :is(h2,h3) { font-size: clamp(30px,2.65vw,44px); }
-  .catalog .copy p { font-size: 18px; }
-  .catalog svg:not(.studio-title svg) { width: 25px; height: 25px; right: 22px; top: 24px; }
-  .catalog .summary { grid-column: 1/-1; margin: 24px 0; align-self: start; font-size: 18px; max-width: 44ch; }
-  .details { grid-column: 1/-1; border-top: 1px solid #35160730; padding-top: 15px; font-size: 16px; font-weight: 700; }
   @media (max-width: 1130px) {
     .tiles { grid-template-columns: repeat(2,minmax(0,1fr)); }
     .tile { padding-inline: 21px; column-gap: 19px; }
@@ -96,7 +67,6 @@ const heading = home ? 'Games & Apps' : view === 'games' ? 'Games' : 'NekoCode A
   }
   @media (max-width: 760px) {
     .heading { flex-wrap: wrap; }
-    .catalog .tiles { grid-template-columns: 1fr; }
     .tile { column-gap: 13px; padding-inline: 16px; }
     .app-icon { width: 64px; }
     .copy :is(h3,h2) { font-size: 23px; }
@@ -105,15 +75,10 @@ const heading = home ? 'Games & Apps' : view === 'games' ? 'Games' : 'NekoCode A
   @media (max-width: 600px) {
     .heading { justify-content: center; flex-direction: column; margin-bottom: 18px; }
     .tiles { gap: 11px; }
-    section:not(.catalog) .tile { text-align: center; display: flex; flex-direction: column; padding: 19px 4px; }
+    .tile { text-align: center; display: flex; flex-direction: column; padding: 19px 4px; }
     .tile svg { width: 14px; height: 14px; right: 12px; top: 12px; }
     .copy { margin-top: 12px; }
     .copy p { font-size: 13px; margin-top: 4px; }
-    .catalog .copy { margin-top: 0; }
-    .catalog .copy p { font-size: 15px; }
-    .catalog .summary { font-size: 17px; }
-    .catalog .studio-title { font-size: 34px; }
-    .catalog-copy { text-align: center; }
   }
   @media (prefers-reduced-motion: reduce) { .tile:hover { transform: none; } }
 </style>
