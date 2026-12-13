@@ -165,6 +165,7 @@ export function idlePeek(
     // Lock the aim at launch. The eyes keep tracking a last-second dodge.
     impact = window.setTimeout(() => {
       const caught = !dodge && cursor && Math.hypot(cursor.x-aim.x,cursor.y-aim.y) < width * .14;
+      if(!dodge&&!caught) window.dispatchEvent(new CustomEvent('neko-miss',{detail:aim.x}));
       cat.dataset.mood = caught ? 'caught' : 'missed';
       recover = window.setTimeout(() => { cat.dataset.mood = 'watch'; }, caught ? 420 : 920);
     },contact);
@@ -465,6 +466,7 @@ export function startPeek(
       // Aim is locked when the paw launches. A last-moment dodge can fool Neko.
       const missed = Math.hypot(pointerX-px,pointerY-py) > radius;
       node.classList.toggle('dodged', missed);
+      if(missed)window.dispatchEvent(new CustomEvent('neko-miss',{detail:fromLeft?0:innerWidth}));
       cat.dataset.mood = missed ? 'missed' : 'caught';
       recover = window.setTimeout(() => { cat.dataset.mood = 'watch'; }, missed ? 940 : 390);
     }, delay);

@@ -1,0 +1,54 @@
+.hide .pal{left:-3%;top:6%;bottom:auto;width:21%;transform:rotate(81deg)}
+.hide .muzzle{clip-path:none}
+.hide .pal .mitt{bottom:10%}
+.hide .pal .two{bottom:3%}
+.bun-count{position:absolute;right:3%;top:5%;display:flex;align-items:center;gap:5px;background:#fff8e9;border:2px solid;border-radius:25px;padding:3px 12px 3px 6px;font-size:clamp(15px,4.2cqw,19px)}
+.bun-count img{width:8cqw;position:static}
+.pots,.numbers {position:absolute;inset:0 6%;z-index:3}
+.planter{position:absolute;top:calc(78% - 18cqw);width:33.33%;aspect-ratio:1}
+.planter:before {content:'';position:absolute;bottom:27%;height:10%;left:15%;width:70%;background:#7a3d2c60;border-radius:50%;filter:blur(2px)}
+.planter .pot{width:68%;left:16%;top:0;filter:drop-shadow(0 3px 2px #69311f26)}
+.planter .mumo{width:59%;left:20%;bottom:34%;opacity:0;z-index:0;filter:drop-shadow(0 0 2px #ffeab3)}
+
+.planter.show .mumo,.planter.got .mumo,.planter.hint .mumo{opacity:1;bottom:94%}
+.planter.hint .mumo{bottom:74%}
+
+.planter.empty .pot{rotate:14deg;opacity:.75}
+.numbers{display:flex;align-items:flex-end}
+.numbers button{position:relative;flex:1;height:55%;font-size:0;counter-increment:pot;cursor:default}
+.numbers button:before{content:counter(pot);position:absolute;bottom:0;left:50%;translate:-50% 0;font-size:clamp(16px,4.4cqw,22px);font-weight:820;background:#fff8dc;box-shadow:0 2px;border:2px solid;border-radius:50%;width:clamp(31px,8cqw,45px);aspect-ratio:1;display:grid;place-items:center;margin-bottom:2cqw}
+.numbers button:enabled{cursor:pointer}
+.numbers button:enabled:before{background:#ffda51}
+.numbers button:enabled:hover:before{background:white;color:#ab341e}
+.snack,.feast :is(.numbers,.pots){display:none}
+.feast .snack{display:block}
+.feast .pal{rotate:0deg;transform:none;left:14%;width:38%;top:calc(78% - 34cqw)}
+.feast .snack .mumo{width:33%;bottom:16%;left:55%;z-index:3;scale:-1 1}
+.feast .snack .bun{width:23%;left:39%;bottom:5%;z-index:4}
+.decoy .pal{left:3%}
+.paper-dash{position:absolute;inset:0;z-index:30;pointer-events:none;filter:drop-shadow(0 2px 3px #fff6cb)}
+.paper-dash>.mumo,.paper-dash>img{position:absolute;bottom:0;left:0;width:clamp(65px,7.6vw,100px)}
+.paper-dash>img{width:clamp(29px,3vw,45px)}
+.decoy .arrow{left:58%;bottom:26%;width:10%;z-index:4;filter:drop-shadow(0 2px 2px #421d1850)}
+.decoy .mumo{scale:-1 1;left:80%}
+.tug .mumo{width:25%;bottom:19%;scale:-1 1}
+.tug .pal{left:3%;width:32%;z-index:2}
+.tug .pal,.tug .mumo{pointer-events:auto;cursor:pointer}
+.tug .muzzle{clip-path:inset(-50% -40% 12%)}
+.tug .string{position:absolute;inset:0 0 26%;z-index:2;pointer-events:none}
+.tug .string i{position:absolute;left:28%;right:21%;bottom:0;border-bottom:1.4cqw solid #c92248;box-shadow:0 2px #671323}
+.tug .bell{width:10%;top:97%;translate:-50% -10%;transform-origin:50% 0}
+.tug .tangle{display:none;width:55%;bottom:5%;left:21%;z-index:4}
+.tug .sweet,.tug .balance{bottom:8%;left:50%;translate:-50% 50%;width:10%;height:6%;background:#fffcec;border-radius:10px;border:2px solid;z-index:4}
+.tug .balance{width:4%;height:5%;background:#e73732}
+.pile .tangle{display:block}
+.pile :is(.string,.sweet,.balance){display:none}
+.pile .pal{translate:30% -12%;rotate:12deg}
+.pile .mumo{translate:-48% -22%;rotate:-10deg}
+@media(prefers-reduced-motion:no-preference){
+ .planter .mumo{transition:bottom .34s cubic-bezier(.18,.81,.47,1.16),opacity .16s .08s}
+ .planter .pot{transition:rotate .27s ease}
+ .feast .pal,.feast .snack>img,.pile .tangle{animation:badge-up .48s cubic-bezier(.26,.75,.4,1.18) both}
+ .tug .bell,.tug .balance{transition:left .27s cubic-bezier(.24,1.44,.41,1),rotate .3s}
+ .tug .pal,.tug .mumo{transition:translate .45s ease-out,rotate .47s ease-out}
+}

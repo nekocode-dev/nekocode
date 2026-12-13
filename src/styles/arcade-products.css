@@ -1,0 +1,42 @@
+.dip,.quiz,.cafe,.spot{background:linear-gradient(90deg,#fff5d9eb,#fff0cfad),url('/assets/stickers/morning.webp') center/cover}
+.dip{background:linear-gradient(90deg,#fff5d9eb,#fff0cfbc),url('/assets/projects/sarsa/vendor-small.webp') center/cover;--flavor:#8d3014}
+.dip.spicy{--flavor:#e6370e}
+.dip .pal{left:5%;width:37%}
+.arc-board .arc-label{right:4%;top:6%;border-radius:20px;background:#fff6de;padding:5px 12px;font-size:clamp(13px,3.6cqw,18px);font-weight:770;border:2px solid}
+.dipping{position:absolute;width:32%;aspect-ratio:1.26;bottom:8%;left:49%;z-index:3}
+.dipping img{inset:0;width:100%}
+.dipping i{position:absolute;bottom:8%;left:15%;width:70%;border-radius:50% 50% 45% 45%/13% 13% 14% 14%;background:linear-gradient(#ffd78277,transparent 22%),var(--flavor);clip-path:polygon(0 0,100% 0,90% 100%,10% 100%)}
+.dipping b{position:absolute;left:8%;right:8%;border-top:3px dashed #2d0e0a;filter:drop-shadow(0 1px white)}
+.dip .bottle{left:54%;top:1%;width:11%;transform-origin:50% 50%;rotate:144deg;z-index:2}
+.pour{display:none;position:absolute;left:65%;top:calc(1% + 19cqw);width:2%;background:var(--flavor);border-radius:30px;z-index:4}
+.pouring .pour{display:block}
+.dip .snack-ball{width:12%;left:30%;bottom:17%;z-index:5;filter:drop-shadow(0 3px 1px #5c1b1177)}
+.served .snack-ball{box-shadow:inset 0 -2cqw var(--flavor);filter:drop-shadow(0 1cqw var(--flavor))}
+.dip .sauce{display:none;width:6.3%;bottom:calc(18% + 9cqw);left:21%;z-index:4}
+.spilled .sauce{display:block;animation:badge-up .3s ease-out}
+.shell.arc-board{background-image:url('/assets/projects/chickubo/farm.webp')}
+.shell .pal{left:2%;width:30%}
+.shell .mitt.two{pointer-events:auto;cursor:pointer}
+.runner{position:absolute;width:17%;bottom:19%;z-index:3;aspect-ratio:1.08;translate:-50% 0}
+.runner .bird{width:100%;bottom:0}
+.shell .hat{display:none;top:-19%;width:14cqw;left:10%}
+.shell .shell{width:14%;bottom:21%;left:26%;translate:-50% 0;z-index:4}
+.capped .hat{display:block}.capped .shell{display:none}
+.rail{position:absolute;z-index:3;left:10%;right:10%;bottom:7%;height:7%;background:#fff4da;border:2px solid;border-radius:18px}
+.rail span{height:100%;background:#6cc884;translate:-50% 0;width:28.57%;border-radius:18px}
+.rail i{position:absolute;top:-45%;width:4%;height:190%;border-radius:6px;background:#ef553b;border:2px solid;translate:-50% 0}
+.quiz{background:linear-gradient(145deg,#ffe8ed,#f3e6ff 60%,#ceb7eb)}
+.quiz .pal{width:31%;left:8%;bottom:31%}
+.quiz .mumo{scale:-1 1;bottom:40%;right:10%}
+.flash-word{position:absolute;top:6%;right:5%;width:54%;text-align:center;font-weight:810;line-height:1.04;font-size:5cqw;padding:3.1cqw 1cqw;background:white;border:2px solid;rotate:3deg;border-radius:12px;box-shadow:0 3px #653762}
+.answers{position:absolute;inset:auto 5% 6%;height:24%;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:3%}
+.answers button{position:relative;background:#fff9ed;border:2px solid;box-shadow:0 3px;border-radius:15px;font-weight:780;font-size:clamp(15px,4cqw,20px)}
+.answers button.tip:after{content:'';position:absolute;right:5%;top:-43%;width:10cqw;aspect-ratio:1;background:url('/assets/studio/neko-grip-left.webp') center/contain no-repeat}
+.answers button.tip{background:#ffdc6f}
+.answers button.right-answer{background:#afecb3}
+@media(prefers-reduced-motion:no-preference){
+ .capped .runner{animation:arc-hop .4s ease-out 2}
+ .pouring .bottle{animation:bottle .25s alternate infinite}
+ @keyframes bottle{to{scale:1.04 .97}}
+ .answers button.tip:after{animation:badge-up .36s ease-out}
+}

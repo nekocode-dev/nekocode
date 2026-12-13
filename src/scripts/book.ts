@@ -1,3 +1,4 @@
+import { visitors } from './visitor';
 import { setupYarn } from './yarn';
 import { bounce, collected, earn, resetStickers, stickers, stickerPath, type Sticker } from './stickers';
 
@@ -74,7 +75,27 @@ function announce(event: Event) {
   timer=window.setTimeout(()=>{ if(!notice.matches(':focus')) notice.hidden=true; },3000);
 }
 
-function select(leaf:string) {
+let closeAdventure: (()=>void) | undefined;
+let visit=0;
+function leaveArcade(){
+  visit++;
+  closeAdventure?.();
+  closeAdventure=undefined;
+}
+async function enterArcade(game?:string){
+  const host=find('[data-leaf="arcade"]');
+  const id=visit;
+  host.textContent='Opening the arcade…';
+  try {
+    const { openArcade }=await import('./arcade/menu');
+    if(id!==visit||!book.open)return;
+    closeAdventure=openArcade(host,game,()=>select('card'));
+  } catch {
+    if(id===visit)host.textContent='The arcade could not load. Try opening this tab again.';
+  }
+}
+function select(leaf:string,game?:string) {
+  leaveArcade();
   page=leaf;
   news.textContent='';
   find('[data-confirm]').hidden=true;
@@ -88,6 +109,7 @@ function select(leaf:string) {
     find('[data-call-tip]').textContent=disabled ? 'You can play here with page effects off.' :
       'Call Neko to play at the bottom of the page.';
   }
+  if(leaf==='arcade')void enterArcade(game);
   if(leaf==='card') renderCard();
 }
 function openBook(event:Event) {
@@ -103,10 +125,23 @@ document.querySelectorAll<HTMLButtonElement>('[data-open-book]').forEach(btn=>{
   if(btn!==notice) btn.hidden=false;
   btn.addEventListener('click',openBook);
 });
+document.addEventListener('click',event=>{
+  const trigger=event.target instanceof Element && event.target.closest<HTMLElement>('[data-adventure]');
+  if(!trigger)return;
+  if(!book.open){
+    (trigger.closest('[data-visitor]')?launcher:trigger).focus({preventScroll:true});
+    notice.hidden=true;
+    window.dispatchEvent(new Event('neko-book-open'));
+    update();
+    book.showModal();
+  }
+  stopToy();
+  select('arcade',trigger.dataset.adventure);
+});
 notice.addEventListener('blur',()=>{notice.hidden=true});
 find('.book-close').onclick=()=>book.close();
 book.addEventListener('click',e=>{ if(e.target===book) book.close(); });
-book.addEventListener('close',()=>{ stopToy(); window.dispatchEvent(new Event('neko-book-close')); });
+book.addEventListener('close',()=>{ leaveArcade();stopToy(); window.dispatchEvent(new Event('neko-book-close')); });
 tabs.forEach(tab=>tab.onclick=()=>{stopToy(); select(tab.dataset.sheet!)});
 book.querySelectorAll<HTMLAnchorElement>('.collectible').forEach(link=>link.onclick=event=>{
   if(event.altKey||event.shiftKey||event.metaKey||event.ctrlKey) return;
@@ -125,6 +160,7 @@ window.addEventListener('pageshow',update);
 window.addEventListener('pagehide',()=>{notice.hidden=true;book.close();stopToy()});
 update();
 
+visitors();
 const mat=find('.playmat');
 const cat=find('.play-cat');
 const caption=find('.play-caption');
@@ -132,6 +168,7 @@ const light=find<HTMLButtonElement>('[data-light]');
 function toggleGarden(){
   const night=mat.classList.toggle('night');
   light.setAttribute('aria-pressed',String(night));
+  find('[data-night-invite]').hidden=!night;
   light.textContent=night?'Day':'Night';
   caption.textContent=night?'Fireflies in the mango tree!':'Good morning, Neko!';
 }
@@ -164,6 +201,16 @@ function stopToy(){
 }
 motion.addEventListener('change',stopToy);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopToy()});
+
+function openFromLink(){
+  const hash=location.hash;
+  if(hash!=='#neko-arcade'&&hash!=='#hide-and-squeak')return;
+  if(!book.open)launcher.click();
+  stopToy();
+  select('arcade',hash==='#hide-and-squeak'?'hide':undefined);
+}
+window.addEventListener('hashchange',openFromLink);
+openFromLink();
 
 // Render the keepsake only when the visitor opens this page of the book.
 let cardModule: typeof import('./postcard') | undefined;

@@ -18,6 +18,7 @@ import { art } from '@/data/sarsa';
     </div>
     <button type="button" class="studio-action" data-pay>Give change</button>
   </div>
+  <button type="button" class="arc-invite" hidden data-adventure="dip">One more dip with Neko →</button>
   <button type="button" data-new>Another order</button>
 </div>
 <script>
@@ -38,6 +39,7 @@ import { art } from '@/data/sarsa';
   const coins:number[]=[];
   const total=()=>coins.reduce((sum,n)=>sum+n,0);
   function start(){
+    find('[data-adventure]').hidden=true;
     const i=round++;
     targets=[groups[0][(i*5)%6],groups[1][(i*2+1+Math.floor(i/3))%6]];
     const [snack,drink]=targets;
@@ -101,6 +103,7 @@ import { art } from '@/data/sarsa';
     cash.hidden=true;
     order.textContent='Salamat! Order served.';
     result.textContent='₱'+change+' in change. Exactly right!';
+    find('[data-adventure]').hidden=false;
     next.textContent='Next customer';
     focusTicket(next);bounce(guest);earn('sarsa');
   };

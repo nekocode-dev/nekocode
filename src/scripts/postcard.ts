@@ -1,3 +1,4 @@
+import { photo, clearPhoto } from './arcade/booth';
 import { stickerPath, type Sticker } from './stickers';
 const root=document.querySelector<HTMLElement>('[data-leaf="card"]')!;
 const canvas=root.querySelector('canvas')!;
@@ -23,13 +24,14 @@ export async function draw(ids:Sticker[]){
   earned=ids;
   const turn=++serial;
   const [name,path,color]=themes[scene];
+  const shot=photo();
   save.disabled=true;
   share.hidden=true;
   file=undefined;
   note.textContent='Printing your postcard…';
   try {
     const all=ids.length===6;
-    const [art,...marks]=await Promise.all([path,...ids.map(stickerPath),stickerPath('book'),stickerPath('crown')].map(load));
+    const [art,marks]=await Promise.all([shot||load(path),Promise.all([...ids.map(stickerPath),stickerPath('book'),stickerPath('crown')].map(load))]);
     if(turn!==serial) return;
     const ctx=canvas.getContext('2d')!;
     const stamp=(img:HTMLImageElement,x:number,y:number,size:number,angle=0)=>{
@@ -40,7 +42,8 @@ export async function draw(ids:Sticker[]){
     ctx.fillStyle=color;ctx.fillRect(0,0,1440,960);
     ctx.fillStyle='#fff9ed';ctx.beginPath();ctx.roundRect(26,26,1388,908,34);ctx.fill();
     ctx.save();ctx.beginPath();ctx.roundRect(55,55,1330,570,24);ctx.clip();
-    const ratio=Math.max(1330/art.width,570/art.height);
+    const ratio=shot?570/art.height:Math.max(1330/art.width,570/art.height);
+    if(shot){ctx.fillStyle='#ffdf9c';ctx.fillRect(55,55,1330,570);}
     ctx.drawImage(art,720-ratio*art.width/2,340-ratio*art.height/2,art.width*ratio,art.height*ratio);
     ctx.restore();
     const crown=marks.pop()!,book=marks.pop()!;
@@ -49,7 +52,7 @@ export async function draw(ids:Sticker[]){
     marks.forEach((img,i)=>stamp(img,720+(i-(marks.length-1)/2)*span,619,178,i%2===0?-.12:.14));
     if(all)stamp(crown,720-2.5*span-15,515,97,-.18);
     ctx.textAlign='center';ctx.fillStyle='#341910';ctx.font='850 82px Outfit, sans-serif';
-    const title=caption.value.trim()||name;
+    const title=caption.value.trim()||(shot?'Neko & Mumo':name);
     ctx.fillText(title,720,812,1260);
     ctx.font='650 36px Outfit, sans-serif';ctx.fillStyle='#7e4b32';
     ctx.fillText('NekoCode   •   '+marks.length+' / 6 stickers   •   nekocode.dev',720,880);
@@ -63,7 +66,7 @@ export async function draw(ids:Sticker[]){
     note.textContent=all?'All six! A little crown for Neko.':'Collect all six to crown Neko. Every postcard is yours to keep.';
   } catch { if(turn===serial) note.textContent='The scene couldn’t load. Try the next one.'; }
 }
-root.querySelector('[data-scene]')!.addEventListener('click',()=>{scene=(scene+1)%themes.length;draw(earned);});
+root.querySelector('[data-scene]')!.addEventListener('click',()=>{clearPhoto();scene=(scene+1)%themes.length;draw(earned);});
 let editTimer=0;
 caption.oninput=()=>{
   ++serial;

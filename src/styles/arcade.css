@@ -1,0 +1,71 @@
+
+.book-tabs { margin:14px 0;gap:1px; }
+.sticker-book .book-tabs button {padding:4px 1px;font-size:clamp(12px,3.45vw,16px);line-height:1.12}
+.sticker-book .arc-invite,button.arc-invite { display:flex;align-items:center;justify-content:center;gap:8px;margin:14px auto 4px;padding:8px 14px;min-height:43px;border:2px solid #462017;border-radius:16px;background:#ffe5ac;color:#411d12;box-shadow:0 2px #361912;font:720 clamp(14px,3.3vw,16px)/1.17 var(--font-display);cursor:pointer }
+.arc-invite img{object-fit:contain}
+[hidden].arc-invite,.arc-keys [hidden],.arc-board [hidden]{display:none!important}
+.arc-index {display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.arc-index button{min-width:0;position:relative;display:flex;align-items:center;gap:9px;padding:12px;background:#fffdfa;border:2px solid #efd0a4;box-shadow:0 2px #daab71;border-radius:18px;font-weight:730;font-size:clamp(14px,3.7vw,17px);text-align:left;line-height:1.12;transition:transform .18s ease-out}
+.arc-index button:nth-child(4n+2),.arc-index button:nth-child(4n+3){background:#fff0d5}
+.arc-index button:first-child{background:#ffde83;border-color:#593020;box-shadow:0 2px #451c11}
+.arc-index button:is(:hover,:focus-visible){border-color:#ac4621;transform:translateY(-2px)}
+.arc-index img{width:30%;height:clamp(36px,10vw,57px);object-fit:contain;flex:none}
+.arc-index button.played:after{content:'✓';position:absolute;right:-3px;top:-4px;color:white;background:#157146;font-size:12px;border-radius:50%;width:19px;height:19px;display:grid;place-items:center}
+.arc-title{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;margin:0 0 10px}
+.arc-title h3{font-size:clamp(18px,5vw,24px);line-height:1.06;letter-spacing:-.025em;font-weight:820;outline:none}
+.arc-title button{min-height:40px;padding:6px 13px;background:#ffe7bf;border-radius:15px;font-weight:750}
+.arc-board {position:relative;isolation:isolate;overflow:hidden;border:2px solid #361912;border-radius:21px;aspect-ratio:1.55;container-type:inline-size;background:#f9db9c url('/assets/stickers/morning.webp') center / cover;color:#341814;user-select:none;-webkit-user-select:none}
+:where(.arc-board) img,:where(.arc-board) span,:where(.arc-board) .pal,:where(.arc-board) .muzzle {position:absolute;pointer-events:none}
+:where(.arc-board) img{height:auto;max-width:none;display:block;-webkit-user-drag:none}
+.arc-board:after{content:'';position:absolute;inset:78% 0 0;z-index:1;background:linear-gradient(#ffec9c 6%,#ffd98b 7%,#ffad64);border-top:3px solid;pointer-events:none}
+:where(.arc-board) .pal{width:34%;aspect-ratio:1;bottom:18%;left:9%;z-index:1}
+.pal .muzzle{inset:0;transform-origin:50% 87%;clip-path:inset(-50% -40% 0)}
+.pal .coat{width:100%;inset:0}
+.pal .mitt{width:32%;left:-3%;bottom:4%;transform-origin:center bottom}
+.pal .mitt.two{left:72%;scale:-1 1}
+.pal .huh,.pal .like{opacity:0;right:-14%;width:25%;top:-8%}
+.arc-board[data-mood=puzzled] .muzzle{rotate:-9deg}
+.arc-board[data-mood=puzzled] .huh,.arc-board[data-mood=happy] .like{opacity:1}
+.arc-board[data-mood=happy] .play-eye{background-image:url('/assets/studio/neko-happy-lid.webp')}
+.arc-board[data-mood=happy] .play-eye b{opacity:0}
+.arc-board .arc-star{left:46%;top:58%;width:9%;font-size:4.4cqw;z-index:9;opacity:0}
+:where(.arc-board) .mumo{display:block;aspect-ratio:1.26;width:20%;bottom:16%;right:6%;z-index:3}
+
+.arc-message{display:grid;place-items:center;margin:11px 0 7px;min-height:2.4em;line-height:1.22;text-align:center;font-size:clamp(15px,4vw,18px);font-weight:720;text-wrap:balance}
+.arc-keys {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;margin:8px auto 13px}
+.arc-keys button,.arc-keys a,.arc-keys select {text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:8px clamp(8px,2.4vw,16px);font:740 clamp(14px,3.6vw,16px)/1.15 var(--font-display);color:#381912;border:2px solid;background:white;box-shadow:0 3px #361912;border-radius:16px;touch-action:manipulation;cursor:pointer}
+.arc-keys button:first-child,.arc-keys [aria-pressed=true]{background:#ffd05a}
+.arc-keys button:enabled:hover,.arc-invite:hover{background:#ffdea6}
+.arc-keys button:active{box-shadow:none;translate:0 2px}
+.arc-keys button:disabled{opacity:.6;cursor:default}
+.arc-help {font-size:14px;text-align:center;color:#674136;text-wrap:balance}
+.arc-board button{touch-action:manipulation}
+.arc-board button:focus-visible{outline:3px solid #009dac;outline-offset:-2px}
+@media(max-width:500px){
+  .arc-index{gap:7px}.arc-index button{padding:11px 5px;gap:5px;border-radius:14px}
+  .arc-board{aspect-ratio:1.29}
+  .arc-title{gap:8px}.arc-title button{padding:5px 10px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .pal .muzzle,.pal .play-eye b{transition:rotate .22s ease,transform .16s ease}
+ .arc-board[data-mood=puzzled] .huh,.arc-board[data-mood=happy] .like{animation:badge-up .46s cubic-bezier(.22,1.7,.36,1)}
+ .arc-board[data-mood=happy] .muzzle{animation:arc-hop .49s ease-in-out}
+ @keyframes badge-up{from{translate:0 48%;scale:.4}}
+ @keyframes arc-hop{0%,100%{translate:0 0}20%{translate:0 3%}55%{translate:0 -8%}80%{translate:0 1%}}
+
+ .arc-board{animation:book-arrival .24s ease-out}
+}
+button[data-visitor]{position:fixed;z-index:97;right:0;bottom:14vh;display:flex;gap:7px;align-items:center;background:#fff2ce;border:2px solid #381911;border-right:0;border-radius:99px 0 0 99px;box-shadow:0 3px #381911;padding:7px 12px;min-height:46px;cursor:pointer;font:720 15px/1.18 var(--font-display);color:#381911}
+button[data-visitor] :is(img,span){pointer-events:none}button[data-visitor] img{height:31px;width:42px;object-fit:contain}
+button[data-visitor].west{left:0;right:auto;border-left:0;border-right:2px solid;border-radius:0 99px 99px 0;flex-direction:row-reverse}
+.side-guest:not(.west) img{scale:-1 1}
+button[data-visitor].read-ribbon{bottom:30%;padding:5px 4px}
+button[data-visitor].read-ribbon:not(:hover,:focus-visible) span{display:none}
+button[data-visitor].read-ribbon img{width:32px}
+button[data-visitor][hidden],html:has(dialog[open]) button[data-visitor]{display:none}
+@media(prefers-reduced-motion:no-preference){
+ .side-guest:not([hidden]) span{animation:side-pop .4s cubic-bezier(.2,1.45,.4,1)}
+ .side-guest.west{--peek:-110%}
+ @keyframes side-pop{from{translate:var(--peek,110%) 0}}
+ .side-guest img{animation:arc-hop .48s .4s 2}
+}

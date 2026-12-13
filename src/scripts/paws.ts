@@ -1,5 +1,6 @@
 import { idlePeek, startPeek, type Cursor } from './neko';
 import { availableChick } from './chickChase';
+import { mouse } from './mouse';
 import { earn } from './stickers';
 
 /** Decorative taps only. Native click handling and page navigation are never delayed. */
@@ -45,6 +46,12 @@ export function setupPaws() {
   const art: HTMLImageElement[] = [];
   let hunt: ReturnType<typeof startPeek> | undefined;
   let visitor: ReturnType<typeof idlePeek> | undefined;
+  let paperFrame=0;
+  function endPaper(){
+    cancelAnimationFrame(paperFrame);
+    paperFrame=0;
+    layer.querySelector('.paper-dash')?.remove();
+  }
   let cursor: Cursor | undefined;
   let enabled = true;
   try { enabled = localStorage.getItem(key) !== 'off'; } catch { /* Storage is optional. */ }
@@ -90,11 +97,13 @@ export function setupPaws() {
     if (!idleTimer) idleTimer = window.setTimeout(waitForIdle,idleDelay);
   }
   function dismiss() {
+    endPaper();
     visitor?.stop();
     visitor = undefined;
     activity();
   }
   function clear() {
+    endPaper();
     cursor = undefined;
     clearTimeout(encore);
     clearTimeout(idleTimer);
@@ -250,6 +259,50 @@ export function setupPaws() {
   sync();
   window.addEventListener('neko-book-open',clear);
   window.addEventListener('neko-book-close',activity);
+  window.addEventListener('neko-paper',event=>{
+    if(!enabled || motion.matches || document.hidden || document.querySelector('dialog[open]'))return;
+    clear();
+    const west=(event as CustomEvent<boolean>).detail;
+    const cat=visitor=idlePeek(layer,face,grips,undefined,true);
+    const runner=document.createElement('div');
+    runner.className='paper-dash';
+    runner.innerHTML=mouse+'<img src="/assets/arcade/arrow.webp" alt="">';
+    const mumo=runner.querySelector<HTMLElement>('.mumo')!;
+    const arrow=runner.querySelector<HTMLImageElement>('.paper-dash > img')!;
+    const assets=Array.from(runner.querySelectorAll('img'));
+    layer.append(runner);
+    const mouseHeight=mumo.offsetHeight/2+5;
+    let start=0;
+    function run(time:number){
+      if(!cat.active||!runner.isConnected)return endPaper();
+      start ||= time;
+      const t=(time-start)/1000;
+      const ease=(v:number)=>{const u=Math.min(1,Math.max(0,v));return u*u*(3-2*u)};
+      // Pick up the paper near the ledge, reverse past the paw, then drop it.
+      const pointerX=innerWidth*(west?.28:.72);
+      const from=west?-76:innerWidth+76;
+      const pickup=ease(t/1.1),cross=ease((t-1.28)/2.1),exit=ease((t-3.6)/1.25);
+      const end=innerWidth-pointerX;
+      const x=from+(pointerX-from)*pickup+(end-pointerX)*cross+(from-end)*exit;
+      const hop=Math.sin(Math.PI*Math.min(1,Math.max(0,(t-1.72)/.96)));
+      const height=mouseHeight+Math.abs(Math.sin(t*14))*6+hop*Math.min(190,innerWidth*.39);
+      const left=west===(t>3.55);
+      const arrowX=t<1.1?pointerX:t<3.55?x+(left?-25:25):end;
+      const arrowY=t<1.1||t>3.55?mouseHeight+9:height+9;
+      const position='translate('+x+'px,'+-height+'px) translate(-50%,50%) scaleX('+(left?-1:1)+')';
+      mumo.style.transform=position;
+      mumo.classList.toggle('running',t<1.1||t>1.28);
+      mumo.style.setProperty('--my',String(-hop));
+      arrow.style.transform='translate('+arrowX+'px,'+-arrowY+'px) translate(-50%,50%) rotate('+(cross*36)+'deg)';
+      cat.follow({x:arrowX,y:innerHeight-arrowY},t>1.1);
+      if(t>4.9)runner.style.opacity=String(Math.max(0,1-(t-4.9)*2));
+      if(t>5.42){endPaper();cat.follow(cursor);activity();return}
+      paperFrame=requestAnimationFrame(run);
+    }
+    Promise.all(assets.map(img=>img.decode())).then(()=>{
+      if(runner.isConnected)paperFrame=requestAnimationFrame(run);
+    }).catch(()=>runner.remove());
+  });
   window.addEventListener('neko-purr',()=>{ if(enabled && !motion.matches) play(purr); });
   window.addEventListener('neko-call',()=>{
     if(!enabled || motion.matches || document.hidden) return;

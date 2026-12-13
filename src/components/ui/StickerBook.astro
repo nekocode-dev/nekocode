@@ -1,6 +1,11 @@
 ---
 import { stickers, stickerPath } from '@/scripts/stickers';
 import '@/styles/book.css';
+import '@/styles/arcade.css';
+import '@/styles/mumo.css';
+import '@/styles/arcade-mouse.css';
+import '@/styles/arcade-products.css';
+import '@/styles/arcade-studio.css';
 ---
 <button type="button" data-open-book class="book-launch" aria-label="Open sticker book" title="Neko’s sticker book" aria-haspopup="dialog" data-no-paws hidden>
   <img src={stickerPath('book')} alt="" width="37" height="37" />
@@ -16,6 +21,7 @@ import '@/styles/book.css';
     <div class="book-tabs" role="group" aria-label="Sticker book pages">
       <button type="button" data-sheet="collection" aria-pressed="true">Stickers</button>
       <button type="button" data-sheet="play" aria-pressed="false">Play with Neko</button>
+      <button type="button" data-sheet="arcade" aria-pressed="false">Arcade</button>
       <button type="button" data-sheet="card" aria-pressed="false">Postcard</button>
     </div>
     <div data-leaf="collection">
@@ -28,6 +34,7 @@ import '@/styles/book.css';
           </a>
         )}
       </div>
+      <button type="button" class="arc-invite" data-adventure="hide"><img width="38" height="26" src="/assets/arcade/mouse.webp" loading="lazy" alt="">Meet Mumo · Hide &amp; Squeak →</button>
       <div class="book-bottom">
         <span data-storage>Saved on this device</span>
         <button type="button" data-reset-book>Reset stickers</button>
@@ -65,9 +72,11 @@ import '@/styles/book.css';
         <button type="button" data-toss>Toss yarn</button>
         <button type="button" data-call>Call Neko</button>
       </div>
+      <button type="button" hidden class="arc-invite" data-adventure="stars" data-night-invite>Connect the fireflies →</button>
       <p class="book-note" id="yarn-tip">Drag the yarn to tease Neko. Hold it close for a game of catch!</p>
       <p class="book-note" data-call-tip>Call Neko to play at the bottom of the page.</p>
     </div>
+    <div data-leaf="arcade" hidden></div>
     <div data-leaf="card" hidden>
       <canvas width="1440" height="960" aria-label="Your NekoCode postcard with the stickers you collected" role="img"></canvas>
       <label class="caption-field">Caption
@@ -78,6 +87,7 @@ import '@/styles/book.css';
         <button type="button" data-save disabled>Save PNG</button>
         <button type="button" data-share hidden>Share</button>
       </div>
+      <button type="button" class="arc-invite" data-adventure="photo">Visit the photo booth →</button>
       <p class="book-note" data-card-note role="status">Collect all six to crown Neko. Every postcard is yours to keep.</p>
     </div>
     <div role="status" class="book-news"></div>

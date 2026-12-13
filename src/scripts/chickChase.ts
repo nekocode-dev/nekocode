@@ -177,6 +177,7 @@ export function stageChase(bird: HTMLButtonElement, cat: HTMLElement, layer: HTM
       if(t>=1 || !bird.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches) {
         bird.style.translate=body.style.translate=body.style.scale='';
         bird.classList.remove('rejoining');
+        if(attempts===2 && bird.isConnected)window.dispatchEvent(new Event('neko-shell'));
       } else if(bird.closest('.still')) {
         const resume=new MutationObserver(()=>{
           if(bird.closest('.still')) return;
