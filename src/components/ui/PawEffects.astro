@@ -162,17 +162,25 @@ import StudioIcon from './StudioIcon.astro';
   .limb::before, .limb::after {
     content: ""; position: absolute; width: 100%; background: var(--sprite) center top / 100% auto no-repeat;
   }
-  .limb::before { height: var(--size); }
+  .limb::before { height: var(--size); animation: curl-toes .218s var(--impact-time) step-end; }
+  @keyframes curl-toes {
+    from, to { background-image: var(--closed-paw,var(--sprite)); }
+  }
   .limb::after { top: calc(var(--size) - 1px); bottom: 0; background-position: center bottom; background-size: 100% 150%; }
+  :global(.paw-layer .paw-print) {
+    position: absolute; aspect-ratio: 1; translate: -50% -50%; max-width: none;
+    filter: drop-shadow(0 1px 1px #fff7ec) drop-shadow(0 2px 3px #f0498040);
+  }
   .impact { position: absolute; inset: 0; }
   .paw-tap[data-side="right"] .impact { transform: scaleX(-1); }
   .paw-tap.near-top .impact { top: 12px; }
   .paw-tap.near-top .impact span { top: 47px; }
   .impact i {
-    position: absolute; width: 7px; height: 19px; left: -3.5px; top: -9px; background: #ffbd18;
-    border-radius: 60% 60% 40% 40%; box-shadow: 0 0 0 1.5px #6a290b; opacity: 0;
-    animation: flash .34s var(--impact-time,.135s) ease-out;
+    position: absolute; width: 6px; height: 13px; left: -3px; top: -7px; background: #ffb9c7;
+    border-radius: 60%; box-shadow: 0 0 0 1px #e36082, 0 0 4px #fff4e8; opacity: 0;
+    animation: flash .34s var(--impact-time) ease-out;
   }
+  .bonus .impact i { background: #ffcb45; box-shadow: 0 0 0 1.5px #773119; }
   .impact i:nth-child(1) { --spin: -41deg; }
   .impact i:nth-child(2) { --spin: 7deg; }
   .impact i:nth-child(3) { --spin: 56deg; }

@@ -1,11 +1,12 @@
 /** One short-lived hunt. All positions are viewport pixels. */
 export function startPeek(
-  layer: HTMLElement, image: HTMLImageElement, fromLeft: boolean,
+  layer: HTMLElement, image: HTMLImageElement, pawWidth: number, fromLeft: boolean,
   x: number, y: number, chase: (x: number, y: number) => void,
 ) {
   const template = document.querySelector<HTMLTemplateElement>('#neko-template')!;
   const cat = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
-  const width = Math.min(170, Math.max(94, innerWidth * .12), innerHeight * .35);
+  // Keep the head nearly three times as wide as the extended paw, leaving space on phones.
+  const width = Math.min(3.25 * pawWidth, innerWidth * .43, innerHeight * .48);
   const sign = fromLeft ? 1 : -1;
   const lean = width * .46;
   const eyeX = fromLeft ? lean : innerWidth - lean;
@@ -142,6 +143,6 @@ export function startPeek(
   return {
     fromLeft, aim, pounce, pet, stop,
     get active() { return cat.isConnected && !cat.classList.contains('retreat'); },
-    get shoulderY() { return eyeY + (above ? .405 : -.405) * width; },
+    get shoulderY() { return eyeY + (above ? .38 : -.32) * width; },
   };
 }

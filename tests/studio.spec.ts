@@ -143,6 +143,11 @@ test('Neko can catch a tap on the right, be petted and leave instantly on reduce
     }));
   });
   await expect(cat).toHaveAttribute('data-edge','right');
+  const ratio = await page.evaluate(() => {
+    const width = (selector: string) => parseFloat(getComputedStyle(document.querySelector(selector)!).width);
+    return width('.neko-face') / width('.paw-tap.bonus .limb');
+  });
+  expect(ratio).toBeGreaterThan(2.45);
   await expect(cat).toHaveAttribute('data-mood','caught');
   await expect(cat.locator('.neko-face')).toBeVisible();
   await expect(cat).toHaveAttribute('data-mood','watch');
@@ -156,4 +161,20 @@ test('Neko can catch a tap on the right, be petted and leave instantly on reduce
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(cat).toHaveCount(0);
   await expect(page.locator('.paw-tap')).toHaveCount(0);
+});
+
+test('the paw loads its curled pose and leaves a temporary pink print at the click', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/team/');
+  const layer = page.locator('.paw-layer');
+  await expect(layer).toHaveCSS('--closed-paw',/paw-press\.webp/);
+  await page.locator('.duo').dispatchEvent('click',{clientX:124,clientY:325,detail:1});
+  const mark = layer.locator('.paw-print');
+  await expect(mark).toHaveAttribute('src',/paw-print\.webp$/);
+  await expect(mark).toHaveCSS('pointer-events','none');
+  await mark.evaluate((el: HTMLImageElement) => el.decode());
+  await expect(mark).toHaveCSS('left','124px');
+  await expect(mark).toHaveCSS('top','325px');
+  await expect(mark).toHaveCount(0);
+  await expect(layer.locator('.limb')).toHaveCount(0);
 });
