@@ -53,8 +53,9 @@ const hasLinks = Boolean(safeLinks.github || safeLinks.linkedin || safeLinks.web
         alt={name} 
         width={250} 
         height={250}
+        densities={[1, 2]}
         format="webp"
-        quality={80}
+        quality={88}
         loading="lazy"
       />
     ) : avatar ? (
@@ -102,19 +103,21 @@ const hasLinks = Boolean(safeLinks.github || safeLinks.linkedin || safeLinks.web
 
 <style>
   .team-card {
+    --portrait-size: 220px;
     display: flex;
-    flex-direction: column; /* Stack vertically for the pop-out effect */
+    flex-direction: column;
     align-items: center;
     text-align: center;
     gap: var(--space-4);
-    padding: var(--space-6);
-    padding-top: var(--space-12); /* Extra padding for the popping avatar */
+    padding: 0 var(--space-6) var(--space-6);
     min-height: 335px;
     border-radius: var(--radius-2xl);
     transition: all var(--duration-normal) var(--ease-out);
     position: relative;
-    margin-top: 120px; /* Increased to fully clear the -110px/-125px avatar */
+    margin-top: calc(var(--portrait-size) / 2);
   }
+
+  .is-neko { --portrait-size: 250px; }
   
   .team-card:hover {
     border-color: var(--color-accent);
@@ -124,15 +127,10 @@ const hasLinks = Boolean(safeLinks.github || safeLinks.linkedin || safeLinks.web
   
   .avatar {
     flex-shrink: 0;
-    width: 220px; /* Big avatar base */
-    height: 220px;
-    
-    /* The Pop-Out Magic */
-    position: absolute;
-    top: -110px; /* Half height */
-    left: 50%;
-    transform: translateX(-50%);
-    
+    width: var(--portrait-size);
+    aspect-ratio: 1;
+    /* Let the portrait extend above the card while reserving room for the name. */
+    margin-top: calc(var(--portrait-size) / -2);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -140,23 +138,15 @@ const hasLinks = Boolean(safeLinks.github || safeLinks.linkedin || safeLinks.web
     z-index: 10;
   }
   
-  /* NekoCode Specific Boost */
-  .is-neko .avatar {
-     width: 250px; /* Even bigger for Neko */
-     height: 250px;
-     top: -125px;
-  }
-  
   .team-card:hover .avatar {
-     /* Pop up even more and rotate slightly */
-    transform: translateX(-50%) translateY(-10px) rotate(3deg) scale(1.1);
+    transform: translateY(-10px) rotate(3deg) scale(1.1);
   }
   
   .avatar img {
     width: 100%;
     height: 100%;
     object-fit: contain; /* Full character art */
-    filter: drop-shadow(0 8px 16px rgba(0,0,0,0.2)); /* Deep shadow for 3D feel */
+    filter: drop-shadow(0 5px 6px rgba(64, 25, 10, 0.12));
     transition: filter 0.3s ease;
     
     /* Hide the bottom cut with a smooth fade */
@@ -165,7 +155,7 @@ const hasLinks = Boolean(safeLinks.github || safeLinks.linkedin || safeLinks.web
   }
   
   .team-card:hover .avatar img {
-    filter: drop-shadow(0 12px 24px rgba(0,0,0,0.3));
+    filter: drop-shadow(0 8px 10px rgba(64, 25, 10, 0.16));
   }
   
   .initials {
@@ -186,9 +176,8 @@ const hasLinks = Boolean(safeLinks.github || safeLinks.linkedin || safeLinks.web
   
   .info {
     width: 100%;
-    margin-top: var(--space-8); /* Overlap is back! */
     position: relative;
-    z-index: 20; /* Name sits on top of the suit */
+    z-index: 20;
     
     /* Flex magic to push links down */
     display: flex;
@@ -202,7 +191,6 @@ const hasLinks = Boolean(safeLinks.github || safeLinks.linkedin || safeLinks.web
     font-weight: 700;
     color: var(--color-text);
     margin: 0 0 var(--space-2);
-    text-shadow: 0 2px 8px rgba(0,0,0,0.8); /* Strong shadow for readability */
   }
   
   .role {
@@ -252,23 +240,10 @@ const hasLinks = Boolean(safeLinks.github || safeLinks.linkedin || safeLinks.web
   
   /* Responsive */
   @media (max-width: 480px) {
-    /* Stack even more */
-    .avatar {
-        width: 160px;
-        height: 160px;
-        top: -80px;
-    }
-    
-    .is-neko .avatar {
-        width: 180px;
-        height: 180px;
-        top: -90px;
-    }
-    
     .team-card {
-        margin-top: 90px; /* Match the -90px top offset so it doesn't hit card above */
-        padding-top: var(--space-8);
-        min-height: 320px;
+      --portrait-size: 160px;
+      min-height: 320px;
     }
+    .is-neko { --portrait-size: 180px; }
   }
 </style>

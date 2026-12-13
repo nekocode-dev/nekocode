@@ -55,6 +55,28 @@ test('hero artwork and app icons load successfully', async ({ page }) => {
   await expect.poll(() => page.locator('.hero-art img, .app-icon').evaluateAll(images => images.every(image => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0))).toBe(true);
 });
 
+test('studio illustration and portraits leave room for both faces and names', async ({ page }) => {
+  await page.goto('/');
+  const illustration = page.locator('.story img');
+  await illustration.scrollIntoViewIfNeeded();
+  await illustration.evaluate((image: HTMLImageElement) => image.decode());
+  const visibleHeight = await illustration.evaluate((image: HTMLImageElement) =>
+    image.clientHeight / (image.clientWidth * image.naturalHeight / image.naturalWidth)
+  );
+  expect(visibleHeight).toBeGreaterThanOrEqual(0.99);
+  await page.getByRole('link', { name: 'Meet the team' }).click();
+  await expect(page.locator('.team-card .name')).toHaveText(['NekoCode', 'DaniCat']);
+  for (const card of await page.locator('.team-card').all()) {
+    const portrait = card.getByRole('img');
+    await portrait.scrollIntoViewIfNeeded();
+    await portrait.evaluate((image: HTMLImageElement) => image.decode());
+    const gap = await card.evaluate(el =>
+      el.querySelector('.name')!.getBoundingClientRect().top - el.querySelector('img')!.getBoundingClientRect().bottom
+    );
+    expect(gap).toBeGreaterThan(0);
+  }
+});
+
 test('mobile menu supports keyboard dismissal and navigation', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');

@@ -46,7 +46,7 @@ import { art } from '@/data/sarsa';
       <p>We make games about life in the Philippines and privacy-first apps for everyday routines.</p>
       <a href="/team">Meet the team <StudioIcon name="arrow" size={22} /></a>
     </div>
-    <img src="/assets/studio/nekocode-hero.webp" srcset="/assets/studio/duo.webp 850w, /assets/studio/nekocode-hero.webp 2055w" sizes="(max-width: 760px) 96vw, 83vw" alt="The NekoCode duo working together in the studio." width="2055" height="765" loading="lazy" />
+    <img src="/assets/studio/nekocode-hero.webp?v=2" srcset="/assets/studio/duo.webp?v=2 850w, /assets/studio/nekocode-hero.webp?v=2 2055w" sizes="(max-width: 760px) 145vw, 83vw" alt="NekoCode and DaniCat at their studio desk with a laptop." width="2055" height="765" loading="lazy" />
   </section>
   <Footer slot="footer" />
 </BaseLayout>
@@ -60,8 +60,8 @@ import { art } from '@/data/sarsa';
   .tagline svg { width: 1.35em; position: absolute; right: 94%; top: -.7em; }
   .actions { display: flex; gap: clamp(10px,1vw,20px); margin-top: clamp(21px,1.75vw,34px); white-space: nowrap; }
   .story { display: grid; align-items: center; position: relative; isolation: isolate; overflow: hidden; margin-block: clamp(38px,4.6vw,76px); border-radius: 28px; background: #fff; }
-  .story div { padding: 4%; width: 46%; }
-  .story img { z-index: -1; position: absolute; inset: 0 0 0 auto; width: 93%; height: 100%; object-fit: cover; object-position: right center; mask-image: linear-gradient(90deg,transparent 30%,black 49%); }
+  .story div { grid-area: 1 / 1; padding: 4%; width: 46%; }
+  .story img { grid-area: 1 / 1; justify-self: end; z-index: -1; width: 93%; height: auto; object-fit: cover; object-position: right center; mask-image: linear-gradient(90deg,transparent 34%,black 45%); }
   .story h2 { font-size: clamp(29px,2.7vw,45px); }
   .story p { font-size: clamp(16px,1.24vw,21px); margin-block: 15px 22px; line-height: 1.55; max-width: 38ch; }
   .story a { display: inline-flex; align-items: center; gap: 8px; font: 700 18px var(--font-display); }
@@ -92,9 +92,8 @@ import { art } from '@/data/sarsa';
     .tagline svg { right: 96%; }
     .actions { margin-top: 17px; }
     .story { border-radius: 22px; }
-    .story div { width: 100%; padding: 26px 24px 18px; }
-    .story img { position: static; width: 100%; aspect-ratio: 1.78; }
-    .story img { mask-image: linear-gradient(180deg,transparent,black 15%); }
+    .story div { grid-area: auto; width: 100%; padding: 26px 24px 18px; }
+    .story img { grid-area: auto; width: 100%; aspect-ratio: 1.78; mask-image: linear-gradient(180deg,transparent,black 7%); }
   }
   @media (max-width: 380px) { .tagline { font-size: 15px; } .tagline svg { display: none; } }
   @media (prefers-reduced-motion: no-preference) {
