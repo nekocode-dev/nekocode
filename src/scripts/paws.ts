@@ -11,6 +11,24 @@ export function setupPaws() {
   layer.setAttribute('aria-hidden','true');
   document.body.append(layer);
   const key = 'nekocode.paws';
+  const soundKey = 'nekocode.sounds';
+  const soundButton = document.querySelector<HTMLButtonElement>('[data-neko-sound]')!;
+  const meow = document.querySelector<HTMLAudioElement>('[data-neko-meow]')!;
+  const purr = document.querySelector<HTMLAudioElement>('[data-neko-purr]')!;
+  let soundOn = true;
+  try { soundOn = localStorage.getItem(soundKey) !== 'off'; } catch { /* Session only. */ }
+  function play(clip: HTMLAudioElement) {
+    if (!soundOn || document.hidden || !clip.paused) return;
+    (clip === meow ? purr : meow).pause();
+    clip.currentTime = 0;
+    void clip.play().catch(() => { /* The effect works even when playback is blocked. */ });
+  }
+  function syncSound() {
+    soundButton.hidden = !enabled || motion.matches;
+    soundButton.setAttribute('aria-pressed', String(soundOn));
+    soundButton.title = soundOn ? 'Mute Neko' : 'Unmute Neko';
+    if (!soundOn) { meow.pause(); purr.pause(); }
+  }
   const sprite = new Image();
   sprite.fetchPriority = 'low';
   const closed = new Image();
@@ -18,17 +36,18 @@ export function setupPaws() {
   closed.onload = () => layer.style.setProperty('--closed-paw', 'url("' + closed.src + '")');
   const ink = new Image();
   ink.fetchPriority = 'low';
-  const kitten = new Image();
-  kitten.fetchPriority = 'low';
+  const face = document.querySelector<HTMLTemplateElement>('#neko-template')!;
+  const art: HTMLImageElement[] = [];
   let hunt: ReturnType<typeof startPeek> | undefined;
   let enabled = true;
   try { enabled = localStorage.getItem(key) !== 'off'; } catch { /* Storage is optional. */ }
   let last = -Infinity;
   let taps = 0;
-  let left = false;
   const pawWidth = () => Math.min(86,Math.max(51,innerWidth * .061));
 
   function clear() {
+    meow.pause();
+    purr.pause();
     hunt?.stop();
     hunt = undefined;
     layer.replaceChildren();
@@ -44,21 +63,26 @@ export function setupPaws() {
       ink.src = new URL('paw-print.webp',sprite.src).href;
     }
     toggle.hidden = motion.matches;
+    syncSound();
     toggle.setAttribute('aria-pressed',String(enabled));
     toggle.title = enabled ? 'Cat paw effects on · Tap twice to meet Neko' : 'Turn on cat paw effects';
   };
 
   // A print outlives the arm, so a new swipe can start before the previous print fades.
-  function leavePrint(x: number, y: number, size: number, fromLeft: boolean) {
-    const prints = layer.querySelectorAll('.paw-print');
+  function leavePrint(x: number, y: number, size: number, angle: number) {
+    const prints = Array.from(layer.querySelectorAll<HTMLElement>('.paw-print'));
+    // Repeated clicks at one spot should leave a single crisp impression.
+    for (const old of prints) {
+      if (Math.hypot(parseFloat(old.style.left)-x,parseFloat(old.style.top)-y) < size*.4) old.remove();
+    }
     if (prints.length >= 6) prints[prints.length - 1].remove();
     const mark = ink.cloneNode() as HTMLImageElement;
     mark.className = 'paw-print';
     mark.alt = '';
     mark.style.left = x + 'px';
     mark.style.top = y + 'px';
-    mark.style.width = size * .8 + 'px';
-    mark.style.rotate = fromLeft ? '16deg' : '-16deg';
+    mark.style.width = size * .75 + 'px';
+    mark.style.rotate = angle + 'rad';
     layer.prepend(mark);
     mark.animate([
       {opacity:0, transform:'scale(.38)'},
@@ -73,39 +97,58 @@ export function setupPaws() {
   const tap = (x: number, y: number, charged = false) => {
     if (!enabled || motion.matches) return;
     const now = performance.now();
-    if (hunt?.active && hunt.pet(x,y)) return;
+    if (hunt?.active) {
+      if (hunt.pet(x,y)) {
+        play(purr);
+        return;
+      }
+      if (hunt.tickle(x,y)) {
+        taps = 2;
+        last = now;
+        return;
+      }
+    }
     const combo = now - last < 620 || (taps === 2 && hunt?.active);
     taps = combo ? taps + 1 : 1;
     last = now;
-    left = combo ? !left : x < innerWidth / 2;
-    // Load the face only for visitors who use the paw.
-    if (!kitten.src) kitten.src = new URL('neko-peek.webp',sprite.src).href;
-    if (combo) {
-      if (!hunt?.active) {
-        hunt?.stop();
-        hunt = startPeek(layer,kitten,pawWidth(),!left,x,y,(px,py) => swipe(px,py,true,true));
-      } else {
-        hunt.aim(x,y);
+    // Warm the unique sprite layers on the first tap, ahead of the double tap.
+    if (!art.length) {
+      const sources = Array.from(face.content.querySelectorAll('img'), img => img.getAttribute('src')!);
+      for (const src of new Set(sources)) {
+        const image = new Image();
+        image.src = src;
+        art.push(image);
       }
+    }
+    if (hunt?.active) {
+      hunt.aim(x,y);
+    } else if (combo) {
+      hunt?.stop();
+      hunt = startPeek(layer,face,pawWidth(),x < innerWidth / 2,x,y,(px,py) => swipe(px,py,true,true));
+      play(meow);
     }
     const pouncing = taps % 3 === 0;
     swipe(x,y,charged || pouncing,pouncing);
   };
 
   const swipe = (x: number, y: number, bonus: boolean, pouncing: boolean) => {
-    const hunter = pouncing ? hunt : undefined;
-    const fromLeft = hunter?.fromLeft ?? left;
+    const hunter = hunt?.active ? hunt : undefined;
+    const fromLeft = hunter?.fromLeft ?? (x < innerWidth / 2);
     const size = pawWidth() * (bonus ? 1.18 : 1);
     const distance = fromLeft ? x : innerWidth - x;
     const rise = hunter ? hunter.shoulderY - y : Math.min(distance * .38, Math.max(innerHeight - y - size, 0));
     const angle = Math.atan2(Math.max(1,distance),rise) * (fromLeft ? 1 : -1);
     const travel = Math.hypot(distance,rise) + size;
     const node = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
+    // The curled paw's pad is 36% down its square frame. Pivot, press and stamp
+    // about that same point, in the direction the arm actually approached.
+    const pad = size * .36;
     node.classList.toggle('bonus', bonus);
     node.classList.toggle('near-top', y < 80);
     node.style.left = x + 'px';
     node.style.top = y + 'px';
     node.style.setProperty('--size', size + 'px');
+    node.style.setProperty('--pad',pad+'px');
     node.style.setProperty('--angle', angle + 'rad');
     node.style.setProperty('--length', travel + size * 2 + 'px');
     // At most one paw from either side, even during a rapid series of taps.
@@ -117,18 +160,18 @@ export function setupPaws() {
     const pose = (pixels: number, tilt: number, width=1) =>
       'translateY('+pixels+'px) rotate('+(fromLeft?tilt:-tilt)+'deg) scaleX('+width+')';
     const away = pose(travel,0);
-    const windup = hunter ? 185 : 0;
+    const windup = pouncing ? 185 : 0;
     const impact = windup + 140;
     node.style.setProperty('--impact-time',impact+'ms');
-    hunter?.pounce(node,x,y,size * .68,impact);
+    if (pouncing) hunter?.pounce(node,x,y,size * .68,impact);
     window.setTimeout(() => {
-      if (node.isConnected && !node.classList.contains('dodged')) leavePrint(x,y,size,fromLeft);
+      if (node.isConnected && !node.classList.contains('dodged')) leavePrint(x,y,size,angle);
     },impact);
     const swing = limb.animate([
       { transform: away, easing:'cubic-bezier(.18,.63,.35,1)' },
-      { transform: pose(-.4*size,0,1.06), offset:140/640, easing:'ease-out' },
-      { transform: pose(-.33*size,2,.98), offset:.36, easing:'ease-in-out' },
-      { transform: pose(-.38*size,-1), offset:.54, easing:'cubic-bezier(.56,.04,.8,.56)' },
+      { transform: pose(-pad,0,1.06), offset:140/640, easing:'ease-out' },
+      { transform: pose(-pad,0,.98), offset:.36, easing:'ease-in-out' },
+      { transform: pose(-pad,0), offset:.56, easing:'cubic-bezier(.56,.04,.8,.56)' },
       { transform: away }
     ], {duration:640, delay:windup, fill:'both'});
     swing.onfinish = () => {
@@ -143,9 +186,19 @@ export function setupPaws() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); });
   window.addEventListener('resize', clear, {passive:true});
   window.addEventListener('storage', event => {
+    if (event.key === soundKey) {
+      soundOn = event.newValue !== 'off';
+      syncSound();
+      return;
+    }
     if (event.key !== key) return;
     enabled = event.newValue !== 'off';
     sync();
+  });
+  soundButton.addEventListener('click', () => {
+    soundOn = !soundOn;
+    try { localStorage.setItem(soundKey,soundOn ? 'on' : 'off'); } catch { /* Session only. */ }
+    syncSound();
   });
   toggle.addEventListener('click', () => {
     enabled = !enabled;
@@ -176,7 +229,7 @@ export function setupPaws() {
   document.addEventListener('click', event => {
     if (!enabled || motion.matches || !event.detail || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const target = event.target;
-    if (!(target instanceof Element) || target.closest('[data-paw-toggle]')) return;
+    if (!(target instanceof Element) || target.closest('.neko-controls')) return;
     if (target.closest('form, label, input, textarea, select, [contenteditable], dialog')) {
       clear();
       return;

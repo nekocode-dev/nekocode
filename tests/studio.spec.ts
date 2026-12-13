@@ -77,7 +77,7 @@ test('contact form submits once to a stub and keeps the message on failure', asy
   await expect(page.locator('.paw-tap')).toHaveCount(0);
 });
 
-test('paw taps alternate, reward combos, clean up, and honor preferences',async ({page})=>{
+test('paw taps stay on the kitten’s side, reward combos, clean up, and honor preferences',async ({page})=>{
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto('/team/');
   const button = page.getByRole('button',{name:'Cat paw effects'});
@@ -92,7 +92,7 @@ test('paw taps alternate, reward combos, clean up, and honor preferences',async 
     }
     return seen;
   });
-  expect(effects).toEqual([['left',false],['right',false],['left',true]]);
+  expect(effects).toEqual([['left',false],['left',false],['left',true]]);
   await expect(page.locator('.paw-layer')).toHaveCSS('pointer-events','none');
   await expect(page.locator('.paw-tap')).toHaveCount(0);
   await button.click();
@@ -170,11 +170,100 @@ test('the paw loads its curled pose and leaves a temporary pink print at the cli
   await expect(layer).toHaveCSS('--closed-paw',/paw-press\.webp/);
   await page.locator('.duo').dispatchEvent('click',{clientX:124,clientY:325,detail:1});
   const mark = layer.locator('.paw-print');
-  await expect(mark).toHaveAttribute('src',/paw-print\.webp$/);
-  await expect(mark).toHaveCSS('pointer-events','none');
-  await mark.evaluate((el: HTMLImageElement) => el.decode());
-  await expect(mark).toHaveCSS('left','124px');
-  await expect(mark).toHaveCSS('top','325px');
+  const print = await mark.evaluate(async (el: HTMLImageElement) => {
+    const {left,top,pointerEvents} = getComputedStyle(el);
+    await el.decode();
+    return {left,top,pointerEvents,src:el.src};
+  });
+  expect(print.src).toMatch(/paw-print\.webp$/);
+  expect(print).toMatchObject({left:'124px',top:'325px',pointerEvents:'none'});
   await expect(mark).toHaveCount(0);
   await expect(layer.locator('.limb')).toHaveCount(0);
+});
+
+test('print and pressed toes share the same contact point and direction on either edge', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/team/');
+  for (const side of ['left','right']) {
+    const result = await page.evaluate(async side=>{
+      const x = Math.round(innerWidth*(side === 'left' ? .2 : .8));
+      const y = 270;
+      document.querySelector('.duo')!.dispatchEvent(new MouseEvent('click',{clientX:x,clientY:y,detail:1,bubbles:true}));
+      const limb = document.querySelector<HTMLElement>('.limb')!;
+      const contact = document.createElement('i');
+      contact.style.cssText = 'position:absolute;left:50%;top:var(--pad);width:0;height:0';
+      limb.append(contact);
+      const reach = limb.getAnimations()[0];
+      reach.pause();
+      reach.currentTime = 235;
+      await new Promise(resolve=>setTimeout(resolve,200));
+      const mark = document.querySelector<HTMLElement>('.paw-print')!;
+      const pad = contact.getBoundingClientRect();
+      const ink = mark.getBoundingClientRect();
+      const arm = new DOMMatrix(getComputedStyle(limb.parentElement!).transform);
+      const rad = parseFloat(mark.style.rotate);
+      return {offset: Math.hypot(pad.x-ink.x-ink.width/2,pad.y-ink.y-ink.height/2),
+        error: Math.hypot(arm.a-Math.cos(rad),arm.b-Math.sin(rad))};
+    },side);
+    expect(result.offset).toBeLessThan(1);
+    expect(result.error).toBeLessThan(.001);
+    if (side === 'left') await page.reload();
+  }
+});
+
+test('the meow, purr, tail and sound preference respond to real taps', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.clock.install({time:new Date('2026-01-01T12:00:00Z')});
+  await page.goto('/team/');
+  await page.clock.pauseAt(new Date('2026-01-01T12:01:00Z'));
+  const speaker=page.getByRole('button',{name:'Neko sounds'});
+  const cat=page.locator('.neko-peek');
+  const tail=cat.locator('.tail-tip');
+  const listen=()=>page.evaluate(()=>{
+    document.addEventListener('playing', event=>{
+      const audio=event.target as HTMLAudioElement;
+      audio.dataset.played='yes';
+    },true);
+  });
+  const summon=async()=>{
+    const x = page.viewportSize()!.width*.63;
+    await page.mouse.click(x,415);
+    await page.mouse.click(x,415);
+    await expect(cat.locator('.neko-face')).toBeVisible();
+  };
+  await listen();
+  await summon();
+  await expect(page.locator('[data-neko-meow]')).toHaveAttribute('data-played','yes');
+  await expect(cat.locator('.neko-tail img')).toHaveAttribute('src',/neko-tail\.webp$/);
+  for (const part of ['.eye-white','.pupil','.glint','.happy-lid']) {
+    await expect(cat.locator(part)).toHaveCount(2);
+  }
+  await cat.locator('.tail-root').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+  const before = await tail.boundingBox();
+  await expect.poll(()=>tail.boundingBox()).not.toEqual(before);
+  const [x,y]=await cat.evaluate(el=>{
+    const [a,b]=Array.from(el.querySelectorAll('.eye'),eye=>eye.getBoundingClientRect());
+    return [(a.left+b.right)/2,(a.top+b.bottom)/2];
+  });
+  await page.mouse.click(x,y);
+  await expect(cat).toHaveAttribute('data-mood','petted');
+  await expect(page.locator('[data-neko-purr]')).toHaveAttribute('data-played','yes');
+  await tail.evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    document.querySelector('.duo')!.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1,clientX:r.x+r.width/2,clientY:r.y+r.height/2}));
+  });
+  await expect(cat).toHaveAttribute('data-mood','watch');
+  await page.mouse.move(page.viewportSize()!.width*.76,450);
+  await page.clock.runFor(820);
+  await expect(cat).toHaveAttribute('data-mood','caught');
+  await speaker.click();
+  await expect(page.locator('[data-neko-purr]')).toHaveJSProperty('paused',true);
+  await page.reload();
+  await expect(speaker).toHaveAttribute('aria-pressed','false');
+  await listen();
+  await summon();
+  await expect(page.locator('[data-neko-meow]')).toHaveJSProperty('paused',true);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(speaker).toBeHidden();
+  await expect(tail).toHaveCount(0);
 });

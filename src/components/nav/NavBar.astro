@@ -58,6 +58,11 @@ const links = items.map(link => ({ ...link, current: link.isActive ?? (path === 
   .mobile-menu { position: absolute; top: 100%; left: 0; right: 0; padding: 8px 20px 24px; background: var(--paper); border-bottom: 1px solid var(--color-border); box-shadow: 0 12px 20px #38140515; }
   .mobile-menu a { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 12px; font-size: 18px; font-weight: 650; }
   .mobile-menu a:hover, .mobile-menu a[aria-current] { background: #ffe5c3; }
+  @media (min-width: 861px) and (max-width: 1160px) {
+    .nav { grid-template-columns: auto 1fr auto; }
+    .nav-links { justify-self: center; gap: clamp(16px, 2.1vw, 24px); }
+    .build-link { padding-inline: 1em; }
+  }
   @media (max-width: 860px) {
     .nav { width: calc(100% - 40px); display: flex; justify-content: space-between; min-height: 66px; }
     .nav-links { display: none; }
@@ -67,6 +72,10 @@ const links = items.map(link => ({ ...link, current: link.isActive ?? (path === 
   @media (max-width: 560px) {
     .nav-logo { font-size: 26px; gap: 7px; }
     .build-link { display: none; }
+  }
+  @media (max-width: 365px) {
+    .nav { width: calc(100% - 24px); }
+    .nav-logo { font-size: 22px; gap: 5px; }
   }
 </style>
 <script>

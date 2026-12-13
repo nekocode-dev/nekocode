@@ -37,6 +37,12 @@ The static site is generated in `dist/`. Building it does not publish it. The ex
 
 The homepage, Games and Apps share `src/components/cards/StudioShelf.astro`. Edit app content in `src/content/projects/`, team profiles in `src/content/team/`, and shared studio styling in `src/styles/studio.css`. Existing product pages and their support and privacy URLs live under `src/pages/apps/`.
 
+## Neko interactions
+
+Tap twice to invite Neko, tap the face for a purr, or tickle the tail to start another chase. The speaker button controls the kitten sounds independently of the Sarsa music. Both effects and sound preferences are saved locally. The animation respects reduced motion.
+
+The audio clips in `public/assets/studio/` are trimmed, filtered and volume-balanced excerpts of two CC0 recordings from Freesound. [Kitten meows by Luke100000](https://freesound.org/people/Luke100000/sounds/476918/) is the source of `meow.mp3`. [Cat purring by TiesWijnen](https://freesound.org/people/TiesWijnen/sounds/364893/) is the source of `purr.mp3`.
+
 ## Contact and visitor count
 
 The deployment workflow passes `PUBLIC_GOOGLE_SCRIPT_URL` to Astro during the build. This is a public browser endpoint. Keep any credentials on the server. Without the endpoint the contact page offers an email link, and the visitor counter displays a dash. Browser tests use a simulated response for the counter.

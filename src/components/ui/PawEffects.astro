@@ -1,6 +1,7 @@
 ---
 import StudioIcon from './StudioIcon.astro';
 ---
+<div class="neko-controls">
 <button class="paw-toggle" type="button" aria-label="Cat paw effects" aria-pressed="true" data-paw-toggle data-base="/assets/studio/paw.webp"
   title="Cat paw effects on · Tap twice to meet Neko" hidden>
   <svg width="25" height="25" viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">
@@ -12,6 +13,16 @@ import StudioIcon from './StudioIcon.astro';
     <path class="slash" d="M2 2 30 30" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
   </svg>
 </button>
+<button class="neko-audio" type="button" aria-label="Neko sounds" aria-pressed="true" title="Mute Neko" data-neko-sound hidden>
+  <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor" />
+    <path class="waves" d="M16 9q2.6 3 0 6m3-9q5 6 0 12" />
+    <path class="silent" d="m16 10 5 5m0-5-5 5" />
+  </svg>
+</button>
+</div>
+<audio hidden data-neko-meow src="/assets/studio/meow.mp3" preload="none"></audio>
+<audio hidden data-neko-purr src="/assets/studio/purr.mp3" preload="none"></audio>
 <template id="paw-template">
   <div class="paw-tap">
     <div class="reach"><div class="limb"></div></div>
@@ -23,10 +34,30 @@ import StudioIcon from './StudioIcon.astro';
 </template>
 <template id="neko-template">
   <div class="neko-peek">
+    <div class="tail-root">
+      <div class="tail-sway">
+        <div class="neko-tail">
+          <img src="/assets/studio/neko-tail.webp" width="432" height="576" alt="" />
+          <i class="tail-tip"></i><i class="tail-arch"></i><i class="tail-stem"></i>
+        </div>
+      </div>
+    </div>
     <div class="neko-slide">
       <div class="neko-bob">
         <div class="neko-face">
-          <i class="eye"></i><i class="eye"></i>
+          <img class="fur" src="/assets/studio/neko-base.webp" alt="" />
+          {['left','right'].map(side => (
+            <div class="eye" data-eye={side}>
+              <div class="open-eye">
+                <img class="eye-white" src="/assets/studio/neko-eye-white.webp" alt="" />
+                <div class="gaze">
+                  <img class="pupil" src="/assets/studio/neko-pupil.webp" alt="" />
+                  <img class="glint" src="/assets/studio/neko-glint.webp" alt="" />
+                </div>
+              </div>
+              <img class="happy-lid" src="/assets/studio/neko-happy-lid.webp" alt="" />
+            </div>
+          ))}
         </div>
         <svg class="notice" viewBox="0 0 48 48" fill="#ffbf15" stroke="#481c10" stroke-width="2.4" stroke-linejoin="round">
           <path d="M3 23 6 4Q10 0 16 5L9 25Z M16 28 33 8Q39 7 42 15L20 33Z M23 40 43 31Q49 36 45 42L24 46Z" />
@@ -42,16 +73,21 @@ import StudioIcon from './StudioIcon.astro';
   setupPaws();
 </script>
 <style>
-  .paw-toggle:not([hidden]) {
-    display: grid; place-items: center; width: 44px; height: 44px; border: 0;
-    background: #ffe7be; border-radius: 50%; color: #411f14; cursor: pointer;
+  .neko-controls { display: flex; align-items: center; background: #ffe7be; border-radius: 24px; }
+  .neko-controls:not(:has(button:not([hidden]))) { display: none; }
+  .neko-controls button:not([hidden]) {
+    display: grid; place-items: center; width: 42px; height: 44px; border: 0;
+    background: transparent; border-radius: 50%; color: #411f14; cursor: pointer;
   }
-  .paw-toggle[aria-pressed="false"] { color: #735c51; background: #f7eee0; }
-  .paw-toggle[aria-pressed="true"] .slash { display: none; }
+  .neko-controls button:hover { background: #fbd397; }
+  .neko-controls button[aria-pressed="false"] { color: #735c51; }
+  .paw-toggle[aria-pressed="true"] .slash,
+  .neko-audio[aria-pressed="true"] .silent,
+  .neko-audio[aria-pressed="false"] .waves { display: none; }
   .paw-toggle svg { transform: rotate(-12deg); transition: transform .22s; }
   .paw-toggle:hover svg { transform: rotate(9deg) scale(1.1); }
   @media (max-width: 560px) {
-    .paw-toggle:not([hidden]) { background: transparent; }
+    .neko-controls { background: transparent; }
     .paw-toggle svg { width: 22px; }
   }
   :global(.paw-layer) {
@@ -65,6 +101,42 @@ import StudioIcon from './StudioIcon.astro';
     transform-origin: left center; --mirror: 1;
   }
   .neko-peek[data-edge="right"] { left: 100%; --mirror: -1; }
+  .tail-root {
+    position: absolute; width: .81em; height: 1.08em; left: -.135em; bottom: 0;
+    transform-origin: 20% 100%; scale: 1 var(--tail-side);
+    animation: tail-arrive .5s .05s cubic-bezier(.19,.78,.25,1) both;
+  }
+  .tail-sway, .neko-tail {
+    position: absolute; inset: 0; transform-origin: 20% 100%;
+  }
+  .tail-sway { animation: swish 1.38s ease-in-out infinite alternate; }
+  .neko-tail img { width: 100%; height: auto; filter: drop-shadow(0 2px 2px #30151124); }
+  .neko-tail i { position: absolute; aspect-ratio: 1; translate: -50% -50%; }
+  .tail-tip { width: 29%; left: 76%; top: 26%; }
+  .tail-arch { width: 33%; left: 50%; top: 17%; }
+  .tail-stem { width: 29%; left: 30%; top: 40%; }
+  [data-mood="ready"] .neko-tail { animation: tail-flick .31s ease-in-out; }
+  [data-mood="missed"] .neko-tail { animation: tail-flick .36s ease-in-out 2; }
+  [data-mood="petted"] .neko-tail { animation: cozy-sway 1.6s ease-in-out; }
+  .retreat .tail-root { animation: tail-hide .29s ease-in both; }
+  @keyframes tail-arrive {
+    from { transform: translateX(-.94em) rotate(-25deg); }
+    72% { transform: translateX(0) rotate(8deg); }
+    to { transform: translateX(0) rotate(0); }
+  }
+  @keyframes swish {
+    from { transform: rotate(-8deg); }
+    to { transform: rotate(11deg); }
+  }
+  @keyframes tail-flick {
+    30% { transform: rotate(-17deg); }
+    77% { transform: rotate(5deg); }
+  }
+  @keyframes cozy-sway {
+    30% { transform: rotate(-12deg); }
+    72% { transform: rotate(5deg); }
+  }
+  @keyframes tail-hide { to { transform: translateX(-1em) rotate(-24deg); } }
   .neko-slide {
     position: absolute; left: var(--lean); filter: drop-shadow(0 4px 3px #30151133);
     animation: lean-in .42s both;
@@ -83,21 +155,39 @@ import StudioIcon from './StudioIcon.astro';
   .neko-face {
     position: absolute; width: 1em; height: 1.333333em; left: -.5em; top: -.567em;
     transform-origin: 50% 42.55%; transform: rotate(var(--tilt));
-    background: var(--kitten) center / contain no-repeat;
     transition: transform .26s ease-out;
   }
-  /* Cover the painted pupils with movable ones, retaining the ink outlines. */
-  .eye {
-    position: absolute; border-radius: 50%; overflow: hidden; background: white;
-    width: 19.6%; height: 15.6%; top: 34.7%; left: 23%;
+  .fur, .open-eye, .eye-white, .pupil {
+    position: absolute; inset: 0; width: 100%; height: 100%;
   }
-  .eye + .eye { left: 57%; }
-  .eye::before {
-    content: ""; position: absolute; width: 56%; height: 55%; top: 22.5%; left: 22%;
-    border-radius: 50%; transform: translate(var(--look-x),var(--look-y)) scale(var(--dilation,1));
-    background: radial-gradient(circle at 34% 29%, white 0 14%, #0e0a0c 16%);
+  /* Register each stack at the eye centers on the 1086 × 1448 fur layer. */
+  .eye {
+    position: absolute; width: 22.65%; height: 17.82%; top: 33.56%; left: 21.45%;
+  }
+  .eye[data-eye="right"] { left: 55.52%; }
+  .open-eye {
+    overflow: hidden; border-radius: 50%; transition: transform .105s ease-out;
+    animation: blink 2.4s .35s ease-in-out infinite;
+  }
+  .gaze {
+    position: absolute; width: 47.15%; height: 46.5%; top: 26.75%; left: 26.425%;
+    transform: translate(var(--look-x),var(--look-y));
     transition: transform .09s ease-out;
   }
+  .pupil { transform: scale(var(--dilation,1)); transition: transform .16s; }
+  .glint {
+    position: absolute; width: 28%; height: 28%; top: 13%; left: 17%;
+    animation: twinkle 1.3s alternate ease-in-out infinite;
+  }
+  .happy-lid {
+    position: absolute; width: 72%; top: 37%; left: 14%; opacity: 0;
+    transform: translateY(14%); transition: transform .17s ease-out,opacity .07s;
+  }
+  @keyframes blink {
+    0%, 37%, 44%, 100% { transform: scaleY(1); }
+    40.5% { transform: scaleY(.04); }
+  }
+  @keyframes twinkle { to { transform: translate(8%,4%) scale(.8); } }
   .notice, .puzzle { position: absolute; opacity: 0; }
   .notice, .affection :global(svg) { max-width: none; }
   .notice {
@@ -131,11 +221,12 @@ import StudioIcon from './StudioIcon.astro';
     30% { transform: translateY(-.07em) rotate(6deg); }
     72% { transform: translateY(.015em) rotate(-2deg); }
   }
-  :is([data-mood="caught"],[data-mood="petted"]) .eye { background: #21141f; }
-  :is([data-mood="caught"],[data-mood="petted"]) .eye::before { visibility: hidden; }
-  :is([data-mood="caught"],[data-mood="petted"]) .eye::after {
-    content: ""; position: absolute; width: 72%; height: 67%; top: 31%; left: 14%;
-    border-radius: 50%; border-top: .026em solid white;
+  [data-mood="ready"] .open-eye { animation: none; transform: scaleY(.86); }
+  :is([data-mood="caught"],[data-mood="petted"]) .open-eye {
+    animation: none; transform: scaleY(0);
+  }
+  :is([data-mood="caught"],[data-mood="petted"]) .happy-lid {
+    opacity: 1; transform: translateY(0); transition-delay: .08s;
   }
   .affection { position: absolute; left: .43em; top: -.13em; color: #f44147; }
   .affection :global(svg) {
@@ -156,7 +247,7 @@ import StudioIcon from './StudioIcon.astro';
   .reach { position: absolute; transform: rotate(var(--angle)); }
   .limb {
     position: absolute; left: calc(var(--size) / -2); width: var(--size); height: var(--length);
-    transform-origin: 50% 0; filter: drop-shadow(0 3px 2px #38141129);
+    transform-origin: 50% var(--pad); filter: drop-shadow(0 3px 2px #38141129);
   }
   /* The wrist stretches with the distance to the edge. The toes stay at their original aspect ratio. */
   .limb::before, .limb::after {

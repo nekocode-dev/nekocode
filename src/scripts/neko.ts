@@ -1,9 +1,8 @@
 /** One short-lived hunt. All positions are viewport pixels. */
 export function startPeek(
-  layer: HTMLElement, image: HTMLImageElement, pawWidth: number, fromLeft: boolean,
+  layer: HTMLElement, template: HTMLTemplateElement, pawWidth: number, fromLeft: boolean,
   x: number, y: number, chase: (x: number, y: number) => void,
 ) {
-  const template = document.querySelector<HTMLTemplateElement>('#neko-template')!;
   const cat = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
   // Keep the head nearly three times as wide as the extended paw, leaving space on phones.
   const width = Math.min(3.25 * pawWidth, innerWidth * .43, innerHeight * .48);
@@ -15,6 +14,10 @@ export function startPeek(
   // Leave enough room underneath the face for a reaching paw, or peek below a high tap.
   const above = y > margin + width * .78;
   const anchor = bound(y + (above ? -.88 : .88) * width, margin, innerHeight - margin);
+  const room = width * 1.1;
+  const side = (above && anchor > room) || innerHeight-anchor < room ? -1 : 1;
+  cat.style.setProperty('--tail-side',String(-side));
+  const tail = cat.querySelector<HTMLElement>('.neko-tail')!;
   let pointerX = x, pointerY = y, eyeY = anchor;
   let frame = 0, hide = 0, remove = 0, stalk = 0, contact = 0, recover = 0, release = 0;
   let canChase = true;
@@ -23,18 +26,14 @@ export function startPeek(
   cat.dataset.mood = 'watch';
   cat.style.fontSize = width + 'px';
   cat.style.setProperty('--lean',lean + 'px');
-  cat.style.setProperty('--kitten','url("' + image.src + '")');
-  const reveal = () => { cat.style.visibility = 'visible'; };
-  if (!image.naturalWidth) {
-    cat.style.visibility = 'hidden';
-    image.addEventListener('load', reveal, {once:true});
-  }
+  // Reveal the complete face together, including on a cold cache.
+  cat.style.visibility = 'hidden';
 
   function look() {
     frame = 0;
     const travel = bound((pointerY - y) * .43, -width, width);
     // Keep the neck next to the outstretched arm. The eyes can keep tracking a dodge.
-    if (!release) eyeY = bound(anchor + travel, margin, innerHeight - margin);
+    if (!release) eyeY = bound(anchor + travel,side < 0 ? room : margin,innerHeight - (side > 0 ? room : margin));
     const dx = (pointerX - eyeX) * sign;
     const dy = pointerY - eyeY;
     const angle = Math.atan2(dy, Math.max(width,dx));
@@ -54,7 +53,6 @@ export function startPeek(
     cancelChase();
     cancelAnimationFrame(frame);
     document.removeEventListener('pointermove', follow);
-    image.removeEventListener('load', reveal);
     cat.remove();
   }
 
@@ -94,15 +92,36 @@ export function startPeek(
   function cancelChase() {
     canChase = false;
     clearTimeout(stalk);
+    stalk = 0;
     clearTimeout(contact);
     clearTimeout(recover);
     clearTimeout(release);
     release = 0;
   }
 
+  function tickle(px: number, py: number) {
+    // A third tap in the same spot always finishes the combo, even if the tail
+    // has swung underneath it. Measure the moving fur, ignoring empty pixels.
+    if (cat.style.visibility === 'hidden' || Math.hypot(px-x,py-y) < 18) return false;
+    const touched = Array.from(tail.querySelectorAll('i')).some(point => {
+      const box = point.getBoundingClientRect();
+      return Math.hypot(px-box.left-box.width/2,py-box.top-box.height/2) < width*.145;
+    });
+    if (!touched) return false;
+    cancelChase();
+    linger();
+    cat.dataset.mood = 'watch';
+    tail.animate([
+      {transform:'rotate(0)'}, {transform:'rotate(-21deg)'}, {transform:'rotate(7deg)'},
+      {transform:'rotate(-9deg)'}, {transform:'rotate(3deg)'}, {transform:'rotate(0)'}
+    ],{duration:660,easing:'ease-out'});
+    canChase = true;
+    return true;
+  }
+
   // Hit-test the moving face without putting a clickable layer over the page.
   function pet(px: number, py: number) {
-    if (!image.naturalWidth || Math.abs(px-eyeX) > width * .56) return false;
+    if (cat.style.visibility === 'hidden' || Math.abs(px-eyeX) > width * .56) return false;
     const [a,b] = Array.from(cat.querySelectorAll('.eye'), e => e.getBoundingClientRect());
     const cx = (a.left+a.right+b.left+b.right)/4;
     const cy = (a.top+a.bottom+b.top+b.bottom)/4;
@@ -110,7 +129,7 @@ export function startPeek(
     cancelChase();
     linger();
     cat.dataset.mood = 'petted';
-    recover = window.setTimeout(() => { cat.dataset.mood = 'watch'; }, 900);
+    recover = window.setTimeout(() => { cat.dataset.mood = 'watch'; }, 1650);
     return true;
   }
 
@@ -137,11 +156,14 @@ export function startPeek(
 
   look();
   layer.append(cat);
+  Promise.all(Array.from(cat.querySelectorAll('img'), img => img.decode()))
+    .then(() => { cat.style.visibility = 'visible'; })
+    .catch(stop);
   cat.style.transition = 'transform .32s cubic-bezier(.22,.7,.3,1)';
   document.addEventListener('pointermove',follow,{passive:true});
   linger();
   return {
-    fromLeft, aim, pounce, pet, stop,
+    fromLeft, aim, pounce, pet, tickle, stop,
     get active() { return cat.isConnected && !cat.classList.contains('retreat'); },
     get shoulderY() { return eyeY + (above ? .38 : -.32) * width; },
   };
