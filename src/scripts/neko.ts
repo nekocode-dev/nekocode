@@ -33,30 +33,139 @@ function strokeHead(cat: HTMLElement, px: number, py: number) {
   return true;
 }
 
+export type Cursor = { x: number; y: number };
+
 /** A single quiet visit per idle period. Only a deliberate pat can make sound. */
-export function idlePeek(layer: HTMLElement, template: HTMLTemplateElement, grips: HTMLTemplateElement) {
+export function idlePeek(
+  layer: HTMLElement, template: HTMLTemplateElement, grips: HTMLTemplateElement, cursor?: Cursor,
+) {
   const cat = kitten(template);
   cat.classList.add('idle');
   cat.querySelector('.tail-root')!.remove();
   cat.append(grips.content.cloneNode(true));
-  let recover = 0;
+  const slide = cat.querySelector<HTMLElement>('.neko-slide')!;
+  const reach = cat.querySelector<HTMLElement>('.idle-reach')!;
+  const eyes = cat.querySelectorAll<HTMLElement>('.eye');
+  const paws = cat.querySelectorAll<HTMLElement>('.grip');
+  let origin: DOMRect;
+  let width: number;
+  let recover = 0, frame = 0, impact = 0, release = 0;
+  let moved = false;
+  let previousAim: Cursor | undefined;
+  let swing: Animation | undefined;
+  const contact = 265;
+
+  function measure() {
+    // Use the actual fixed layer to account for scrollbars and mobile toolbars.
+    origin = cat.getBoundingClientRect();
+    width = parseFloat(getComputedStyle(cat).fontSize);
+  }
+
+  function linger() {
+    cat.classList.add('engaged');
+    clearTimeout(release);
+    release = window.setTimeout(() => cat.classList.remove('engaged'), 1350);
+  }
+
+  function swat(aim: Cursor) {
+    const left = aim.x < origin.left;
+    const grip = paws[left ? 0 : 1].getBoundingClientRect();
+    const wrist = grip.x + grip.width / 2;
+    const x = aim.x - origin.left;
+    const y = Math.min(aim.y - origin.top, -.055 * width);
+    const angle = Math.atan2(aim.x - wrist, width * .16 - y);
+    const pose = (dx: number, dy: number, turn: number) =>
+      'translate(' + dx + 'px,' + dy + 'px) rotate(' + turn + 'rad)';
+    const tucked = pose(wrist - origin.left, width * .11, 0);
+    reach.style.setProperty('--impact-time',contact + 'ms');
+    cat.dataset.swat = left ? 'left' : 'right';
+    previousAim = aim;
+    swing = reach.animate([
+      {transform:tucked, offset:0},
+      {transform:tucked, offset:.10, easing:'cubic-bezier(.22,.65,.32,1)'},
+      {transform:pose(x,y,angle), offset:contact/720, easing:'ease-out'},
+      {transform:pose(x,y + width * .018,angle), offset:.57, easing:'ease-in-out'},
+      {transform:tucked, offset:1},
+    ],{duration:720,fill:'both'});
+    // Lock the aim at launch. The eyes keep tracking a last-second dodge.
+    impact = window.setTimeout(() => {
+      const caught = cursor && Math.hypot(cursor.x-aim.x,cursor.y-aim.y) < width * .14;
+      cat.dataset.mood = caught ? 'caught' : 'missed';
+      recover = window.setTimeout(() => { cat.dataset.mood = 'watch'; }, caught ? 420 : 920);
+    },contact);
+    swing.onfinish = () => {
+      delete cat.dataset.swat;
+      swing?.cancel();
+      swing = undefined;
+    };
+  }
+
+  function track() {
+    frame = 0;
+    if (!cursor || !cat.isConnected || cat.hidden) return;
+    const a = eyes[0].getBoundingClientRect(), b = eyes[1].getBoundingClientRect();
+    const cx = (a.left+a.right+b.left+b.right)/4, cy = (a.top+a.bottom+b.top+b.bottom)/4;
+    const dx = cursor.x - cx, dy = cursor.y - cy;
+    // Use the eye line as a local axis, including while the head is tilting.
+    const angle = Math.atan2(b.top+b.bottom-a.top-a.bottom,b.left+b.right-a.left-a.right);
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const scale = 34 / Math.max(width * .32, Math.hypot(dx,dy));
+    cat.style.setProperty('--look-x',(dx*c + dy*s)*scale + '%');
+    cat.style.setProperty('--look-y',(dy*c - dx*s)*scale + '%');
+    cat.classList.add('tracking');
+    if (moved) {
+      const phase = slide.getAnimations()[0]?.effect?.getComputedTiming().progress ?? 0;
+      if (phase >= .32 && phase < .84) {
+        moved = false;
+        const near = Math.hypot(Math.abs(cursor.x-origin.left)-width*.47,origin.top-cursor.y) < width*.88;
+        if (!near) previousAim = undefined;
+        else {
+          linger();
+          const fresh = !previousAim || Math.hypot(cursor.x-previousAim.x,cursor.y-previousAim.y) > width*.38;
+          if (fresh && !swing && cat.dataset.mood === 'watch') swat(cursor);
+        }
+      }
+    }
+    frame = requestAnimationFrame(track);
+  }
+
+  function follow(point?: Cursor, canSwat = false) {
+    cursor = point;
+    moved = canSwat;
+    if (!cursor) cat.classList.remove('tracking');
+    else if (!frame && cat.isConnected && !cat.hidden) frame = requestAnimationFrame(track);
+  }
+
   function stop() {
+    cancelAnimationFrame(frame);
+    swing?.cancel();
+    clearTimeout(impact);
+    clearTimeout(release);
     clearTimeout(recover);
     cat.remove();
   }
   function pet(x: number, y: number) {
     if (cat.hidden || !strokeHead(cat,x,y)) return false;
+    moved = false;
+    // A deliberate pat takes priority over a swat that is still winding up.
+    if (swing && swing.playbackRate > 0 && Number(swing.currentTime) < contact) swing.reverse();
+    clearTimeout(impact);
     clearTimeout(recover);
     recover = window.setTimeout(() => { cat.dataset.mood = 'watch'; }, 1250);
     return true;
   }
   // Start the animation only once both paws and every face layer are ready.
-  cat.lastElementChild!.addEventListener('animationend',stop,{once:true});
+  paws[1].addEventListener('animationend',stop,{once:true});
   // WebKit starts image loads for cloned template images when connected to the DOM.
   cat.hidden = true;
   layer.append(cat);
-  decodeArt(cat).then(() => { cat.hidden = false; }).catch(stop);
-  return { stop, pet };
+  decodeArt(cat).then(() => {
+    if (!cat.isConnected) return;
+    cat.hidden = false;
+    measure();
+    follow(cursor,moved);
+  }).catch(stop);
+  return { stop, pet, follow, measure, get active() { return cat.isConnected; } };
 }
 
 /** One short-lived hunt. All positions are viewport pixels. */

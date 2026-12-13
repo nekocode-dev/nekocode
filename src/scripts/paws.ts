@@ -1,4 +1,4 @@
-import { idlePeek, startPeek } from './neko';
+import { idlePeek, startPeek, type Cursor } from './neko';
 
 /** Decorative taps only. Native click handling and page navigation are never delayed. */
 export function setupPaws() {
@@ -43,6 +43,7 @@ export function setupPaws() {
   const art: HTMLImageElement[] = [];
   let hunt: ReturnType<typeof startPeek> | undefined;
   let visitor: ReturnType<typeof idlePeek> | undefined;
+  let cursor: Cursor | undefined;
   let enabled = true;
   try { enabled = localStorage.getItem(key) !== 'off'; } catch { /* Storage is optional. */ }
   let last = -Infinity;
@@ -75,7 +76,7 @@ export function setupPaws() {
         document.activeElement?.closest('form,input,textarea,select,[contenteditable]') ||
         document.querySelector('dialog[open], [aria-modal="true"]:not([hidden])')) return;
     visitor?.stop();
-    visitor = idlePeek(layer,face,grips);
+    visitor = idlePeek(layer,face,grips,cursor);
   }
   function activity() {
     if (!enabled || motion.matches || document.hidden) return;
@@ -88,6 +89,7 @@ export function setupPaws() {
     activity();
   }
   function clear() {
+    cursor = undefined;
     clearTimeout(idleTimer);
     idleTimer = 0;
     visitor?.stop();
@@ -107,7 +109,7 @@ export function setupPaws() {
     if (enabled && !motion.matches && !sprite.src) {
       sprite.src = toggle.dataset.base!;
       layer.style.setProperty('--sprite', 'url("' + sprite.src + '")');
-      closed.src = new URL('paw-press.webp',sprite.src).href;
+      closed.src = new URL('paw-press.webp?v=plum',sprite.src).href;
       ink.src = new URL('paw-print.webp',sprite.src).href;
       spark.src = template.content.querySelector('img.spark')!.getAttribute('src')!;
     }
@@ -195,9 +197,9 @@ export function setupPaws() {
     const angle = Math.atan2(Math.max(1,distance),rise) * (fromLeft ? 1 : -1);
     const travel = Math.hypot(distance,rise) + size;
     const node = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
-    // The curled paw's pad is 36% down its square frame. Pivot, press and stamp
+    // The curled paw's pad is 41% down its square frame. Pivot, press and stamp
     // about that same point, in the direction the arm actually approached.
-    const pad = size * .36;
+    const pad = size * .41;
     node.classList.toggle('bonus', bonus);
     node.classList.toggle('near-top', y < 80);
     node.style.left = x + 'px';
@@ -240,10 +242,31 @@ export function setupPaws() {
   window.addEventListener('pagehide', clear);
   window.addEventListener('pageshow', activity);
   document.addEventListener('visibilitychange', () => document.hidden ? clear() : activity());
-  window.addEventListener('resize', () => { clear(); activity(); }, {passive:true});
-  document.addEventListener('pointermove',activity,{passive:true});
-  document.addEventListener('scroll',dismiss,{capture:true,passive:true});
-  document.addEventListener('keydown',dismiss);
+  window.addEventListener('resize', () => {
+    // Mobile browser chrome can change the viewport height during a scroll.
+    if (visitor?.active) visitor.measure();
+    else clear();
+    activity();
+  }, {passive:true});
+  document.addEventListener('pointermove',event => {
+    activity();
+    if (!enabled || motion.matches || !event.isPrimary || event.pointerType === 'touch') return;
+    cursor = {x:event.clientX,y:event.clientY};
+    visitor?.follow(cursor,!event.buttons && !(event.target instanceof Element &&
+      event.target.closest('form,dialog,button,a,input,select,textarea,[contenteditable]')));
+  },{passive:true});
+  document.addEventListener('pointerleave',() => {
+    cursor = undefined;
+    visitor?.follow();
+  });
+  // Keep the current visit attached to the viewport while scrolling. Only delay
+  // the next visit, so the paws unhook naturally after the head slips away.
+  document.addEventListener('scroll',activity,{capture:true,passive:true});
+  const scrollKeys = new Set(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' ']);
+  document.addEventListener('keydown',event => {
+    if (scrollKeys.has(event.key)) activity();
+    else dismiss();
+  });
   document.addEventListener('focusin',event => {
     if (event.target instanceof Element && event.target.closest('form,input,textarea,select,[contenteditable]')) dismiss();
   });

@@ -323,11 +323,67 @@ test('Neko waits for quiet, hooks both paws over the edge, and accepts a head pa
   });
   expect(result).toEqual({visible:true,flicks:[1,1]});
   await expect(idle).toHaveAttribute('data-mood','petted');
-  await page.evaluate(()=>document.dispatchEvent(new Event('scroll')));
+  await page.evaluate(()=>window.scrollBy(0,120));
+  await page.keyboard.press('PageDown');
+  await page.evaluate(()=>window.dispatchEvent(new Event('resize')));
+  await expect(idle).toHaveAttribute('data-mood','petted');
+  await page.keyboard.press('Escape');
   await expect(idle).toHaveCount(0);
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.clock.fastForward(8500);
   await expect(idle).toHaveCount(0);
+});
+
+test('the bottom peek tracks both directions and swats with one paw, with time to dodge', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.clock.install({time:new Date('2026-01-01T12:00:00Z')});
+  await page.goto('/team/');
+  await page.clock.pauseAt(new Date('2026-01-01T12:01:00Z'));
+  await page.keyboard.press('Shift');
+  await page.mouse.move(50,135);
+  await page.clock.fastForward(8300);
+  const cat = page.locator('.neko-peek.idle');
+  await expect(cat.locator('.nose')).toBeVisible();
+  await cat.locator('.neko-slide').evaluate(slide=>{
+    const [lift] = slide.getAnimations();
+    lift.pause();
+    lift.currentTime = 2150;
+  });
+  const gaze = () => cat.evaluate(el=>parseFloat(getComputedStyle(el).getPropertyValue('--look-x')));
+  const move = async (dx:number,dy:number,pointerType='mouse',buttons=0)=>{
+    await cat.evaluate((el,{dx,dy,pointerType,buttons})=>{
+      const base=el.getBoundingClientRect(), w=parseFloat(getComputedStyle(el).fontSize);
+      document.querySelector('.duo')!.dispatchEvent(new PointerEvent('pointermove',{
+        bubbles:true, isPrimary:true, pointerType, buttons, clientX:base.left+w*dx, clientY:base.top-w*dy,
+      }));
+    },{dx,dy,pointerType,buttons});
+    await page.clock.runFor(32);
+  };
+  await move(-1.2,1.1);
+  expect(await gaze()).toBeLessThan(0);
+  await move(1.2,1.1);
+  expect(await gaze()).toBeGreaterThan(0);
+  await move(-.6,.56,'touch');
+  await move(.6,.56,'mouse',1);
+  await expect(cat).not.toHaveAttribute('data-swat',/./);
+  await move(.6,.56);
+  await expect(cat).toHaveAttribute('data-swat','right');
+  await expect(cat.locator('.idle-reach .limb')).toBeVisible();
+  await expect(cat.locator('.grip[data-cheek="left"]')).toHaveCSS('translate','none');
+  await page.clock.runFor(280);
+  await expect(cat).toHaveAttribute('data-mood','caught');
+  await page.clock.runFor(450);
+  await expect(cat).not.toHaveAttribute('data-swat',/./);
+  await move(-.6,.56);
+  await expect(cat).toHaveAttribute('data-swat','left');
+  await move(1.1,1.1);
+  await page.clock.runFor(280);
+  await expect(cat).toHaveAttribute('data-mood','missed');
+  await expect(cat.locator('.puzzle')).toBeVisible();
+  await expect(page.locator('.paw-print,.paw-tap')).toHaveCount(0);
+  await expect(page.locator('[data-neko-meow]')).toHaveJSProperty('paused',true);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(cat).toHaveCount(0);
 });
 
 test('the tail curls away from high and low taps without leaving the viewport', async ({page})=>{

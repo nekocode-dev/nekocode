@@ -39,7 +39,9 @@ The homepage, Games and Apps share `src/components/cards/StudioShelf.astro`. Edi
 
 ## Neko interactions
 
-Tap twice to invite Neko, tap the head to hear a purr and see the ears twitch, or tickle the tail to start another chase. The mouth follows the meow audio. After eight seconds of inactivity, Neko peeks over the bottom edge once. This silent visit uses the same face and accepts head pats. Scrolling or typing dismisses it. The speaker button controls the kitten sounds independently of the Sarsa music. Both effects and sound preferences are saved locally. The animation respects reduced motion.
+Tap twice to invite Neko, tap the head to hear a purr and see the ears twitch, or tickle the tail to start another chase. The mouth follows the meow audio.
+
+After eight seconds of inactivity, Neko peeks over the bottom edge. Move the cursor to guide the eyes. Come close to either paw to invite a swat, then hold still for a catch or move away to dodge. The peek stays silent until a head pat. While you scroll, Neko stays at the bottom of the screen and finishes the visit naturally. Press Escape to dismiss the kitten. The speaker button controls the kitten sounds independently of the Sarsa music. Both effects and sound preferences are saved locally. The animation respects reduced motion.
 
 The audio clips in `public/assets/studio/` are trimmed, filtered and volume-balanced excerpts of two CC0 recordings from Freesound. [Kitten meows by Luke100000](https://freesound.org/people/Luke100000/sounds/476918/) is the source of `meow.mp3`. [Cat purring by TiesWijnen](https://freesound.org/people/TiesWijnen/sounds/364893/) is the source of `purr.mp3`.
 

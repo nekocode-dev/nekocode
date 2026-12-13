@@ -2,7 +2,7 @@
 const heart = '/assets/studio/neko-heart.webp';
 ---
 <div class="neko-controls">
-<button class="paw-toggle" type="button" aria-label="Cat paw effects" aria-pressed="true" data-paw-toggle data-base="/assets/studio/paw.webp"
+<button class="paw-toggle" type="button" aria-label="Cat paw effects" aria-pressed="true" data-paw-toggle data-base="/assets/studio/paw.webp?v=plum"
   title="Cat paw effects on · Tap twice to meet Neko" hidden>
   <svg width="25" height="25" viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">
     <ellipse cx="5" cy="13.5" rx="3.4" ry="4.6" transform="rotate(-27 5 13.5)" />
@@ -33,6 +33,7 @@ const heart = '/assets/studio/neko-heart.webp';
   </div>
 </template>
 <template id="neko-grips">
+  <div class="idle-reach"><div class="limb"></div></div>
   {['left','right'].map(side => (
     <img class="grip" data-cheek={side} src={`/assets/studio/neko-grip-${side}.webp`} alt="" />
   ))}
@@ -296,11 +297,19 @@ const heart = '/assets/studio/neko-heart.webp';
   }
   .idle .notice, .idle .puzzle { display: none; }
   .idle .neko-slide { animation: lift-head var(--peek-time) ease-in-out both; }
-  .idle .gaze { animation: glance var(--peek-time) ease-in-out both; }
+  .idle:not(.tracking) .gaze { animation: glance var(--peek-time) ease-in-out both; }
+  .idle.engaged :is(.neko-slide,.grip) { animation-play-state: paused; }
+  .idle.engaged .neko-bob { --dilation: 1.12; }
+  .idle[data-mood="missed"] .puzzle { display: block; bottom: .36em; width: .18em; }
+  .idle[data-mood="missed"] .neko-bob { animation: curious .52s ease-in-out; }
+  @keyframes curious {
+    35% { transform: rotate(7deg) translateY(.026em); }
+    75% { transform: rotate(-2deg); }
+  }
   .idle .nose { animation: sniff .32s 1.96s ease-in-out 2; }
   .idle[data-mood="watch"] .whiskers { animation: fan .32s 1.96s ease-in-out 2; }
   .idle[data-mood="watch"] .open-eye { animation: peek-blink var(--peek-time) ease-in-out; }
-  .idle[data-mood="petted"] .neko-bob { animation: nuzzle .6s ease-in-out; }
+  .idle:is([data-mood="petted"],[data-mood="caught"]) .neko-bob { animation: nuzzle .6s ease-in-out; }
   .idle .affection { top: -.45em; left: .24em; }
   .grip {
     /* Anchor the toes below the viewport so even the outer pads meet the edge. */
@@ -308,8 +317,18 @@ const heart = '/assets/studio/neko-heart.webp';
     left: -.63em; bottom: -.064em; transform-origin: center bottom;
     filter: drop-shadow(0 2px 2px #30151144);
     animation: hook-paw var(--peek-time) ease-in-out both;
+    transition: translate .105s ease-in-out;
   }
   .grip[data-cheek="right"] { left: .31em; animation-delay: .13s; }
+  /* The reaching paw rolls up from the same spot as the resting toes. */
+  .idle[data-swat="left"] .grip[data-cheek="left"],
+  .idle[data-swat="right"] .grip[data-cheek="right"] { translate: 0 100%; }
+  .idle-reach {
+    position: absolute; z-index: 2; display: none; width: 0; height: 0;
+    --size: .35em; --pad: calc(var(--size) * .41); --length: 1.6em;
+  }
+  .idle[data-swat] .idle-reach { display: block; }
+  .idle-reach .limb { top: calc(-1 * var(--pad)); }
   @keyframes hook-paw {
     0%,100% { transform: translateY(90%); }
     7% { transform: scale(.97,1.06); }
