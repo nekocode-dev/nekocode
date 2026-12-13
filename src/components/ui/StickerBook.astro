@@ -52,15 +52,20 @@ import '@/styles/book.css';
           <img class="catch-paw" src="/assets/studio/neko-grip-left.webp" alt="" loading="lazy"/>
           <img class="catch-paw right" src="/assets/studio/neko-grip-right.webp" alt="" loading="lazy"/>
         </div>
-        <button class="yarn" aria-label="Toss the yarn" type="button"><img src={stickerPath('yarn')} width="64" height="64" alt="" loading="lazy"/></button>
+        <div class="toy-reach" aria-hidden="true"><i></i></div>
+        <button class="yarn" aria-label="Toss the yarn" aria-describedby="yarn-tip" type="button">
+          <img src={stickerPath('yarn')} width="64" height="64" alt="" draggable="false" loading="lazy"/>
+        </button>
+        <img class="toy-spark" src="/assets/studio/neko-spark.webp" alt="" loading="lazy" />
       </div>
-      <p class="play-caption" aria-live="polite">Give Neko a pat or toss the yarn three times.</p>
+      <p class="play-caption" aria-live="polite">Three tosses change the garden.</p>
       <div class="play-actions">
         <button type="button" data-pat>Give a pat</button>
         <button type="button" data-toss>Toss yarn</button>
         <button type="button" data-call>Call Neko</button>
       </div>
-      <p class="book-note" data-call-tip>Call Neko to the bottom of the page. Move close to play or press Esc to say goodbye.</p>
+      <p class="book-note" id="yarn-tip">Drag the yarn to tease Neko. Let go to bounce it!</p>
+      <p class="book-note" data-call-tip>Call Neko to play at the bottom of the page.</p>
     </div>
     <div data-leaf="card" hidden>
       <canvas width="1440" height="960" aria-label="Your NekoCode postcard with the stickers you collected" role="img"></canvas>

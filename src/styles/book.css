@@ -93,8 +93,40 @@ html[data-studio-crown] .play-cat .reward-heart { left:69%; }
 .loved .reward-heart { opacity:1; }
 .catch-paw { position:absolute; z-index:2; width:32%; bottom:5%; left:-4%; pointer-events:none; }
 .catch-paw.right { left:auto; right:-4%; scale:-1 1; }
-.playmat .yarn { position:absolute; left:3%; bottom:4%; z-index:3; width:clamp(48px,14%,68px); aspect-ratio:1; }
-.yarn img { width:100%; height:100%; filter:drop-shadow(0 4px 1px #56220140); }
+.playmat .yarn {
+  --size:clamp(48px,14%,68px);
+  position:absolute; left:3%; bottom:4%; z-index:4; width:var(--size); aspect-ratio:1;
+  touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+  cursor:grab; border-radius:50%;
+}
+.yarn:active,.yarn[data-state="dragging"] { cursor:grabbing; }
+.yarn img { display:block; width:100%; height:100%; pointer-events:none; filter:drop-shadow(0 3px 1px #56220130); }
+.yarn::before {
+  content:''; position:absolute; bottom:-2%; left:8%; width:84%; height:18%; border-radius:50%;
+  background:#7b331b47; transform:translateY(var(--drop,0px)) scale(var(--shade,1)); opacity:var(--shade,1);
+}
+/* The wrist disappears behind the ledge. The other paw stays planted. */
+.toy-reach { position:absolute; inset:0 0 19%; z-index:3; overflow:hidden; pointer-events:none; }
+.toy-reach i {
+  position:absolute; top:0; left:0; width:var(--paw); height:calc(var(--paw) * 2.91667);
+  transform-origin:50% calc(var(--paw) * .42); visibility:hidden;
+}
+.toy-reach i::before {
+  content:''; position:absolute; inset:calc(var(--paw) - 1px) 0 0;
+  background:url('/assets/studio/paw.webp?v=plum') center bottom/100% auto no-repeat;
+}
+.toy-reach i::after {
+  content:''; display:block; height:var(--paw);
+  background:url('/assets/studio/paw.webp?v=plum') center top/100% auto no-repeat;
+}
+.playmat[data-paw] .toy-reach i { visibility:visible; }
+.playmat[data-grip] .toy-reach i::after { background-image:url('/assets/studio/paw-press.webp'); }
+.playmat[data-paw="left"] .catch-paw:not(.right),.playmat[data-paw="right"] .catch-paw.right {
+  transform:translateY(-12%) scale(.84,.5); opacity:0;
+}
+.catch-paw { transition:transform .1s ease-out,opacity .075s ease-out; }
+.toy-spark { position:absolute; top:0; left:0; width:26px; opacity:0; z-index:5; pointer-events:none; }
+.play-cat .pat { transform-origin:50% 88%; }
 .sticker-notice { position:fixed; z-index:101; top:clamp(86px,7vw,108px); right:4vw; max-width:90vw; }
 .sticker-notice button {
   display:flex; align-items:center; text-align:left; gap:10px; padding:8px 20px 8px 10px; border:2px solid;

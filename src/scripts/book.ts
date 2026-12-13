@@ -1,3 +1,4 @@
+import { setupYarn } from './yarn';
 import { bounce, collected, earn, resetStickers, stickers, stickerPath, type Sticker } from './stickers';
 
 const book = document.querySelector<HTMLDialogElement>('.sticker-book')!;
@@ -85,7 +86,7 @@ function select(leaf:string) {
     const disabled=motion.matches || !document.querySelector('[data-paw-toggle][aria-pressed="true"]');
     find('[data-call]').hidden=disabled;
     find('[data-call-tip]').textContent=disabled ? 'You can play here with page effects off.' :
-      'Call Neko to the bottom of the page. Move close to play or press Esc to say goodbye.';
+      'Call Neko to play at the bottom of the page.';
   }
   if(leaf==='card') renderCard();
 }
@@ -124,12 +125,8 @@ window.addEventListener('pageshow',update);
 window.addEventListener('pagehide',()=>{notice.hidden=true;book.close();stopToy()});
 update();
 
-// The ball keeps its landing point through a resize. Aim the eyes at its actual
-// center and bring the nearer paw up just before contact.
 const mat=find('.playmat');
 const cat=find('.play-cat');
-const yarn=find<HTMLButtonElement>('.yarn');
-const toss=find<HTMLButtonElement>('[data-toss]');
 const caption=find('.play-caption');
 const light=find<HTMLButtonElement>('[data-light]');
 function toggleGarden(){
@@ -139,16 +136,12 @@ function toggleGarden(){
   caption.textContent=night?'Fireflies in the mango tree!':'Good morning, Neko!';
 }
 light.onclick=toggleGarden;
-let patTimer=0, frame=0, throws=0, left=true;
-function look(x:number,y:number){
-  const face=cat.getBoundingClientRect();
-  const dx=x-face.left-face.width/2,dy=y-face.top-face.height*.55;
-  const k=30/Math.max(28,Math.hypot(dx,dy));
-  cat.style.setProperty('--x',dx*k+'%');
-  cat.style.setProperty('--y',dy*k+'%');
-}
-mat.addEventListener('pointermove',e=>{if(!frame&&!motion.matches)look(e.clientX,e.clientY)});
-mat.addEventListener('pointerleave',()=>{if(!frame)cat.removeAttribute('style')});
+let patTimer=0, throws=0;
+const resetYarn=setupYarn(mat,find('[data-toss]'),motion,(caught)=>{
+  throws++;
+  if(throws%3===0) toggleGarden();
+  else caption.textContent=(caught?'Neko got it!':'Nice toss!')+' · '+throws;
+});
 function pat(){
   clearTimeout(patTimer);
   cat.classList.add('loved');
@@ -165,51 +158,10 @@ find('[data-call]').onclick=()=>{
   window.dispatchEvent(new Event('neko-call'));
 };
 function stopToy(){
-  cancelAnimationFrame(frame);frame=0;
-  yarn.style.transform='';
-  yarn.style.left=left?'3%':'auto';
-  yarn.style.right=left?'auto':'3%';
-  cat.removeAttribute('style');
+  clearTimeout(patTimer);
   cat.classList.remove('loved');
-  mat.querySelectorAll('.catch-paw').forEach(p=>p.getAnimations().forEach(a=>a.cancel()));
+  resetYarn();
 }
-function launch(){
-  if(frame) return;
-  throws++;
-  const direction=left?1:-1;
-  const width=mat.clientWidth, diameter=yarn.offsetWidth;
-  const distance=width*.94-diameter;
-  const start=performance.now();
-  let swat=false;
-  function finish(){
-    left=!left;
-    stopToy();
-    if(throws%3===0) toggleGarden();
-    else caption.textContent='Neko bats it back! Tosses · '+throws;
-  }
-  if(motion.matches) return finish();
-  function fly(now:number){
-    const time=Math.min(1,(now-start)/1150);
-    if(time>=1) return finish();
-    // First bounce meets a raised paw, then two progressively smaller arcs.
-    const segment=time<.46?[0,.46,.47]:time<.83?[.46,.83,.28]:[.83,1,.075];
-    const t=(time-segment[0])/(segment[1]-segment[0]);
-    const height=4*t*(1-t)*segment[2]*mat.clientHeight + Math.max(0,1-Math.abs(time-.46)/.32)*diameter*.75;
-    const x=distance*direction*time;
-    yarn.style.transform='translate('+x+'px,'+(-height)+'px) rotate('+(direction*time*540)+'deg)';
-    const pos=yarn.getBoundingClientRect();
-    look(pos.left+diameter/2,pos.top+diameter/2);
-    if(time>=.30&&!swat) {
-      swat=true;
-      const hand=find(left?'.catch-paw:not(.right)':'.catch-paw.right');
-      hand.animate([{transform:'none'},{transform:'translate(87%,-90%) rotate(-16deg)',offset:.45},{transform:'none'}],
-        {duration:405,easing:'ease-in-out'});
-    }
-    frame=requestAnimationFrame(fly);
-  }
-  frame=requestAnimationFrame(fly);
-}
-toss.onclick=launch; yarn.onclick=launch;
 motion.addEventListener('change',stopToy);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopToy()});
 

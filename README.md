@@ -67,7 +67,9 @@ The audio clips in `public/assets/studio/` are trimmed, filtered and volume-bala
 
 ## Studio sticker book
 
-Open the gold book in the navigation. Pet Neko in the garden, complete a practice order at Sarsa, find the Silkie in Chickubo, log three sample drinks in BeanBop, reveal four cards in FlipFocus and high-five both studio cats. The sixth sticker unlocks Neko’s crown. Toss the yarn three times to switch the garden between morning and dusk.
+Open the gold book in the navigation. Pet Neko in the garden, complete a practice order at Sarsa, find the Silkie in Chickubo, log three sample drinks in BeanBop, reveal four cards in FlipFocus and high-five both studio cats. The sixth sticker unlocks Neko’s crown.
+
+In **Play with Neko**, drag the ball with a finger, pen or mouse. Dangle it near either paw, dodge a swat or flick it against a wall. You can grab it again mid-bounce. Tap the ball or activate **Toss yarn** to use a preset throw. Every third completed throw switches between morning and dusk. Reduced motion keeps dragging and the garden change while skipping automatic movement. The garden physics and paw timing live in `src/scripts/yarn.ts`.
 
 `src/scripts/stickers.ts` defines the activity links and stores one flag per sticker under `nekocode.stickers.v1.` in local storage. Clearing the book affects only those flags. The demos are independent of installed apps and game saves. The Sarsa practice prices are sample values for this site.
 
