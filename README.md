@@ -25,7 +25,9 @@ The static site is generated in `dist/`. Building it does not publish it. The ex
 
 ## Page loading and images
 
-The shared layout includes `NekoLoader.astro`. Astro inlines the page CSS and six small WebP parts from `src/assets/loading/` so the first frame works before fonts, scripts or hero art arrive. The loader waits for eager, high-priority images in the main content. Mark only essential first-screen art with `fetchpriority="high"`. The loader dismisses on input, a failed decode or a 3.5-second deadline. A slow internal link also shows Neko while waiting for the next document.
+The shared layout includes `NekoLoader.astro`. Astro inlines the page CSS and WebP parts from `src/assets/loading/` so the first frame works before fonts, scripts or hero art arrive. The loader waits for eager, high-priority images in the main content. Mark only essential first-screen art with `fetchpriority="high"`. The loader dismisses on input, settled images or a 3.5-second deadline. A slow internal link also shows Neko while waiting for the next document.
+
+Neko grips the bottom ledge as a gold star bounces off the tuft. The chicks and stars circle on one 2.16-second loop. Keep the turn frames and depth changes tied to the same phase so the beaks face the direction of travel. The five cells in `flight.webp` show wings up, level and down, then front and back views. Reduced motion uses a still pose.
 
 Keep full-size artwork when creating responsive variants. Compare decoded RGBA pixels and byte counts before replacing an original with lossless WebP. The logo and social previews retain PNG and JPEG fallbacks. Team originals are processed by Astro at build time.
 

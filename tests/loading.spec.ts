@@ -22,6 +22,43 @@ test('Neko appears while the hero is loading and leaves when it decodes', async 
   await expect(page.locator('#main-content')).toBeVisible();
 });
 
+test('the chicks pass in front of and behind Neko at the bottom edge', async ({ page }) => {
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route(vendor, async route => { await pending; await route.continue(); });
+  try {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const loader = page.locator('#neko-loading');
+    await expect(loader.locator('.bird')).toHaveCount(3);
+    await expect(loader.locator('.flyer .star')).toHaveCount(3);
+    const poses = await loader.evaluate(el => {
+      const ledge = el.querySelector('.ledge')!.getBoundingClientRect();
+      const head = Number(getComputedStyle(el.querySelector('.kitten')!).zIndex);
+      const flyer = el.querySelector('.flyer')!;
+      const motion = flyer.getAnimations()[0];
+      motion.pause();
+      const lap = Number(motion.effect!.getTiming().duration);
+      function sample(progress: number) {
+        motion.currentTime = progress * lap;
+        const rect = flyer.getBoundingClientRect();
+        return { x: rect.x, y: rect.y, depth: Number(getComputedStyle(flyer).zIndex) };
+      }
+      return {
+        edge: Math.abs(ledge.bottom - innerHeight), head,
+        left: sample(0), front: sample(.25), right: sample(.5), back: sample(.75),
+      };
+    });
+    expect(poses.edge).toBeLessThan(2);
+    expect(poses.left.x).toBeLessThan(poses.front.x);
+    expect(poses.right.x).toBeGreaterThan(poses.front.x);
+    expect(poses.front.y).toBeGreaterThan(poses.back.y);
+    expect(poses.front.depth).toBeGreaterThan(poses.head);
+    expect(poses.back.depth).toBeLessThan(poses.head);
+  } finally {
+    release();
+  }
+});
+
 test('reduced motion keeps Neko still and a failed hero releases the page', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   let fail!: () => void;
