@@ -57,7 +57,7 @@ import StudioIcon from './StudioIcon.astro';
           {['left','right'].map(side => (
             <>
               <img class="blush" data-cheek={side} src={`/assets/studio/neko-blush-${side}.webp`} alt="" />
-              <img class="whiskers" data-cheek={side} src={`/assets/studio/neko-whiskers-${side}.webp`} alt="" />
+              <img class="whiskers" data-cheek={side} src={`/assets/studio/neko-whiskers-${side}.webp?v=cream`} alt="" />
             </>
           ))}
           <img class="nose" src="/assets/studio/neko-nose.webp" alt="" />
@@ -186,10 +186,10 @@ import StudioIcon from './StudioIcon.astro';
   .blush { top: 50.41%; left: 22.1%; width: 11.6%; height: 5.66%; }
   .blush[data-cheek="right"] { left: 66.3%; }
   .whiskers {
-    top: 44.34%; width: 31.12%; height: 12.09%; left: -10.13%;
+    top: 45.17%; width: 14.36%; height: 8.29%; left: 9.39%;
     transform-origin: 96% 50%; --fan: -1;
   }
-  .whiskers[data-cheek="right"] { left: 79.01%; transform-origin: 4% 50%; --fan: 1; }
+  .whiskers[data-cheek="right"] { left: 76.24%; transform-origin: 4% 50%; --fan: 1; }
   .mouth { width: 16.2%; left: 41.9%; top: 49.65%; opacity: 0; }
   [data-mouth="smile"] [data-pose="smile"],
   [data-mouth="chirp"] [data-pose="chirp"],
@@ -297,7 +297,6 @@ import StudioIcon from './StudioIcon.astro';
   .idle .neko-slide { animation: lift-head var(--peek-time) ease-in-out both; }
   .idle .gaze { animation: glance var(--peek-time) ease-in-out both; }
   .idle .nose { animation: sniff .32s 1.58s ease-in-out 2; }
-  .idle .whiskers { top: 42.25%; rotate: calc(-12deg * var(--fan)); }
   .idle[data-mood="watch"] .whiskers { animation: fan .32s 1.58s ease-in-out 2; }
   .idle .affection { top: -.45em; left: .24em; }
   .grip {
