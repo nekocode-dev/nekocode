@@ -75,7 +75,7 @@ export function setupPaws() {
   let idleTimer = 0;
   let encore = 0;
   let lastActivity = 0;
-  function waitForIdle() {
+  function waitForIdle(mouseTurn = false) {
     idleTimer = 0;
     const remaining = lastActivity + idleDelay - performance.now();
     if (remaining > 0) {
@@ -85,10 +85,19 @@ export function setupPaws() {
     if (!enabled || motion.matches || document.hidden || hunt?.active ||
         document.activeElement?.closest('form,input,textarea,select,[contenteditable]') ||
         document.querySelector('dialog[open], [aria-modal="true"]:not([hidden])')) return;
-    if (visitor?.active) return;
-    visitor = idlePeek(layer,face,grips,cursor);
-    // Give the chick time to wander between visits during a long, quiet stay.
-    if (availableChick()) encore = window.setTimeout(waitForIdle,36000);
+    if (mouseTurn && document.querySelector('[data-farm].still')) return;
+    if (visitor?.active || (mouseTurn && document.querySelector('.side-guest:not([hidden])'))) {
+      // The eggshell invitation can outlast the chick's leap on a slow frame.
+      if (mouseTurn) encore = window.setTimeout(() => waitForIdle(true), 2000);
+      return;
+    }
+    visitor = idlePeek(layer,face,grips,cursor,mouseTurn ? 'mouse' : 'idle');
+    // Keep the first peek familiar. On Chickubo, fit Mumo between chick
+    // visits. Elsewhere, leave a longer quiet stretch after each crossing.
+    const farm = !!availableChick();
+    const delay = farm ? 16000 + Math.random()*4000
+      : mouseTurn ? 30000 + Math.random()*18000 : 7000 + Math.random()*4000;
+    encore = window.setTimeout(() => waitForIdle(!(farm && mouseTurn)), delay);
   }
   function activity() {
     clearTimeout(encore);
@@ -263,7 +272,7 @@ export function setupPaws() {
     if(!enabled || motion.matches || document.hidden || document.querySelector('dialog[open]'))return;
     clear();
     const west=(event as CustomEvent<boolean>).detail;
-    const cat=visitor=idlePeek(layer,face,grips,undefined,true);
+    const cat=visitor=idlePeek(layer,face,grips,undefined,'called');
     const runner=document.createElement('div');
     runner.className='paper-dash';
     runner.innerHTML=mouse+'<img src="/assets/arcade/arrow.webp" alt="">';
@@ -307,7 +316,7 @@ export function setupPaws() {
   window.addEventListener('neko-call',()=>{
     if(!enabled || motion.matches || document.hidden) return;
     clear();
-    visitor=idlePeek(layer,face,grips,undefined,true);
+    visitor=idlePeek(layer,face,grips,undefined,'called');
     play(meow);
     activity();
   });

@@ -47,7 +47,7 @@ The farm uses the game's own title, field, coop and hatchery art, chicken thumbn
 
 Edit the App Store link, tour stops, breed names, FAQs and metadata in `src/pages/apps/chickubo/index.astro`. The motion and audio controls live in `src/scripts/chickubo.ts`. Music and effects only play after the visitor enables them and stop when the tab is hidden.
 
-Leave the walking chick in view for eight seconds to see Neko try two swipes. The chick dodges and resumes its walk. The scene can repeat after 36 seconds of continued inactivity. Moving the pointer takes over the chase. The farm pause button, the site paw switch and reduced motion each prevent automatic chases. See `src/scripts/chickChase.ts` for the staging and timing.
+Leave the walking chick in view for eight seconds to see Neko try two swipes. The chick dodges and resumes its walk. During continued inactivity, the chick and Mumo take turns about 16–20 seconds apart. Moving the pointer takes over the chase. The farm pause button, the site paw switch and reduced motion each prevent automatic chases. See `src/scripts/chickChase.ts` for the staging and timing.
 
 On the second swipe, the chick either runs ahead or leaps over Neko and doubles back. The first visit picks one at random. Subsequent visits alternate between the two while the page stays open.
 
@@ -60,6 +60,8 @@ The homepage, Games and Apps share `src/components/cards/StudioShelf.astro`. Edi
 Tap twice to invite Neko, tap the head to hear a purr and see the ears twitch, or tickle the tail to start another chase. The mouth follows the meow audio.
 
 After eight seconds of inactivity, Neko peeks over the bottom edge. Move the pointer to lead the eyes and paws left or right. Neko plants one paw, reaches with the other and pulls across the edge. Tap near the bottom on a touchscreen. Come close to invite a swat, then hold still for a catch or move away to dodge. The kitten stays while you play and resumes the idle animation 2.7 seconds after the last movement. Scrolling keeps the kitten anchored to the viewport. Press Escape to dismiss it.
+
+Keep still for another 7–11 seconds to meet Mumo. The mouse peeks twice from a random side, drops to the bottom, jumps over Neko’s ears and runs for the opposite edge. Neko ducks, follows by paw and tries a second swipe within reach. Moving the pointer or scrolling lets Mumo escape. After the first crossing, visits are spaced 30–48 seconds apart outside the Chickubo farm. The paw switch and reduced motion turn off both idle characters. See `src/scripts/mouseChase.ts` for the route and `src/scripts/paws.ts` for the timer.
 
 The peek stays silent until a head pat. The speaker button controls the kitten sounds independently of either game's music. Both effects and sound preferences are saved locally. The animation respects reduced motion.
 

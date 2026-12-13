@@ -1,5 +1,6 @@
 import { ledgeStep } from './ledge';
 import { availableChick, stageChase } from './chickChase';
+import { prepareMouse, stageMouse } from './mouseChase';
 
 function kitten(template: HTMLTemplateElement) {
   const cat = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
@@ -38,9 +39,10 @@ function strokeHead(cat: HTMLElement, px: number, py: number) {
 
 export type Cursor = { x: number; y: number };
 
-/** A single quiet visit per idle period. Only a deliberate pat can make sound. */
+/** Only a deliberate pat can make sound during an idle visit. */
 export function idlePeek(
-  layer: HTMLElement, template: HTMLTemplateElement, grips: HTMLTemplateElement, cursor?: Cursor, called = false,
+  layer: HTMLElement, template: HTMLTemplateElement, grips: HTMLTemplateElement, cursor?: Cursor,
+  mode: 'idle' | 'mouse' | 'called' = 'idle',
 ) {
   const cat = kitten(template);
   cat.classList.add('idle');
@@ -58,7 +60,7 @@ export function idlePeek(
   let moved = false;
   let previousAim: Cursor | undefined;
   let swing: Animation | undefined;
-  let chase: ReturnType<typeof stageChase> | undefined;
+  let chase: ReturnType<typeof stageChase | typeof stageMouse> | undefined;
   let ledge: HTMLElement | undefined;
   const contact = 265;
 
@@ -177,6 +179,7 @@ export function idlePeek(
   }
 
   function leaveChase() {
+    if (cat.hidden) mode = 'called';
     if (!chase) return;
     chase.finish(false);
     chase = undefined;
@@ -253,6 +256,7 @@ export function idlePeek(
     chase?.finish(document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches);
     chase = undefined;
     ledge?.remove();
+    runner?.remove();
     swing?.cancel();
     clearTimeout(impact);
     clearTimeout(release);
@@ -276,13 +280,21 @@ export function idlePeek(
   // WebKit starts image loads for cloned template images when connected to the DOM.
   cat.hidden = true;
   layer.append(cat);
-  decodeArt(cat).then(() => {
+  const runner = mode === 'mouse' ? prepareMouse(layer) : undefined;
+  const pieces = runner ? Array.from(runner.querySelectorAll('img'),img=>img.decode()) : [];
+  Promise.all([decodeArt(cat),...pieces]).then(() => {
     if (!cat.isConnected) return;
     cat.hidden = false;
-    const bird = availableChick();
-    if (!called && !moved && bird) {
-      chase = stageChase(bird,cat,layer);
-      ledge = chase.ledge;
+    if (runner && !moved && mode === 'mouse') {
+      chase = stageMouse(runner,cat,layer);
+    } else {
+      runner?.remove();
+      const bird = mode === 'idle' && !moved && availableChick();
+      if (bird) {
+        const chick = stageChase(bird,cat,layer);
+        ledge = chick.ledge;
+        chase = chick;
+      }
     }
     measure();
     if (chase) position(chase.initial);
