@@ -68,6 +68,8 @@ const allTech = [...new Set(allProjects.flatMap(p => p.data.tech))];
             subtitle={project.data.subtitle}
             tagline={project.data.tagline}
             coverImage={project.data.media.coverImage}
+            coverSrcset={project.data.media.coverSrcset}
+            logo={project.data.media.logo}
             type={project.data.type}
             platforms={project.data.platforms}
             tech={project.data.tech}

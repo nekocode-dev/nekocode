@@ -26,6 +26,7 @@ const projectSchema = z.object({
     media: z.object({
         logo: z.string().optional(),
         coverImage: z.string(),
+        coverSrcset: z.string().optional(),
         galleryImages: z.array(z.string()).optional(),
         demoVideoUrl: z.string().url().optional()
     }),

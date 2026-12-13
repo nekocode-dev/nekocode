@@ -23,6 +23,12 @@ npm run preview
 
 The static site is generated in `dist/`. Building it does not publish it. The existing GitHub Pages workflow deploys pushes to `main` and can also be started manually.
 
+## Page loading and images
+
+The shared layout includes `NekoLoader.astro`. Astro inlines the page CSS and six small WebP parts from `src/assets/loading/` so the first frame works before fonts, scripts or hero art arrive. The loader waits for eager, high-priority images in the main content. Mark only essential first-screen art with `fetchpriority="high"`. The loader dismisses on input, a failed decode or a 3.5-second deadline. A slow internal link also shows Neko while waiting for the next document.
+
+Keep full-size artwork when creating responsive variants. Compare decoded RGBA pixels and byte counts before replacing an original with lossless WebP. The logo and social previews retain PNG and JPEG fallbacks. Team originals are processed by Astro at build time.
+
 ## Sarsa
 
 - Edit the description, screenshots, menu, modes and questions in `src/data/sarsa.ts`. The page builds its FAQ and game metadata from these values.

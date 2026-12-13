@@ -13,7 +13,7 @@ const links = [{ label: 'Home', href: '' }, { label: 'Games', href: 'games' }, {
 <footer class="footer">
   <div class="footer-content">
     <div class="footer-brand">
-      <a href={base} class="footer-logo"><span class="logo-mark"><img srcset="/assets/studio/neko.webp 150w" sizes="54px" src={`${base}Nekocode.png`} alt="" width="44" height="44" /></span><span>NekoCode</span></a>
+      <a href={base} class="footer-logo"><span class="logo-mark"><img src="/assets/studio/neko.webp" alt="" width="44" height="44" /></span><span>NekoCode</span></a>
       <p>Nine lives of code.</p>
     </div>
     <nav class="footer-nav" aria-label="Footer navigation">{links.map(link => <a href={`${base}${link.href}`}>{link.label}</a>)}</nav>

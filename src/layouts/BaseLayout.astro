@@ -4,6 +4,7 @@ import '@/styles/global.css';
 import '@/styles/studio.css';
 import '@/styles/animations.css';
 import FluidBackground from '@/components/ui/FluidBackground.astro';
+import NekoLoader from '@/components/ui/NekoLoader.astro';
 
 interface Props {
   title: string;
@@ -88,6 +89,7 @@ const structuredData = [
 <html lang="en" data-theme={appearance === 'studio' ? 'light' : 'dark'}>
   <head>
     <meta charset="UTF-8" />
+    <style is:inline>html { background: #fff9ee } html[data-theme="dark"] { background: #0d0d0f }</style>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="generator" content={Astro.generator} />
     <!-- Preload Critical Fonts (eliminates FOIT) -->
@@ -105,6 +107,7 @@ const structuredData = [
     
     <!-- Favicons -->
     <link rel="icon" type="image/png" href={`${base}Nekocode.png`} />
+    <link rel="icon" type="image/webp" sizes="150x150" href="/assets/studio/neko.webp" />
 
     
     <!-- Open Graph -->
@@ -133,6 +136,7 @@ const structuredData = [
     <script type="application/ld+json" is:inline set:html={JSON.stringify(structuredData)} />
   </head>
   <body class:list={[{ 'noise-overlay': appearance === 'default', 'studio-page': appearance === 'studio' }]}>
+    <NekoLoader />
     <a href="#main-content" class="skip-link">Skip to main content</a>
     {appearance === 'default' && <FluidBackground />}
     

@@ -15,8 +15,8 @@ test('homepage features Sarsa and filters all four projects', async ({ page }) =
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Sarsa: Street Food Vendor', level: 1 })).toBeVisible();
   await expect(page.getByText('In development', {exact:true})).toBeVisible();
-  await expect(page.locator('.nav-logo img')).toHaveAttribute('src', '/Nekocode.png');
-  await expect(page.locator('.footer-logo img')).toHaveAttribute('src', '/Nekocode.png');
+  await expect(page.locator('.nav-logo img')).toHaveAttribute('src', '/assets/studio/neko.webp');
+  await expect(page.locator('.footer-logo img')).toHaveAttribute('src', '/assets/studio/neko.webp');
   await expect(page.locator('.build-link')).toHaveAttribute('href','/contact');
   const shelf = page.locator('[data-testid="featured-apps"]');
   const visible = shelf.locator('a:visible h3');

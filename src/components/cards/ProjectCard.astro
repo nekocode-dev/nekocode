@@ -10,6 +10,7 @@ interface Props {
   subtitle?: string;
   tagline: string;
   coverImage: string;
+  coverSrcset?: string;
   logo?: string;
   category?: string;
   type: 'app' | 'website' | 'research' | 'open_source';
@@ -26,6 +27,7 @@ const {
   title,
   tagline,
   coverImage,
+  coverSrcset,
   logo,
   category,
   type,
@@ -91,6 +93,8 @@ const platformLabels: Record<Props['platforms'][number], string> = {
     <div class="card-media">
       <img
         src={resolvedCoverImage}
+        srcset={coverSrcset}
+        sizes={coverSrcset && '(min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, calc(100vw - 80px)'}
         alt={`${title} app preview`}
         loading={prioritized ? 'eager' : 'lazy'}
         fetchpriority={prioritized ? 'high' : 'auto'}

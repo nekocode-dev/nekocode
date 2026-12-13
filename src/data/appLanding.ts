@@ -149,8 +149,8 @@ export const appLandingPages = {
     heroHeadline: 'Turn your notes into flashcards and games.',
     heroDescription:
       'Scan a page, import a deck or write your own cards. Review offline and let FSRS-5 plan when to practice each card again.',
-    icon: basePath('flipfocus/icon.png'),
-    heroImage: basePath('flipfocus/cover.png'),
+    icon: basePath('flipfocus/icon-256.webp'),
+    heroImage: basePath('flipfocus/cover.webp'),
     heroImageAlt: 'FlipFocus smart flashcard app artwork',
     category: 'Study and flashcards',
     applicationCategory: 'EducationalApplication',

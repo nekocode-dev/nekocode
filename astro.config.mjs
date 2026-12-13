@@ -6,6 +6,8 @@ export default defineConfig({
     site: 'https://nekocode.dev',
     // base: '/nekocode/', // Removed for custom domain
     output: 'static',
+    // Let the first frame paint without waiting for a stylesheet round trip.
+    build: { inlineStylesheets: 'always' },
 
     // Prefetch links on hover for instant navigation
     prefetch: {

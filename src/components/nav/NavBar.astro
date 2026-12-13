@@ -15,7 +15,7 @@ const links = items.map(link => ({ ...link, current: link.isActive ?? (path === 
 <header class="nav-header">
   <nav class="nav studio-wrap" aria-label="Main navigation">
     <a href="/" class="nav-logo" aria-label="NekoCode Home">
-      <span class="logo-mark"><img srcset="/assets/studio/neko.webp 150w" sizes="54px" src="/Nekocode.png" alt="" width="54" height="54" /></span>NekoCode
+      <span class="logo-mark"><img src="/assets/studio/neko.webp" alt="" width="54" height="54" /></span>NekoCode
     </a>
     <ul class="nav-links" role="list">
       {links.map(link => <li>
