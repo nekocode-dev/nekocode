@@ -105,3 +105,55 @@ test('paw taps alternate, reward combos, clean up, and honor preferences',async 
   await expect(button).toBeHidden();
   await expect(page.locator('.paw-tap')).toHaveCount(0);
 });
+
+test('Neko peeks, follows the pointer, reacts to a dodge and retreats', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.clock.install({time:new Date('2026-01-01T10:00:00Z')});
+  await page.goto('/team/');
+  await page.clock.pauseAt(new Date('2026-01-01T10:00:15Z'));
+  const cat = page.locator('.neko-peek');
+  const tap = () => page.locator('.duo').dispatchEvent('click',{clientX:145,clientY:360,detail:1});
+  await tap();
+  await expect(cat).toHaveCount(0);
+  await tap();
+  await expect(cat).toHaveAttribute('data-edge','left');
+  await expect(cat.locator('.notice')).toBeVisible();
+  await expect(cat).toHaveCSS('pointer-events','none');
+  const gaze = () => cat.evaluate(el => (el as HTMLElement).style.getPropertyValue('--look-x'));
+  const initial = await gaze();
+  await page.clock.runFor(800);
+  await tap();
+  await expect(cat).toHaveAttribute('data-mood','ready');
+  await page.mouse.move(240,115);
+  await page.clock.runFor(360);
+  expect(await gaze()).not.toBe(initial);
+  await expect(cat).toHaveAttribute('data-mood','missed');
+  await expect(page.locator('.paw-tap.dodged')).toHaveCount(1);
+  await page.clock.runFor(2300);
+  await expect(cat).toHaveCount(0);
+});
+
+test('Neko can catch a tap on the right, be petted and leave instantly on reduced motion', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/team/');
+  const cat = page.locator('.neko-peek');
+  await page.locator('.duo').evaluate(el=>{
+    for(let i=0;i<3;i++) el.dispatchEvent(new MouseEvent('click',{
+      bubbles:true,clientX:innerWidth*.74,clientY:390,detail:i+1,
+    }));
+  });
+  await expect(cat).toHaveAttribute('data-edge','right');
+  await expect(cat).toHaveAttribute('data-mood','caught');
+  await expect(cat.locator('.neko-face')).toBeVisible();
+  await expect(cat).toHaveAttribute('data-mood','watch');
+  const point = await cat.evaluate(el=>{
+    const [a,b]=Array.from(el.querySelectorAll('.eye'),e=>e.getBoundingClientRect());
+    return {clientX:(a.left+b.right)/2,clientY:(a.top+b.bottom)/2};
+  });
+  await page.locator('.duo').dispatchEvent('click',{...point,detail:1});
+  await expect(cat).toHaveAttribute('data-mood','petted');
+  await expect(cat.locator('.affection svg').first()).toBeVisible();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(cat).toHaveCount(0);
+  await expect(page.locator('.paw-tap')).toHaveCount(0);
+});

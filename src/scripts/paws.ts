@@ -1,3 +1,5 @@
+import { startPeek } from './neko';
+
 /** Decorative taps only. Native click handling and page navigation are never delayed. */
 export function setupPaws() {
   const toggle = document.querySelector<HTMLButtonElement>('[data-paw-toggle]');
@@ -11,6 +13,9 @@ export function setupPaws() {
   const key = 'nekocode.paws';
   const sprite = new Image();
   sprite.fetchPriority = 'low';
+  const kitten = new Image();
+  kitten.fetchPriority = 'low';
+  let hunt: ReturnType<typeof startPeek> | undefined;
   let enabled = true;
   try { enabled = localStorage.getItem(key) !== 'off'; } catch { /* Storage is optional. */ }
   let last = -Infinity;
@@ -18,6 +23,8 @@ export function setupPaws() {
   let left = false;
 
   function clear() {
+    hunt?.stop();
+    hunt = undefined;
     layer.replaceChildren();
     last = -Infinity;
     taps = 0;
@@ -30,21 +37,38 @@ export function setupPaws() {
     }
     toggle.hidden = motion.matches;
     toggle.setAttribute('aria-pressed',String(enabled));
-    toggle.title = enabled ? 'Cat paw effects on · Tap three times for a surprise' : 'Turn on cat paw effects';
+    toggle.title = enabled ? 'Cat paw effects on · Tap twice to meet Neko' : 'Turn on cat paw effects';
   };
 
   const tap = (x: number, y: number, charged = false) => {
     if (!enabled || motion.matches) return;
     const now = performance.now();
-    const combo = now - last < 540;
+    if (hunt?.active && hunt.pet(x,y)) return;
+    const combo = now - last < 620 || (taps === 2 && hunt?.active);
     taps = combo ? taps + 1 : 1;
     last = now;
     left = combo ? !left : x < innerWidth / 2;
-    const bonus = charged || taps % 3 === 0;
+    // Load the face only for visitors who use the paw.
+    if (!kitten.src) kitten.src = new URL('neko-peek.webp',sprite.src).href;
+    if (combo) {
+      if (!hunt?.active) {
+        hunt?.stop();
+        hunt = startPeek(layer,kitten,!left,x,y,(px,py) => swipe(px,py,true,true));
+      } else {
+        hunt.aim(x,y);
+      }
+    }
+    const pouncing = taps % 3 === 0;
+    swipe(x,y,charged || pouncing,pouncing);
+  };
+
+  const swipe = (x: number, y: number, bonus: boolean, pouncing: boolean) => {
+    const hunter = pouncing ? hunt : undefined;
+    const fromLeft = hunter?.fromLeft ?? left;
     const size = Math.min(86,Math.max(51,innerWidth * .061)) * (bonus ? 1.18 : 1);
-    const distance = left ? x : innerWidth - x;
-    const rise = Math.min(distance * .38, Math.max(innerHeight - y - size, 0));
-    const angle = Math.atan2(Math.max(1,distance),rise) * (left ? 1 : -1);
+    const distance = fromLeft ? x : innerWidth - x;
+    const rise = hunter ? hunter.shoulderY - y : Math.min(distance * .38, Math.max(innerHeight - y - size, 0));
+    const angle = Math.atan2(Math.max(1,distance),rise) * (fromLeft ? 1 : -1);
     const travel = Math.hypot(distance,rise) + size;
     const node = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
     node.classList.toggle('bonus', bonus);
@@ -55,22 +79,28 @@ export function setupPaws() {
     node.style.setProperty('--angle', angle + 'rad');
     node.style.setProperty('--length', travel + size * 2 + 'px');
     // At most one paw from either side, even during a rapid series of taps.
-    const side = left ? 'left' : 'right';
+    const side = fromLeft ? 'left' : 'right';
     node.dataset.side = side;
     layer.querySelector('[data-side="'+side+'"]')?.remove();
     layer.append(node);
     const limb = node.querySelector<HTMLElement>('.limb')!;
     const pose = (pixels: number, tilt: number, width=1) =>
-      'translateY('+pixels+'px) rotate('+(left?tilt:-tilt)+'deg) scaleX('+width+')';
+      'translateY('+pixels+'px) rotate('+(fromLeft?tilt:-tilt)+'deg) scaleX('+width+')';
     const away = pose(travel,0);
-    const swipe = limb.animate([
+    const windup = hunter ? 185 : 0;
+    if (hunter) {
+      const impact = windup + 140;
+      node.style.setProperty('--impact-time',impact+'ms');
+      hunter.pounce(node,x,y,size * .68,impact);
+    }
+    const swing = limb.animate([
       { transform: away, easing:'cubic-bezier(.18,.63,.35,1)' },
       { transform: pose(-.21*size,0,1.11), offset:.25, easing:'ease-out' },
       { transform: pose(-.05*size,2,.98), offset:.37, easing:'ease-in-out' },
       { transform: pose(-.12*size,-1), offset:.52, easing:'cubic-bezier(.56,.04,.8,.56)' },
       { transform: away }
-    ], {duration:560, fill:'both'});
-    swipe.onfinish = () => {
+    ], {duration:560, delay:windup, fill:'both'});
+    swing.onfinish = () => {
       if (bonus) window.setTimeout(() => node.remove(),240);
       else node.remove();
     };
@@ -79,6 +109,8 @@ export function setupPaws() {
   sync();
   motion.addEventListener('change', sync);
   window.addEventListener('pagehide', clear);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); });
+  window.addEventListener('resize', clear, {passive:true});
   window.addEventListener('storage', event => {
     if (event.key !== key) return;
     enabled = event.newValue !== 'off';
@@ -113,8 +145,12 @@ export function setupPaws() {
   document.addEventListener('click', event => {
     if (!enabled || motion.matches || !event.detail || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const target = event.target;
-    if (!(target instanceof Element) || target.closest('form, label, input, textarea, select, [contenteditable], dialog, [data-paw-toggle]')) return;
-    if (window.getSelection()?.type === 'Range') return;
+    if (!(target instanceof Element) || target.closest('[data-paw-toggle]')) return;
+    if (target.closest('form, label, input, textarea, select, [contenteditable], dialog')) {
+      clear();
+      return;
+    }
+    if (event.detail === 1 && window.getSelection()?.type === 'Range') return;
     const {clientX:x,clientY:y} = event;
     tap(x,y,down > 0 && performance.now()-down > 480);
     const link = target.closest<HTMLAnchorElement>('a[href]');
