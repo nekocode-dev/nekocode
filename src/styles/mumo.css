@@ -1,6 +1,10 @@
 .mumo {display:block;position:absolute;aspect-ratio:1.26;width:20%;pointer-events:none}
 .mouse-visit{position:absolute;inset:0;z-index:3;pointer-events:none}
 .mouse-visit .mumo{bottom:0;left:0;width:min(clamp(68px,8vw,106px),22vw,24vh);filter:drop-shadow(0 2px 2px #4a213540) drop-shadow(0 0 2px #fff1d6)}
+/* Keep the painted belly on the edge through stride and squash. The last
+   row of the body sprite is transparent, so overlap the edge by one pixel. */
+:is(.mouse-visit,.paper-dash) .mumo{transform-origin:center bottom;translate:0 1px}
+:is(.mouse-visit,.paper-dash) .mm-rump{transform-origin:43% bottom}
 .mumo :is(i,img,b){position:absolute;display:block;pointer-events:none;max-width:none}
 .mumo img{height:auto}
 .mm-pose,.mm-face{inset:0;transform-origin:65% 69%}

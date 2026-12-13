@@ -280,7 +280,7 @@ export function setupPaws() {
     const arrow=runner.querySelector<HTMLImageElement>('.paper-dash > img')!;
     const assets=Array.from(runner.querySelectorAll('img'));
     layer.append(runner);
-    const mouseHeight=mumo.offsetHeight/2+5;
+    const paperHeight=mumo.offsetHeight/2+9;
     let start=0;
     function run(time:number){
       if(!cat.active||!runner.isConnected)return endPaper();
@@ -294,11 +294,11 @@ export function setupPaws() {
       const end=innerWidth-pointerX;
       const x=from+(pointerX-from)*pickup+(end-pointerX)*cross+(from-end)*exit;
       const hop=Math.sin(Math.PI*Math.min(1,Math.max(0,(t-1.72)/.96)));
-      const height=mouseHeight+Math.abs(Math.sin(t*14))*6+hop*Math.min(190,innerWidth*.39);
+      const height=hop*Math.min(190,innerWidth*.39);
       const left=west===(t>3.55);
       const arrowX=t<1.1?pointerX:t<3.55?x+(left?-25:25):end;
-      const arrowY=t<1.1||t>3.55?mouseHeight+9:height+9;
-      const position='translate('+x+'px,'+-height+'px) translate(-50%,50%) scaleX('+(left?-1:1)+')';
+      const arrowY=paperHeight+height;
+      const position='translate('+x+'px,'+-height+'px) translateX(-50%) scaleX('+(left?-1:1)+')';
       mumo.style.transform=position;
       mumo.classList.toggle('running',t<1.1||t>1.28);
       mumo.style.setProperty('--my',String(-hop));

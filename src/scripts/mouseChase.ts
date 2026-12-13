@@ -17,7 +17,7 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
   const view = layer.getBoundingClientRect();
   const width = parseFloat(getComputedStyle(cat).fontSize);
   const size = actor.offsetWidth;
-  const floor = actor.offsetHeight / 2 + 6;
+  const bodyCenter = actor.offsetHeight / 2;
   const side = Math.random() < .5 ? 1 : -1;
   const screenX = (s:number) => side === 1 ? view.left+s : view.right-s;
   const perch = Math.min(view.height*.34, width*(.85 + Math.random()*.48));
@@ -38,9 +38,9 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
     height = rise;
     const x = screenX(s);
     actor.classList.toggle('running',running);
-    actor.style.transform = 'translate('+(x-view.left)+'px,'+(-floor-rise)+'px) translate(-50%,50%) '+
+    actor.style.transform = 'translate('+(x-view.left)+'px,'+(-rise)+'px) translateX(-50%) '+
       'scaleX('+side+') rotate('+tilt+'deg) scale('+(1+squash)+','+(1-squash)+') translateX(-15%)';
-    return {x, y:view.bottom-floor-rise};
+    return {x, y:view.bottom-bodyCenter-rise};
   }
 
   function target(time:number) {
@@ -68,12 +68,10 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
     const run = Math.min(1,Math.max(0,leap ? (t-808)/sprint : (t-68)/exitTime));
     const s = leap ? first+(landing-first)*(.65*u+.35*ease(u))+(second-landing)*ease(run)
       : second+(farEdge-second)*run;
-    const steps = Math.max(1,Math.round((leap?sprint:exitTime)/120));
-    const bounce = Math.abs(Math.sin(run*steps*Math.PI))*size*.065;
     actor.style.setProperty('--mx', leap && run===1 ? '-1' : '1');
     actor.style.setProperty('--my', u<.55 || (leap && run===1) ? '-1' : '.5');
     const glance = leap ? ease((t-808-sprint)/260) : 0;
-    return pose(s,arc*width*(leap ? .82 : .35)+bounce,-4-16*Math.sin(2*Math.PI*u)-11*glance,run<1,squash);
+    return pose(s,arc*width*(leap ? .82 : .35),-4-16*Math.sin(2*Math.PI*u)-11*glance,run<1,squash);
   }
 
   function finish(immediate:boolean) {

@@ -37,7 +37,7 @@ test('Mumo visits on idle, clears Neko and dodges two swats within reach',async(
   await cat.evaluate(c=>{
     const actor = document.querySelector('.mouse-visit .mm-rump')!;
     const width = parseFloat(getComputedStyle(c).fontSize);
-    const report = {sides:[] as string[],gap:0,first:0,last:0,clearance:-Infinity,steps:false,miss:false};
+    const report = {sides:[] as string[],gap:0,first:0,last:0,floorGap:-Infinity,clearance:-Infinity,steps:false,miss:false};
     let previous = '';
     function record() {
       if (!actor.isConnected) {
@@ -48,7 +48,8 @@ test('Mumo visits on idle, clears Neko and dodges two swats within reach',async(
       const x = rect.left+rect.width/2;
       const dx = Math.abs(x-c.getBoundingClientRect().left);
       const side = c.getAttribute('data-swat') || '';
-      if (!previous && side) {
+      const startingSwipe = !previous && !!side;
+      if (startingSwipe) {
         report.sides.push(side);
         report.gap = Math.max(report.gap,dx/width);
       }
@@ -56,6 +57,10 @@ test('Mumo visits on idle, clears Neko and dodges two swats within reach',async(
       if (dx<width*.22) {
         const ears = Array.from(c.querySelectorAll('.ear'),el=>el.getBoundingClientRect().top);
         report.clearance = Math.max(report.clearance,Math.min(...ears)-rect.bottom);
+      }
+      // Both wind-ups and the run between jumps must meet the viewport edge.
+      if (startingSwipe || c.classList.contains('climbing')) {
+        report.floorGap = Math.max(report.floorGap,innerHeight-rect.bottom);
       }
       report.steps ||= c.classList.contains('climbing');
       report.miss ||= c.getAttribute('data-mood')==='missed';
@@ -74,6 +79,7 @@ test('Mumo visits on idle, clears Neko and dodges two swats within reach',async(
   expect(left ? result.first : 1-result.first).toBeLessThan(.09);
   expect(left ? result.last : 1-result.last).toBeGreaterThan(1);
   expect(result.clearance).toBeGreaterThan(0);
+  expect(result.floorGap).toBeLessThanOrEqual(1);
   expect(result.miss && result.steps).toBe(true);
   await expect(page.locator('.side-guest')).toBeHidden();
   await expect(page.locator('.paper-dash')).toHaveCount(0);
