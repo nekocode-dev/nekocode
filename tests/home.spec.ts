@@ -2,9 +2,11 @@ import { test, expect } from '@playwright/test';
 
 test('homepage retains search and social metadata for the current apps', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveTitle('NekoCode | Indie Games & Apps');
+  await expect(page).toHaveTitle('NekoCode | Offline Games & Apps');
   const description = await page.locator('meta[name="description"]').getAttribute('content');
   expect(description).toMatch(/BeanBop and FlipFocus/);
+  expect(description).toMatch(/offline games and apps/i);
+  await expect(page.locator('.story')).toContainText('enjoy offline');
   expect(description).not.toMatch(/FrendLyst|SYSTEM Fitness/i);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://nekocode.dev/assets/studio/share.jpg');
   const schemas = await page.locator('script[type="application/ld+json"]').evaluateAll(scripts => scripts.flatMap(script => JSON.parse(script.textContent || '[]')));

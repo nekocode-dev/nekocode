@@ -10,7 +10,10 @@ test('the sticker book, yarn and bottom peek work by keyboard',async({page})=>{
   await expect(book.locator('.collectible')).toHaveCount(7);
   await book.locator('[data-sticker=neko]').click();
   await expect(book.locator('.pat')).toBeFocused();
+  await page.evaluate(()=>document.addEventListener('play',()=>document.body.setAttribute('data-pat-audio','yes'),{once:true,capture:true}));
   await page.keyboard.press('Enter');
+  await expect(book.locator('.loved')).toHaveCount(1);
+  await expect(page.locator('body')).not.toHaveAttribute('data-pat-audio','yes');
   await expect(book.locator('.book-news')).toContainText('sticker collected');
   await book.locator('[data-toss]').click();
   await expect.poll(()=>book.locator('.yarn').evaluate(y=>y.offsetLeft)).toBeGreaterThan(140);

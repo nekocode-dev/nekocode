@@ -40,7 +40,7 @@ function strokeHead(cat: HTMLElement, px: number, py: number) {
 
 export type Cursor = { x: number; y: number };
 
-/** Only a deliberate pat can make sound during an idle visit. */
+/** Idle peeks and head pats stay silent. */
 export function idlePeek(
   layer: HTMLElement, template: HTMLTemplateElement, grips: HTMLTemplateElement, cursor?: Cursor,
   mode: 'idle' | 'mouse' | 'called' = 'idle',

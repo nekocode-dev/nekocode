@@ -17,20 +17,18 @@ export function setupPaws() {
   const soundKey = 'nekocode.sounds';
   const soundButton = document.querySelector<HTMLButtonElement>('[data-neko-sound]')!;
   const meow = document.querySelector<HTMLAudioElement>('[data-neko-meow]')!;
-  const purr = document.querySelector<HTMLAudioElement>('[data-neko-purr]')!;
   let soundOn = true;
   try { soundOn = localStorage.getItem(soundKey) !== 'off'; } catch { /* Session only. */ }
-  function play(clip: HTMLAudioElement) {
-    if (!soundOn || document.hidden || !clip.paused) return;
-    (clip === meow ? purr : meow).pause();
-    clip.currentTime = 0;
-    void clip.play().catch(() => { /* The effect works even when playback is blocked. */ });
+  function playMeow() {
+    if (!soundOn || document.hidden || !meow.paused) return;
+    meow.currentTime = 0;
+    void meow.play().catch(() => { /* The effect works even when playback is blocked. */ });
   }
   function syncSound() {
     soundButton.hidden = !enabled || motion.matches;
     soundButton.setAttribute('aria-pressed', String(soundOn));
     soundButton.title = soundOn ? 'Mute Neko' : 'Unmute Neko';
-    if (!soundOn) { meow.pause(); purr.pause(); }
+    if (!soundOn) meow.pause();
   }
   const sprite = new Image();
   sprite.fetchPriority = 'low';
@@ -121,7 +119,6 @@ export function setupPaws() {
     visitor = undefined;
     cancelAnimationFrame(mouthFrame);
     meow.pause();
-    purr.pause();
     hunt?.stop();
     hunt = undefined;
     layer.replaceChildren();
@@ -175,7 +172,6 @@ export function setupPaws() {
     activity();
     if (visitor?.pet(x,y)) {
       earn('neko');
-      play(purr);
       return;
     }
     if (visitor?.playAt(x,y)) return;
@@ -184,7 +180,6 @@ export function setupPaws() {
     if (hunt?.active) {
       if (hunt.pet(x,y)) {
         earn('neko');
-        play(purr);
         return;
       }
       if (hunt.tickle(x,y)) {
@@ -210,7 +205,7 @@ export function setupPaws() {
     } else if (combo) {
       hunt?.stop();
       hunt = startPeek(layer,face,pawWidth(),x < innerWidth / 2,x,y,(px,py) => swipe(px,py,true,true));
-      play(meow);
+      playMeow();
     }
     const pouncing = taps % 3 === 0;
     swipe(x,y,charged || pouncing,pouncing);
@@ -318,7 +313,6 @@ export function setupPaws() {
       paperFrame=requestAnimationFrame(run);
     }).catch(()=>runner.remove());
   });
-  window.addEventListener('neko-purr',()=>{ if(enabled && !motion.matches) play(purr); });
   window.addEventListener('mumo-call',()=>{
     if(!enabled || motion.matches || document.hidden || document.querySelector('dialog[open]')) return;
     clear();
@@ -329,7 +323,7 @@ export function setupPaws() {
     if(!enabled || motion.matches || document.hidden) return;
     clear();
     visitor=idlePeek(layer,face,grips,undefined,'called');
-    play(meow);
+    playMeow();
     activity();
   });
   motion.addEventListener('change', sync);

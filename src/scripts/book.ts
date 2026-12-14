@@ -185,8 +185,7 @@ function pat(){
   cat.classList.add('loved');
   bounce(find('.reward-heart'));
   patTimer=window.setTimeout(()=>cat.classList.remove('loved'),1100);
-  window.dispatchEvent(new Event('neko-purr'));
-  caption.textContent='Purrr… right between the ears!';
+  caption.textContent='Right between the ears!';
   earn('neko');
 }
 find('.pat').onclick=pat;

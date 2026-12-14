@@ -8,7 +8,7 @@ const appRoutes = [
     descriptionPattern: /caffeine.*hydration.*Sleep Shield/i,
     category: 'HealthApplication',
     operatingSystem: 'Android, iOS',
-    featureList: ['Fast drink logging', 'Sleep Shield', 'Hydration context', 'Local-first data'],
+    featureList: ['Fast drink logging', 'Sleep Shield', 'Hydration context', 'Offline tracking'],
     storeLinks: [
       'https://play.google.com/store/apps/details?id=com.nekocode.beanbop',
       'https://apps.apple.com/ph/app/beanbop-caffeine-tracker/id6760345252'
@@ -21,7 +21,7 @@ const appRoutes = [
     descriptionPattern: /FSRS-5.*study games.*OCR/i,
     category: 'EducationalApplication',
     operatingSystem: 'Android',
-    featureList: ['FSRS-5 scheduling', 'Offline-first library', 'OCR scanning', 'WiFi Direct sharing'],
+    featureList: ['FSRS-5 scheduling', 'Offline library', 'OCR scanning', 'WiFi Direct sharing'],
     storeLinks: ['https://play.google.com/store/apps/details?id=com.nekocode.flipfocus']
   }
 ];
@@ -142,6 +142,6 @@ test('apps catalog reads like a product catalog rather than a portfolio gallery'
 
   await expect(page).toHaveTitle(/NekoCode App Catalog/i);
   await expect(page.getByRole('heading', { name: 'NekoCode App Catalog' })).toBeVisible();
-  await expect(page.getByText(/Thoughtful tools for your everyday life/i)).toBeVisible();
+  await expect(page.getByText(/Track your drinks and study your flashcards offline/i)).toBeVisible();
   await expect(page.getByText(/story of problem-solving and craft/i)).toHaveCount(0);
 });

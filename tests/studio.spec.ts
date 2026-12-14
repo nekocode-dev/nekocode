@@ -223,7 +223,7 @@ test('print and pressed toes share the same contact point and direction on eithe
   }
 });
 
-test('the meow, purr, tail and sound preference respond to real taps', async ({page})=>{
+test('the meow, silent head pats, tail and sound preference respond to real taps', async ({page})=>{
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.clock.install({time:new Date('2026-01-01T12:00:00Z')});
   await page.goto('/team/');
@@ -261,7 +261,8 @@ test('the meow, purr, tail and sound preference respond to real taps', async ({p
   });
   await page.mouse.click(x,y);
   await expect(cat).toHaveAttribute('data-mood','petted');
-  await expect(page.locator('[data-neko-purr]')).toHaveAttribute('data-played','yes');
+  await expect(page.locator('[data-neko-purr]')).toHaveCount(0);
+  await expect(page.locator('audio[data-played]')).toHaveCount(1);
   await tail.evaluate(el=>{
     const r=el.getBoundingClientRect();
     document.querySelector('.duo')!.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1,clientX:r.x+r.width/2,clientY:r.y+r.height/2}));
@@ -271,7 +272,7 @@ test('the meow, purr, tail and sound preference respond to real taps', async ({p
   await page.clock.runFor(820);
   await expect(cat).toHaveAttribute('data-mood','caught');
   await speaker.click();
-  await expect(page.locator('[data-neko-purr]')).toHaveJSProperty('paused',true);
+  await expect(page.locator('[data-neko-meow]')).toHaveJSProperty('paused',true);
   await page.reload();
   await expect(speaker).toHaveAttribute('aria-pressed','false');
   await listen();

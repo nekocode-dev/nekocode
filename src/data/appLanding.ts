@@ -52,10 +52,10 @@ export const appLandingPages = {
     name: 'BeanBop',
     metaTitle: 'BeanBop Smart Caffeine Tracker App',
     metaDescription:
-      'Download BeanBop on Android and iOS. Track caffeine, hydration, Sleep Shield timing, and private local-first daily drink logs.',
+      'Track caffeine and hydration offline with BeanBop for Android and iOS. Use Sleep Shield to estimate how much caffeine remains at bedtime.',
     heroHeadline: 'How much of that coffee is still with you?',
     heroDescription:
-      'Log coffee, tea and water. See your caffeine estimate for bedtime with Sleep Shield. Your daily log stays on your device.',
+      'Log coffee, tea and water offline. Sleep Shield estimates how much caffeine will still be in your system at bedtime.',
     icon: basePath('beanbop/logo.webp'),
     heroImage: basePath('beanbop/cover.webp'),
     heroImageAlt: 'BeanBop caffeine tracker app artwork',
@@ -65,7 +65,7 @@ export const appLandingPages = {
     availability: 'Live on Android and iOS',
     downloadDescription:
       'BeanBop is live on Android and iOS. Download it from the official Google Play and App Store listings.',
-    downloadNote: 'Local-first, privacy-first, no required account, and built for quick daily logging.',
+    downloadNote: 'Log drinks and check your history without an account or internet connection.',
     storeLinks: [
       {
         label: 'Google Play',
@@ -76,11 +76,11 @@ export const appLandingPages = {
         href: 'https://apps.apple.com/ph/app/beanbop-caffeine-tracker/id6760345252'
       }
     ],
-    platformNotes: ['Android', 'iOS', 'Private local data'],
+    platformNotes: ['Android', 'iOS', 'Works offline'],
     stats: [
       { title: 'Offline', description: 'drink logs' },
       { title: '4', description: 'caffeine zones' },
-      { title: 'Private', description: 'by default' },
+      { title: 'No account', description: 'required' },
       { title: 'Fast', description: 'drink logging' }
     ],
     workflow: [
@@ -111,8 +111,8 @@ export const appLandingPages = {
         description: 'See water and caffeinated drinks together in your daily log.'
       },
       {
-        title: 'Local-first data',
-        description: 'Logs and preferences stay on-device by default with import and export support.'
+        title: 'Offline tracking',
+        description: 'Check past drinks and add new ones offline. You can also import and export your logs.'
       }
     ],
     faqs: [
@@ -145,7 +145,7 @@ export const appLandingPages = {
     name: 'FlipFocus',
     metaTitle: 'FlipFocus FSRS Flashcards and Study Games',
     metaDescription:
-      'Download FlipFocus on Google Play. Study with FSRS-5 spaced repetition, offline flashcards, study games, OCR scanning, and local-first learning data.',
+      'Study offline with FlipFocus for Android. Review flashcards with FSRS-5 spaced repetition, play study games and turn notes into cards with OCR scanning.',
     heroHeadline: 'Turn your notes into flashcards and games.',
     heroDescription:
       'Scan a page, import a deck or write your own cards. Review offline and let FSRS-5 plan when to practice each card again.',
@@ -158,7 +158,7 @@ export const appLandingPages = {
     availability: 'Available on Google Play',
     downloadDescription:
       'FlipFocus is live on Google Play. iOS is marked as coming soon while the Android app is available now.',
-    downloadNote: 'Free, ad-supported, offline ready, and no account required for core study flows.',
+    downloadNote: 'Study offline without an account. The free app includes ads.',
     storeLinks: [
       {
         label: 'Google Play',
@@ -192,7 +192,7 @@ export const appLandingPages = {
         description: 'Adaptive spaced repetition keeps review timing aligned with retention.'
       },
       {
-        title: 'Offline-first library',
+        title: 'Offline library',
         description: 'Core study content works without an account or constant internet connection.'
       },
       {

@@ -57,7 +57,7 @@ The homepage, Games and Apps share `src/components/cards/StudioShelf.astro`. Edi
 
 ## Neko interactions
 
-Tap twice to invite Neko, tap the head to hear a purr and see the ears twitch, or tickle the tail to start another chase. The mouth follows the meow audio.
+Tap twice to invite Neko, tap the head to see the ears twitch, or tickle the tail to start another chase. The mouth follows the meow audio.
 
 After eight seconds of inactivity, Neko peeks over the bottom edge. Move the pointer to lead the eyes and paws left or right. Neko plants one paw, reaches with the other and pulls across the edge. Tap near the bottom on a touchscreen. Come close to invite a swat, then hold still for a catch or move away to dodge. The kitten stays while you play and resumes the idle animation 2.7 seconds after the last movement. Scrolling keeps the kitten anchored to the viewport. Press Escape to dismiss it.
 
@@ -65,9 +65,9 @@ Keep still for another 7–11 seconds to meet Mumo, or open the sticker book and
 
 Approach Mumo for a sparkle or tap the mouse for a heart and a goodbye peek. Drag Mumo with a mouse, pen or finger in any visit or in the paper chase. Neko follows hand over hand and reaches for the mouse. Release to let Mumo land and make a run for it. When Neko gets close enough, Mumo can dodge, jump over Neko or get scooped up in both paws. After two consecutive dodges on the same page, the next reachable chase ends in a catch. Mumo wiggles free and runs off, leaving Neko puzzled. You can grab Mumo again even during the cuddle. The idle tag scene also uses the two-paw catch in `src/scripts/mouseCatch.ts`. Only the mouse itself captures the pointer. Press Escape to dismiss the visit. Visits are spaced 30–48 seconds apart outside the visible Chickubo farm. The paw switch and reduced motion turn off both idle characters. See `src/scripts/mouseChase.ts` for the chase, `src/scripts/mouseScenes.ts` for the scene rotation and toys, and `src/scripts/paws.ts` for the timer.
 
-The peek stays silent until a head pat. The speaker button controls the kitten sounds independently of either game's music. Both effects and sound preferences are saved locally. The animation respects reduced motion.
+Idle peeks and head pats stay silent. The speaker button controls the meow independently of the games’ music. Both effects and sound preferences are saved locally. The animation respects reduced motion.
 
-The audio clips in `public/assets/studio/` are trimmed, filtered and volume-balanced excerpts of two CC0 recordings from Freesound. [Kitten meows by Luke100000](https://freesound.org/people/Luke100000/sounds/476918/) is the source of `meow.mp3`. [Cat purring by TiesWijnen](https://freesound.org/people/TiesWijnen/sounds/364893/) is the source of `purr.mp3`.
+The meow in `public/assets/studio/meow.mp3` is a trimmed, filtered and volume-balanced excerpt of the CC0 recording [Kitten meows by Luke100000](https://freesound.org/people/Luke100000/sounds/476918/).
 
 ## Studio sticker book
 

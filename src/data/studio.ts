@@ -21,7 +21,7 @@ const games: Product[] = [
   },
   {
     slug: 'chickubo', title: 'Chickubo', category: 'Cozy Chicken Farm', kind: 'games',
-    summary: 'Raise hens, collect eggs and grow crops at your own pace. Your farm keeps going while you’re away.',
+    summary: 'Raise hens, collect eggs and grow crops offline. Your farm keeps going while you’re away.',
     image: '/assets/studio/chickubo',
     alt: 'A white hen and a chick discover a golden egg beside their coop.'
   },
@@ -36,7 +36,7 @@ const games: Product[] = [
 const illustrations: Record<string, Pick<Product, 'category' | 'summary' | 'alt' | 'stores'>> = {
   beanbop: {
     category: 'Caffeine tracker',
-    summary: 'Log your drinks and see how much caffeine could still be in your system at bedtime.',
+    summary: 'Log your drinks offline and see how much caffeine could still be in your system at bedtime.',
     alt: 'The BeanBop coffee bean cradles a little cup in a sunny café.',
     stores: appLandingPages.beanbop.storeLinks
   },
