@@ -49,6 +49,14 @@
 .chickubo .wander::before { content:''; position:absolute; inset:85% 5% -3%; background:#753b1e35; border-radius:50%; }
 .chickubo .wander.leaping::before { animation:flight-shadow 1.32s ease-in-out; }
 .chickubo .wander.leaping img { pointer-events:none; }
+/* The chick crosses the barn's stacking boundary to perch on Neko. */
+.chickubo .wander.carried { opacity:0; pointer-events:none; }
+.chick-catch { position:absolute; inset:0; z-index:5; pointer-events:none; }
+.chick-catch img,.chick-catch i { position:absolute; left:0; top:0; max-width:none; height:auto; }
+.chick-catch .held-chick { transform-origin:50% 100%; }
+.chick-catch .hold-arm { transform-origin:22% 77%; filter:drop-shadow(0 2px 1px #37132940); }
+.chick-catch i { aspect-ratio:7; border-radius:50%; background:#753b1e35; }
+.neko-ledge.hanging .idle[data-catch] .grip { transition:none; }
 @keyframes flight-shadow {
   0%,6%,63%,100% { scale:1; opacity:1; }
   35% { scale:.48; opacity:.3; }

@@ -8,10 +8,11 @@
 .planter{position:absolute;top:calc(78% - 18cqw);width:33.33%;aspect-ratio:1}
 .planter:before {content:'';position:absolute;bottom:27%;height:10%;left:15%;width:70%;background:#7a3d2c60;border-radius:50%;filter:blur(2px)}
 .planter .pot{width:68%;left:16%;top:0;filter:drop-shadow(0 3px 2px #69311f26)}
-.planter .mumo{width:59%;left:20%;bottom:34%;opacity:0;z-index:0;filter:drop-shadow(0 0 2px #ffeab3)}
-
-.planter.show .mumo,.planter.got .mumo,.planter.hint .mumo{opacity:1;bottom:94%}
-.planter.hint .mumo{bottom:74%}
+/* Center the body on the stem. The tail extends beyond the left leaf, so
+   the body's midpoint is 27% + half its 69.5% width within the sprite. */
+.planter .mumo{width:59%;left:50%;right:auto;translate:-61.75% 0;bottom:34%;opacity:0;z-index:0;filter:drop-shadow(0 0 2px #ffeab3)}
+.planter:is(.show,.got) .mumo{opacity:1;bottom:92%;z-index:1}
+.planter.hint .mumo{opacity:1;bottom:74%}
 
 .planter.empty .pot{rotate:14deg;opacity:.75}
 .numbers{display:flex;align-items:flex-end}
@@ -46,7 +47,9 @@
 .pile .pal{translate:30% -12%;rotate:12deg}
 .pile .mumo{translate:-48% -22%;rotate:-10deg}
 @media(prefers-reduced-motion:no-preference){
- .planter .mumo{transition:bottom .34s cubic-bezier(.18,.81,.47,1.16),opacity .16s .08s}
+ /* Rise behind the sprout, then settle over the leaves. */
+ .planter .mumo{transition:bottom .34s cubic-bezier(.18,.81,.47,1.16),opacity .16s .08s,z-index 0s var(--perch-delay,0s)}
+ .planter:is(.show,.got) .mumo{--perch-delay:.2s}
  .planter .pot{transition:rotate .27s ease}
  .feast .pal,.feast .snack>img,.pile .tangle{animation:badge-up .48s cubic-bezier(.26,.75,.4,1.18) both}
  .tug .bell,.tug .balance{transition:left .27s cubic-bezier(.24,1.44,.41,1),rotate .3s}

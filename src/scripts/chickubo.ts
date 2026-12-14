@@ -45,6 +45,7 @@ function play(id:string) {
 
 const chick = farm.querySelector<HTMLButtonElement>('.wander')!;
 chick.addEventListener('neko-dodge',()=>play('chick_peep'));
+chick.addEventListener('neko-perch',()=>play('chick_peep'));
 let pat = 0;
 chick.addEventListener('click',()=>{
   play('chick_peep');

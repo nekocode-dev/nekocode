@@ -47,9 +47,9 @@ The farm uses the game's own title, field, coop and hatchery art, chicken thumbn
 
 Edit the App Store link, tour stops, breed names, FAQs and metadata in `src/pages/apps/chickubo/index.astro`. The motion and audio controls live in `src/scripts/chickubo.ts`. Music and effects only play after the visitor enables them and stop when the tab is hidden.
 
-Leave the walking chick in view for eight seconds to see Neko try two swipes. The chick dodges and resumes its walk. During continued inactivity, the chick and Mumo take turns about 16–20 seconds apart. Moving the pointer takes over the chase. The farm pause button, the site paw switch and reduced motion each prevent automatic chases. See `src/scripts/chickChase.ts` for the staging and timing.
+Leave the walking chick in view for eight seconds to start a chase. Neko moves hand over hand along the curved paper edge. The chick dodges the first swipe. During continued inactivity, the chick and Mumo take turns about 16–20 seconds apart. Moving the pointer takes over the chase. The farm pause button, the site paw switch and reduced motion each prevent automatic chases. See `src/scripts/chickChase.ts` for the staging and timing.
 
-On the second swipe, the chick either runs ahead or leaps over Neko and doubles back. The first visit picks one at random. Subsequent visits alternate between the two while the page stays open.
+The second swipe has three possible endings. The chick can dash ahead, jump over Neko and double back, or get scooped up in both paws. In the catch, the chick wriggles free, lands on Neko’s head and bounds away. The page shuffles the endings and plays each once per round. The catch uses a mirrored pair of `neko-hold.webp` sprites in `src/scripts/chickCatch.ts`. If the arm artwork is still loading, the chick escapes.
 
 ## Studio and app pages
 

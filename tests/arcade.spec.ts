@@ -19,6 +19,26 @@ test('Mumo shuffles, hints and shares pandesal with a reduced-motion player',asy
   await page.emulateMedia({reducedMotion:'reduce'});
   await game(page,'hide');
   const message=page.locator('.arc-message');
+  const checkPlant=async(pose:'show'|'hint'|'got')=>{
+    const planter=page.locator('.planter.'+pose);
+    const placement=await planter.evaluate(async el=>{
+      const body=el.querySelector<HTMLImageElement>('.mm-rump')!;
+      const pot=el.querySelector<HTMLImageElement>('.pot')!;
+      await Promise.all([body.decode(),pot.decode()]);
+      const b=body.getBoundingClientRect(),p=pot.getBoundingClientRect();
+      const x=p.left+p.width/2;
+      // Check the painted layers where the belly meets the top of the sprout.
+      body.style.pointerEvents=pot.style.pointerEvents='auto';
+      const stack=document.elementsFromPoint(x,(p.top+b.bottom)/2).filter(item=>item===body||item===pot);
+      body.style.pointerEvents=pot.style.pointerEvents='';
+      return {offset:Math.abs(b.left+b.width/2-x),overlap:b.bottom-p.top,
+        layers:stack.map(item=>item.className)};
+    });
+    expect(placement.offset).toBeLessThan(1);
+    expect(placement.overlap).toBeGreaterThan(0);
+    expect(placement.layers).toEqual(pose==='hint'?['pot','mm-rump']:['mm-rump','pot']);
+  };
+  await checkPlant('show');
   for(let i=0;i<3;i++){
     await press(page,i?'Next round':'Start playing');
     await expect(message).toContainText('Swap');
@@ -30,8 +50,10 @@ test('Mumo shuffles, hints and shares pandesal with a reduced-motion player',asy
     await page.keyboard.press(String(answer%3+1));
     await expect(message).toContainText('Try again');
     await press(page,'Hint');await expect(message).toContainText('pot '+answer);
+    await checkPlant('hint');
     await page.keyboard.press(String(answer));
     await expect(page.locator('.bun-count b')).toHaveText((i+1)+' / 3');
+    if(i<2)await checkPlant('got');
   }
   await expect(page.locator('.snack .bun')).toBeVisible();
   await press(page,'Play again');

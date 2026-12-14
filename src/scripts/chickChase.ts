@@ -1,5 +1,22 @@
-// Randomize the first visit, then alternate completed escapes on this page.
-let nextLeap: boolean | undefined;
+import { chickCatch } from './chickCatch';
+
+// Shuffle complete encounters so each ending gets a turn without repeats.
+type Ending = 'leap'|'catch'|'dash';
+let endings:Ending[]=[];
+let previous:Ending|undefined;
+function nextEnding(canHold:boolean){
+  if(!endings.length)endings=['leap','catch','dash'];
+  const available=endings.filter(name=>(canHold||name!=='catch') && name!==previous);
+  // Keep alternating the two escapes until the holding artwork is ready.
+  if(!available.length){
+    previous=previous==='leap'?'dash':'leap';
+    return previous;
+  }
+  const choice=available[Math.floor(Math.random()*available.length)];
+  endings.splice(endings.indexOf(choice),1);
+  previous=choice;
+  return choice;
+}
 
 /** The chick owns its usual walk. Borrow its current pose for a pair of dodges
  * and give it back at the exact same point in the walking cycle. */
@@ -116,6 +133,14 @@ export function stageChase(bird: HTMLButtonElement, cat: HTMLElement, layer: HTM
     ? hangOnFarm(cat,ledge,wave,path,bottom) : undefined;
   const lift = edge ? view.bottom - bottom : 0;
   if (edge) ledge.style.transform = 'translateY(' + -lift + 'px)';
+  // Preload while Neko peeks. A slow image must never leave the chick floating.
+  const arm = new Image();
+  arm.alt='';
+  arm.src=new URL('neko-hold.webp',cat.querySelector<HTMLImageElement>('.grip')!.src).href;
+  let canHold=false;
+  void arm.decode().then(()=>{canHold=true}).catch(()=>{});
+  let caught:ReturnType<typeof chickCatch>|undefined;
+  let returned=false;
   let run: Animation | undefined;
   let jump: Animation | undefined;
   let attempts = 0;
@@ -175,18 +200,14 @@ export function stageChase(bird: HTMLButtonElement, cat: HTMLElement, layer: HTM
     ],{duration:1320});
   }
 
-  function dodge(time:number) {
+  function dodge(time:number,ending:Ending) {
     const from = start + attempts * stride;
     attempts++;
     lastLunge = time;
     const to = from + stride;
-    if (attempts === 2) {
-      const leap = nextLeap ?? Math.random() < .5;
-      nextLeap = !leap;
-      if (leap) {
-        leapOver(from);
-        return;
-      }
+    if (ending==='leap') {
+      leapOver(from);
+      return;
     }
     const previous = getComputedStyle(bird).transform;
     run?.cancel();
@@ -206,6 +227,7 @@ export function stageChase(bird: HTMLButtonElement, cat: HTMLElement, layer: HTM
   }
 
   function target(time:number) {
+    if(caught)return caught.frame(time);
     // Look at the empty paw, glance up, then spot the chick on the other side.
     if (takeoff && time-lastLunge < 880) return takeoff;
     if (takeoff && time-lastLunge < 1210) {
@@ -216,6 +238,10 @@ export function stageChase(bird: HTMLButtonElement, cat: HTMLElement, layer: HTM
   }
 
   function stopRun(immediate:boolean) {
+    if(returned)return;
+    returned=true;
+    const handoff=caught?.release();
+    caught=undefined;
     const here=bird.getBoundingClientRect();
     const height=body.getBoundingClientRect().bottom;
     const returning=!immediate && attempts>0;
@@ -229,8 +255,8 @@ export function stageChase(bird: HTMLButtonElement, cat: HTMLElement, layer: HTM
     if(!returning) return;
 
     const home=bird.getBoundingClientRect();
-    const dx=here.left-home.left;
-    const dy=height-body.getBoundingClientRect().bottom;
+    const dx=handoff ? handoff.x-home.left-home.width/2 : here.left-home.left;
+    const dy=(handoff?.feet??height)-body.getBoundingClientRect().bottom;
     const transform=getComputedStyle(bird).transform;
     const facing=transform==='none' ? 1 : Math.sign(new DOMMatrix(transform).a);
     if(Math.abs(dx)>1) body.style.scale=(-Math.sign(dx)*facing)+' 1';
@@ -279,11 +305,15 @@ export function stageChase(bird: HTMLButtonElement, cat: HTMLElement, layer: HTM
   return {
     lift, initial:origin - center - direction * width * 1.15,
     active:()=>bird.isConnected && !bird.closest('.still, .out-of-view'),
-    searching:(time:number)=>!!takeoff && time-lastLunge < 1920,
+    searching:(time:number)=>returned || !!caught || (!!takeoff && time-lastLunge < 1920),
     target, finish, ledge,
     update(time:number, ready:boolean, canStrike:boolean, strike:()=>void) {
       edge?.align();
-      if (!ready) return;
+      if (caught?.done) {
+        stopRun(false);
+        cat.classList.remove('engaged');
+      }
+      if (returned || caught || !ready) return;
       began ??= time;
       if (attempts === 2 && time - lastLunge > (takeoff ? 2660 : 1250)) {
         cat.classList.remove('engaged');
@@ -291,8 +321,15 @@ export function stageChase(bird: HTMLButtonElement, cat: HTMLElement, layer: HTM
       }
       cat.classList.add('engaged');
       if (attempts < 2 && canStrike && time - began > 550 && time - lastLunge > 1540) {
-        strike();
-        dodge(time);
+        const ending=attempts===0?'dash':nextEnding(canHold);
+        if(ending==='catch'){
+          attempts++;
+          caught=chickCatch(cat,bird,layer,arm,width);
+          caught.frame(time);
+        }else{
+          strike();
+          dodge(time,ending);
+        }
         bird.dispatchEvent(new Event('neko-dodge'));
       }
     }
