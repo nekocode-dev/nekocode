@@ -1,6 +1,7 @@
 import { idlePeek, startPeek, type Cursor } from './neko';
 import { availableChick } from './chickChase';
 import { mouse } from './mouse';
+import { isToy, nextToy, rememberToy } from './cozy/ledgeToys';
 import { earn } from './stickers';
 import { bond, greeted, pickStory, sawStory, welcomeDue, type ShortId } from './cozy/bond';
 
@@ -72,7 +73,7 @@ export function setupPaws() {
 
   const idleDelay = 8000;
   let idleTimer = 0;
-  let encore = 0;
+  let encore = 0, joinTimer = 0, farmVisits = 0;
   let lastActivity = 0;
   let take:AbortController|undefined;
   let slot=0, visits=0, mouseVisits=0, dozed=false;
@@ -82,8 +83,8 @@ export function setupPaws() {
     take?.abort();
     take=undefined;
   }
-  function free(){
-    return enabled && !motion.matches && !document.hidden && !take && !visitor?.active && !hunt?.active &&
+  function free(join=false){
+    return enabled && !motion.matches && !document.hidden && !take && (join || !visitor?.active) && !hunt?.active &&
       !document.activeElement?.closest('form,input,textarea,select,[contenteditable]') &&
       !document.querySelector('dialog[open],[aria-modal=true]:not([hidden]),.side-guest:not([hidden]),[data-farm].still,[data-cameo][data-phase=playing]');
   }
@@ -127,27 +128,42 @@ export function setupPaws() {
       encore = window.setTimeout(() => waitForIdle(true), mouseTurn ? 2000 : 24000);
       return;
     }
-    // A normal first peek and an uninterrupted first mouse crossing. Weave
-    // stories between later visits, with a quiet blanket break on longer rests.
+    // Share the ledge between the farm, solo peeks, toys and short stories.
     if(welcomeDue() && free()){
       void story('welcome');
       encore=window.setTimeout(()=>waitForIdle(mouseTurn),11300);return;
     }
-    if(!availableChick() && free() && (mouseTurn ? ++mouseVisits%2===0 : ++visits%3===0)){
+    const farm = !!availableChick();
+    if(!farm && free() && (mouseTurn ? ++mouseVisits%3===2 : ++visits%3===0)){
       const nap=mouseTurn&&!dozed && performance.now()-lastActivity>=30000;
       if(nap)dozed=true;
       void story(nap?'nap':pickStory());
       encore=window.setTimeout(()=>waitForIdle(true),15500+Math.random()*9000);return;
     }
-    visitor = idlePeek(layer,face,grips,cursor,mouseTurn ? 'mouse' : 'idle');
-    // Keep the first peek familiar. On Chickubo, fit Mumo between chick
-    // visits. Elsewhere, leave a longer quiet stretch after each crossing.
-    const farm = !!availableChick();
+    const toy=mouseTurn && free() && (farm ? ++farmVisits%2===0 : mouseVisits%3===0) ? nextToy() : undefined;
+    const current=visitor=idlePeek(layer,face,grips,cursor,mouseTurn ? 'mouse' : 'idle',toy);
+    if(toy)rememberToy(toy);
+    if(!farm && !mouseTurn && visits%3===1){
+      // A player who starts petting or moving during the peek owns this visit.
+      const quietSince=lastActivity;
+      void current.shown.then(()=>{
+        if(quietSince!==lastActivity || visitor!==current || !current.active)return;
+        joinTimer=window.setTimeout(async()=>{
+          if(visitor!==current || !free(true) || availableChick())return;
+          const toy=nextToy();
+          if(!await current.inviteToy(toy))return;
+          rememberToy(toy);
+          clearTimeout(encore);
+          encore=window.setTimeout(()=>waitForIdle(true),18000+Math.random()*6000);
+        },1950);
+      });
+    }
     const delay = farm ? 16000 + Math.random()*4000
-      : mouseTurn ? 30000 + Math.random()*18000 : 7000 + Math.random()*4000;
+      : mouseTurn ? 16000 + Math.random()*8000 : 7000 + Math.random()*4000;
     encore = window.setTimeout(() => waitForIdle(!(farm && mouseTurn)), delay);
   }
   function activity() {
+    clearTimeout(joinTimer);
     clearTimeout(encore);
     if (!enabled || motion.matches || document.hidden) return;
     lastActivity = performance.now();
@@ -165,6 +181,7 @@ export function setupPaws() {
     endPaper();
     cursor = undefined;
     clearTimeout(encore);
+    clearTimeout(joinTimer);
     clearTimeout(idleTimer);
     idleTimer = 0;
     visitor?.stop();
@@ -364,6 +381,13 @@ export function setupPaws() {
       cat.enableDrag(runner,()=>{cancelAnimationFrame(paperFrame);paperFrame=0;});
       paperFrame=requestAnimationFrame(run);
     }).catch(()=>runner.remove());
+  });
+  window.addEventListener('neko-toy',event=>{
+    const toy=(event as CustomEvent).detail;
+    if(!isToy(toy) || !enabled || motion.matches || document.hidden || document.querySelector('dialog[open]'))return;
+    clear();
+    visitor=idlePeek(layer,face,grips,undefined,'mouse',toy);
+    activity();
   });
   window.addEventListener('mumo-call',()=>{
     if(!enabled || motion.matches || document.hidden || document.querySelector('dialog[open]')) return;

@@ -20,7 +20,8 @@
 .arc-board:after{content:'';position:absolute;inset:78% 0 0;z-index:1;background:linear-gradient(#ffec9c 6%,#ffd98b 7%,#ffad64);border-top:3px solid;pointer-events:none}
 :where(.arc-board) .pal{width:34%;aspect-ratio:1;bottom:18%;left:9%;z-index:1}
 .pal .muzzle{inset:0;transform-origin:50% 87%;clip-path:inset(-50% -40% 0)}
-.pal .coat{width:100%;inset:0}
+/* Follow the chin in the shared 540 × 720 art, even when Neko nods. */
+.pal .coat{width:100%;inset:0;clip-path:ellipse(78% 53% at 50% 16.5%)}
 .pal .mitt{width:32%;left:-3%;bottom:4%;transform-origin:center bottom}
 .pal .mitt.two{left:72%;scale:-1 1}
 .pal .huh,.pal .like{opacity:0;right:-14%;width:25%;top:-8%}

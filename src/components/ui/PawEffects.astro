@@ -304,6 +304,11 @@ const heart = '/assets/studio/neko-heart.webp';
     left: calc(50% + var(--ledge-x,0px)); transform: none; z-index: auto;
   }
   .idle.cradling .grip-shift { z-index: 5; }
+  /* Hold the same chin line for every ledge pose, even on a high jump. */
+  .idle .fur, :global(.short-stage) .fur {
+    clip-path:polygon(0 0,100% 0,100% 67%,72% 67%,65% 68.7%,56% 69.4%,
+      44% 69.4%,35% 68.7%,28% 67%,0 67%);
+  }
   .idle .notice, .idle .puzzle { display: none; }
   .idle[data-chase="chick"] { font-size:min(clamp(112px,15vw,206px),27vw,42vh); }
   .idle .neko-slide { animation: lift-head var(--peek-time) ease-in-out both; }

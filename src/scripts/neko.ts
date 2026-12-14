@@ -1,4 +1,5 @@
 import { bond, friends } from './cozy/bond';
+import type { Toy } from './cozy/ledgeToys';
 import { ledgeStep } from './ledge';
 import { availableChick, stageChase } from './chickChase';
 import { prepareMouse, stageMouse } from './mouseChase';
@@ -45,7 +46,7 @@ export type Cursor = { x: number; y: number };
 /** Idle peeks and head pats stay silent. */
 export function idlePeek(
   layer: HTMLElement, template: HTMLTemplateElement, grips: HTMLTemplateElement, cursor?: Cursor,
-  mode: 'idle' | 'mouse' | 'called' = 'idle',
+  mode: 'idle' | 'mouse' | 'called' = 'idle', toy?:Toy,
 ) {
   const cat = kitten(template);
   cat.classList.add('idle');
@@ -215,6 +216,9 @@ export function idlePeek(
       clearTimeout(release);
       clearTimeout(impact);
       clearTimeout(recover);
+      swing?.cancel();
+      swing=undefined;
+      delete cat.dataset.swat;
       playing=allowed=false;
       previousAim=undefined;
       delete cat.dataset.escape;
@@ -230,7 +234,31 @@ export function idlePeek(
     });
   }
 
+  // Let Mumo join an existing peek without resetting the grips or eye line.
+  let joining:HTMLElement|undefined;
+  async function inviteToy(name:Toy){
+    const available=()=>cat.isConnected && !cat.hidden && !chase && mode==='idle'
+      && !playing && !pull && !swing && !moved && ready();
+    if(joining || !available())return false;
+    const node=joining=prepareMouse(layer,name);
+    try{
+      await Promise.all(Array.from(node.querySelectorAll('img'),img=>img.decode()));
+      if(!node.isConnected || !available())return false;
+      runner=node;
+      chase=stageMouse(node,cat,layer);
+      enableDrag(node);
+      cat.classList.add('engaged');
+      if(!frame)frame=requestAnimationFrame(track);
+      return true;
+    }catch{return false}
+    finally{
+      if(runner!==node)node.remove();
+      joining=undefined;
+    }
+  }
+
   function leaveChase() {
+    joining?.remove();
     clearTimeout(takeover);
     takeover=0;
     if (cat.hidden) mode = 'called';
@@ -347,6 +375,7 @@ export function idlePeek(
     chase?.finish(document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches);
     chase = undefined;
     ledge?.remove();
+    joining?.remove();
     runner?.remove();
     swing?.cancel();
     clearTimeout(impact);
@@ -383,9 +412,9 @@ export function idlePeek(
   // WebKit starts image loads for cloned template images when connected to the DOM.
   cat.hidden = true;
   layer.append(cat);
-  const runner = mode === 'mouse' ? prepareMouse(layer) : undefined;
+  let runner = mode === 'mouse' ? prepareMouse(layer,toy) : undefined;
   const pieces = runner ? Array.from(runner.querySelectorAll('img'),img=>img.decode()) : [];
-  Promise.all([decodeArt(cat),...pieces]).then(() => {
+  const shown=Promise.all([decodeArt(cat),...pieces]).then(() => {
     if (!cat.isConnected) return;
     cat.hidden = false;
     if (runner && !moved && mode === 'mouse') {
@@ -409,7 +438,7 @@ export function idlePeek(
     if (chase && 'initial' in chase) position(chase.initial);
     follow(cursor,allowed,moved);
   }).catch(stop);
-  return { stop, pet, playAt, greetMouse, enableDrag, follow, measure, leaveChase, get active() { return cat.isConnected; } };
+  return { shown, stop, pet, playAt, greetMouse, inviteToy, enableDrag, follow, measure, leaveChase, get active() { return cat.isConnected; } };
 }
 
 /** One short-lived hunt. All positions are viewport pixels. */

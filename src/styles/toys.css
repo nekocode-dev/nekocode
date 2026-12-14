@@ -12,7 +12,6 @@
   transform-origin:center bottom;
 }
 .arc-board:is(.laser,.plane,.bubbles) .mitt {z-index:2}
-.arc-board:is(.laser,.plane,.bubbles) .muzzle {clip-path:inset(-30% -30% -34%)}
 .arc-board:is(.laser,.plane,.bubbles) .pal {z-index:auto}
 .arc-board:is(.laser,.plane,.bubbles) .pal .mitt {bottom:2%}
 .arc-board:is(.laser,.plane,.bubbles):after {z-index:0;top:78%}
@@ -42,7 +41,9 @@
   border:max(2px,.85cqw) dashed #fffbe2;border-radius:2cqw;
   background:#ffbe327d;box-shadow:0 0 0 .55cqw #97422e,0 .85cqw 0 .45cqw #92451c86;
 }
-.toy-loaf {width:30%;transform-origin:center bottom;translate:-50% -100%;filter:var(--toy-shadow);z-index:2}
+.trap .pal {width:30%;bottom:auto;transform-origin:center bottom;translate:-50% -100%;filter:var(--toy-shadow);z-index:2}
+.arc-board:is(.trap,.nap) .pal .mitt {bottom:1%;left:1%}
+.arc-board:is(.trap,.nap) .pal .mitt.two {left:67%}
 .arc-board.plane .pal {left:34%;width:32%}
 .paper-flight {width:26%;aspect-ratio:1.52;translate:-50% -50%;z-index:5;filter:var(--toy-shadow)}
 .paper-flight .mumo {width:64%;right:26%;bottom:79%;z-index:0;filter:none}
@@ -50,33 +51,35 @@
 .plane-shadow {top:89%;width:20%;height:4%;border-radius:50%;translate:-50% 0;background:#8c482b55;filter:blur(.5cqw);z-index:3}
 .arc-board.nap {background-image:url('/assets/stickers/night.webp')}
 .nap:after {background:linear-gradient(#ffe1a4 6%,#d89070 8%,#b76b64)}
-.nap-sleeper {bottom:18%;left:17%;width:56%;aspect-ratio:1.52;z-index:2;transform-origin:50% 100%;filter:var(--toy-shadow)}
-.nap-sleeper .toy-sleep {width:100%}
-.nap-sleeper .play-eye {width:16%;height:24%;left:15%;top:47%;rotate:-12deg;opacity:0}
-.nap.alert .play-eye {opacity:1}
-.nap .toy-blanket {width:37%;right:13%;bottom:18%;z-index:3;filter:var(--toy-shadow)}
+.nap .pal {bottom:19%;left:17%;width:35%;z-index:2;filter:var(--toy-shadow)}
+.nap .muzzle {rotate:-7deg;translate:0 5%}
+.nap.alert .muzzle {rotate:4deg;translate:0 -2%}
+.nap:not(.alert) .play-eye,.nap .play-eye.right {
+  background-image:url('/assets/studio/neko-happy-lid.webp');scale:1 -1;
+}
+.nap:not(.alert) .play-eye b,.nap .play-eye.right b {opacity:0}
+.nap .toy-blanket {width:37%;right:16%;bottom:18%;z-index:3;filter:var(--toy-shadow)}
 .nap .mug {width:14%;bottom:10%;right:3%;z-index:4;filter:var(--toy-shadow)}
 .nap-snack {width:21%;aspect-ratio:1.26;translate:-50% 0;bottom:5%;z-index:5;filter:var(--toy-shadow)}
 .nap-snack .mumo {width:100%;right:0;bottom:0}
 .nap-snack .bun {width:56%;left:36%;bottom:82%;z-index:4}
-.nap-dream {bottom:68%;left:28%;color:#fffdeb;font:900 8cqw/1 var(--font-display);rotate:-14deg;text-shadow:0 2px #241849}
+.nap-dream {bottom:68%;left:9%;color:#fffdeb;font:900 8cqw/1 var(--font-display);rotate:-14deg;text-shadow:0 2px #241849}
 .nap-dream span {font-size:5cqw;left:96%;bottom:93%;rotate:26deg}
 .nap.alert .nap-dream {display:none}
-.nap.alert .nap-sleeper {rotate:5deg;translate:0 -4%}
 .nap.delivered .bun {left:-32%;bottom:0}
 @media (prefers-reduced-motion:no-preference) {
   .laser .toy-dot {animation:beam-pulse .78s alternate infinite ease-in-out}
   .laser .mumo,.toy-laser {transition:bottom .24s,translate .3s}
   .toy-bubble {animation:bubble-fill .35s cubic-bezier(.3,1.66,.5,1) both,bubble-wobble 1.46s .36s ease-in-out infinite alternate}
   .trap .mumo {transition:bottom .54s ease,right .54s ease}
-  .toy-loaf {animation:loaf-breathe 2.95s ease-in-out infinite}
-  .nap-sleeper {animation:loaf-breathe 3.2s ease-in-out infinite;transition:rotate .28s,translate .3s}
+  .trap .pal {animation:toy-breathe 2.95s ease-in-out infinite}
+  .nap .pal .muzzle {animation:toy-breathe 3.2s ease-in-out infinite;transition:rotate .28s,translate .3s}
   .nap-dream {animation:nap-dream 3.2s ease-in-out infinite}
   .nap .nap-snack {transition:left .21s ease-out}
   .nap .bun {transition:left .36s ease,bottom .53s cubic-bezier(.3,.1,.2,1.64)}
-  .nap.alert .play-eye {animation:badge-up .28s ease-out}
+  .nap.alert .play-eye:not(.right) {animation:badge-up .28s ease-out}
   @keyframes nap-dream {0%{opacity:0;translate:0 12%}20%,66%{opacity:1}100%{opacity:0;translate:70% -87%}}
-  @keyframes loaf-breathe {50%{transform:scale(1.018,.972)}}
+  @keyframes toy-breathe {50%{transform:scale(1.018,.972)}}
   @keyframes beam-pulse {to{scale:1.2}}
   @keyframes bubble-fill {from{scale:.25}}
   @keyframes bubble-wobble {from{scale:1.03 .96}to{scale:.97 1.04}}

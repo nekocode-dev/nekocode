@@ -1,10 +1,12 @@
 import { mouse, mouseLook } from '../mouse';
+import { cat as kitten, picture } from '../arcade/stage';
 import { afterDark, friends, bond, remembers, setMemory, stories, sawStory, type ShortId } from './bond';
 import { playShort } from './shorts';
 
-const art=(name:string)=>'<img draggable="false" alt="" class="cg-'+name+'" src="/assets/cozy/'+name+'.webp">';
+const art=(name:string,folder='cozy')=>picture('/assets/'+folder+'/'+name+'.webp','cg-'+name);
 const heroes: Record<ShortId,string>={
-  caught:'plane',box:'box',sneeze:'feather',copy:'ears',tail:'loaf',nap:'blanket',biscuits:'sleep',welcome:'sign'
+  caught:art('plane'),box:art('box'),sneeze:art('feather'),copy:art('ears'),
+  tail:art('neko-tail','studio'),nap:art('blanket'),biscuits:art('paw-print','studio'),welcome:art('neko-heart','studio')
 };
 const hints={
   sun:'Drag the sun across the grass. Hold it still for a nap.',
@@ -23,7 +25,7 @@ export function garden(host:HTMLElement,back:()=>void){
     (['sun','rain','night'] as const).map((name,i)=>'<button type="button" data-sky="'+name+'">'+art(['sun','umbrella','lantern'][i])+['Sunbeam','Rain','Midnight'][i]+'</button>').join('')+
     '</div><div class="garden-friends"></div>'+
     '<div class="story-list" role="group" aria-label="Replay a tiny story">'+
-    (Object.keys(stories) as ShortId[]).map(id=>'<button type="button" data-story="'+id+'">'+art(heroes[id])+stories[id]+'</button>').join('')+
+    (Object.keys(stories) as ShortId[]).map(id=>'<button type="button" data-story="'+id+'">'+heroes[id]+stories[id]+'</button>').join('')+
     '</div><label class="garden-memory"><input type="checkbox"> Remember play on this device</label>'+
     '<p class="book-note">Turn off to forget both moods and the last visit. Your stickers stay safe.</p>';
   find('[data-back]').onclick=back;
@@ -55,7 +57,7 @@ export function garden(host:HTMLElement,back:()=>void){
     const sun=sky==='sun',rain=sky==='rain';
     scene.innerHTML='<button type="button" class="tend" aria-label="'+hints[sky]+' Use left and right arrows or Enter.">'+
       (sun?'<span class="beam">'+art('sun')+'</span>':rain?'<span class="shower"></span>':art('lantern'))+
-      '<span class="cg-spot">'+art('loaf')+art('sleep')+'</span>'+
+      '<span class="cg-spot">'+kitten+'</span>'+
       '<span class="cg-friend">'+mouse+(sky==='night'?art('candle'):'')+'</span>'+
       (rain?art('umbrella'):'')+'</button>';
     const board=find<HTMLButtonElement>('.tend');
@@ -119,6 +121,8 @@ export function garden(host:HTMLElement,back:()=>void){
       actual=arrived?goal:actual+Math.sign(delta)*stride;
       const actor=sun?cat:friend;
       if(!sun)friend.style.bottom=(8-7*Math.exp(-(((actual-51)/20)**2)))+'%';
+      cat.style.setProperty('--x',Math.max(-32,Math.min(32,(sun?delta:actual-55)*2))+'%');
+      cat.classList.toggle('ambling',sun&&!arrived);
       actor.style.left=actual+'%';
       if(Math.abs(delta)>.1){actor.style.setProperty('--direction',delta<0?'-1':'1');actor.classList.toggle('west',delta<0)}
       if(sun && !still.matches && Math.abs(actual-mouseX)<18 && Math.abs(goal-mouseX)<24){
@@ -146,6 +150,7 @@ export function garden(host:HTMLElement,back:()=>void){
       position=goal;
       board.style.setProperty('--point',goal+'%');
       if(rain){
+        cat.style.setProperty('--x',Math.max(-32,Math.min(32,(x-goal+5)*2))+'%');
         const ring=document.createElement('i');ring.className='cg-ring';
         ring.style.left=x+'%';ring.style.top=Math.min(96,Math.max(72,y))+'%';board.append(ring);
         if(still.matches){ring.remove(); board.style.setProperty('--shelter',goal+'%'); return}

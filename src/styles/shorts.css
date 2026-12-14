@@ -26,10 +26,3 @@
 .short-stage .short-ball {translate:-50% 50%; transform-origin:50% 50%}
 .short-stage .short-feather {translate:-50% 65%; transform-origin:50% 65%}
 .short-stage .short-costume {width:70%; bottom:45%; left:30%; transform-origin:center bottom}
-.short-stage .short-sign img {width:100%; display:block}
-.short-stage .short-sign strong {
-  position:absolute;inset:6% 6% 32%;text-align:center;
-  display:grid;place-items:center;
-  color:#441c17; font:900 4em/.9 'Baloo 2',sans-serif;
-  text-shadow:0 .06em #ffedb0;
-}

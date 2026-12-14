@@ -258,8 +258,8 @@ export function bubbles(s:Stage){
 }
 
 export function trap(s:Stage){
-  s.board.innerHTML='<span class="chalk-box"></span>'+prop('loaf')+mouse;
-  const square=s.find('.chalk-box'),loaf=s.find('.toy-loaf'),mumo=s.find('.mumo');
+  s.board.innerHTML='<span class="chalk-box"></span>'+cat+mouse;
+  const square=s.find('.chalk-box'),pal=s.find('.pal'),mumo=s.find('.mumo');
   let origin={x:20,y:78},min:Point,max:Point,busy=false,drawing=false;
   const height=()=>100*s.board.clientHeight/s.board.clientWidth;
   function outline(cx:number,cy:number,size:number){
@@ -278,6 +278,7 @@ export function trap(s:Stage){
     const {x,y,size,h}=outline(cx,cy,width);
     const scale=limit(size*.93,18,36)/30;
     const tx=limit(x,15*scale+1,99-15*scale),ty=limit(y+size*.43,33*scale,h-2)/h*100;
+    s.gaze(limit((tx-origin.x)/17,-1,1),.72);
     mumo.style.bottom='18%';mumo.style.scale=tx>65?'1 1':'-1 1';
     mumo.style.right=tx>65?'74%':'5%';
     s.say('A square? For me?');
@@ -285,9 +286,9 @@ export function trap(s:Stage){
       const rise=arc(limit(t/.22)),u=limit((t-.22)/.58),land=arc(limit((t-.8)/.2));
       const squish=rise*.09+land*.14;
       const z=blend(originScale,scale,smooth(u));
-      place(loaf,blend(origin.x,tx,smooth(u)),blend(origin.y,ty,u)-arc(u)*Math.min(11,Math.max(0,ty-33*scale/h*100)));
-      loaf.style.scale=z*(1+squish)+' '+z*(1-squish);
-      loaf.style.rotate=(tx>=origin.x?1:-1)*9*arc(u)+'deg';
+      place(pal,blend(origin.x,tx,smooth(u)),blend(origin.y,ty,u)-arc(u)*Math.min(11,Math.max(0,ty-33*scale/h*100)));
+      pal.style.scale=z*(1+squish)+' '+z*(1-squish);
+      pal.style.rotate=(tx>=origin.x?1:-1)*9*arc(u)+'deg';
     });
     origin={x:tx,y:ty};originScale=scale;
     s.win('trap');bond('play');
@@ -303,18 +304,19 @@ export function trap(s:Stage){
     if(!drawing)return;
     min={x:Math.min(p.x,min.x),y:Math.min(p.y,min.y)};
     max={x:Math.max(p.x,max.x),y:Math.max(p.y,max.y)};
+    s.gaze(limit((p.x-origin.x)/20,-1,1),limit((p.y-origin.y+18)/25,-1,1));
     const h=height();
     return outline((min.x+max.x)/2,(min.y+max.y)*h/200,Math.max(max.x-min.x,(max.y-min.y)*h/100));
   }
   gestures(s,{
-    start:p=>{if(!busy){drawing=true;min=max=p;draw(p)}},
+    start:p=>{if(!busy){s.mood();drawing=true;min=max=p;draw(p)}},
     move:draw,
     end:p=>{const box=draw(p);drawing=false;if(box)void sit(box.x,box.y,box.size)},
     cancel:()=>{drawing=false;square.hidden=true}
   });
   s.button('Tiny square',()=>sit(62,height()*.66,12));
   s.button('Big square',()=>sit(40,height()*.56,46));
-  square.hidden=true;place(loaf,origin.x,origin.y);
+  square.hidden=true;place(pal,origin.x,origin.y);
   s.say('Draw a square. Any size. Neko won’t resist.');
   s.help('Drag from corner to corner, trace the outline, or choose a size below the garden.');
 }
@@ -382,15 +384,13 @@ export function plane(s:Stage){
 }
 
 export function nap(s:Stage){
-  s.board.innerHTML='<span class="nap-sleeper">'+prop('sleep')+'<i class="play-eye"><b></b></i></span>'+prop('blanket')+'<span class="nap-snack">'+mouse+img('bun')+'</span>'+img('mug')+
+  s.board.innerHTML=cat+prop('blanket')+'<span class="nap-snack">'+mouse+img('bun')+'</span>'+img('mug')+
     '<span class="nap-dream" aria-hidden="true">Z<span>z</span></span>';
   const runner=s.find('.nap-snack'),mumo=s.find('.mumo');
   let x=0,alarm=0,awake=false,done=false,last:Point|undefined,stamp=-Infinity;
   function locate(){
     runner.style.left=12+.7*x+'%';
-    const eye=s.find('.nap-sleeper');
-    eye.style.setProperty('--x', ((x-30)*.66)+'%');
-    eye.style.setProperty('--y','22%');
+    s.gaze(limit((12+.7*x-29)/22,-1,1),.7);
   }
   function reset(){
     alarm++;x=0;stamp=-Infinity;done=awake=false;

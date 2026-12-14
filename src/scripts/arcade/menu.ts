@@ -9,9 +9,9 @@ import { laser, bubbles, trap, plane, nap } from './toys';
 const games=[
   ['laser','Laser pointer','/assets/cozy/laser.webp',laser],
   ['bubbles','Bubble trouble','/assets/cozy/bubble.webp',bubbles],
-  ['trap','Cat trap','/assets/cozy/loaf.webp',trap],
+  ['trap','Cat trap','/assets/cozy/box.webp',trap],
   ['plane','Paper pilot','/assets/cozy/plane.webp',plane],
-  ['nap','Don’t wake Neko','/assets/cozy/sleep.webp',nap],
+  ['nap','Don’t wake Neko','/assets/cozy/blanket.webp',nap],
   ['hide','Hide & Squeak','mouse',hunt],
   ['decoy','The other mouse','arrow',decoy],
   ['dip','One more dip','bottle',dip],
@@ -60,6 +60,13 @@ export function openArcade(host:HTMLElement,initial:string|undefined,postcard:()
     host.querySelector('button')!.onclick=()=>show();
     active=new Stage(host.querySelector('.activity')!,name,show,postcard);
     run(active);
+    if(!reduced.matches && ['laser','bubbles','plane'].includes(name) &&
+        document.querySelector('[data-paw-toggle][aria-pressed="true"]')){
+      active.button('Watch on ledge',()=>{
+        book.close();
+        window.dispatchEvent(new CustomEvent('neko-toy',{detail:name==='bubbles'?'bubble':name}));
+      });
+    }
     mouseLook(active.board);
     host.querySelector('h3')!.focus({preventScroll:true});
   }

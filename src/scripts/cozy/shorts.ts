@@ -36,8 +36,12 @@ export async function playShort(host:HTMLElement,id:ShortId,signal:AbortSignal) 
     })),{delay:start*1000,duration:span*1000,fill:'both'}));
   }
   function move(node:Element,...points:Point[]){
-    keys(node,'transform',points.map(([t,x,y,turn=0,sx=1,sy=sx])=>
-      [t,`translate(${x}em,${-y}em) rotate(${turn}deg) scale(${sx},${sy})`]));
+    keys(node,'transform',points.map(([t,x,y,turn=0,sx=1,sy=sx])=>{
+      // The box has its own rim. Elsewhere soften the top of each bounce
+      // so the chin stays behind the bottom edge, even during a head tilt.
+      if(node===head && id!=='box' && y>10)y=10+(y-10)*.34;
+      return [t,`translate(${x}em,${-y}em) rotate(${turn}deg) scale(${sx},${sy})`];
+    }));
   }
   function art(src:string,w:number,z:number,cls=''){
     const node=new Image();
@@ -110,7 +114,7 @@ export async function playShort(host:HTMLElement,id:ShortId,signal:AbortSignal) 
       grip(19);
       move(head,[0,36,12,12],[1.15,36,12,12],[1.73,35,13,-3],[2.24,35,13,0],
         [3.25,35,13],[3.67,36,12,6],[4.4,36,12,3]);
-      move(arm(),[0,56,22,22],[2.26,56,22,22],[2.68,54,3,2],[2.93,54,5,5],[3.4,54,4]);
+      move(arm(),[0,56,13,16],[2.26,56,13,16],[2.68,54,3,2],[2.93,54,5,5],[3.4,54,4]);
       move(m,[0,63,12,-8],[2.12,63,12,-8],[2.4,73,21,8],[2.78,82,0,0,1.1,.86],
         [2.94,82,0],[3.15,83,0],[3.42,88,1.3,-3],[3.66,93,0],[4.1,106,1,4],[4.42,117,0]);
       move(yarn,[0,66,6,0],[2.1,66,6,0],[2.23,66,5,4,1.13,.82],[2.52,68,9,22],
@@ -202,7 +206,7 @@ export async function playShort(host:HTMLElement,id:ShortId,signal:AbortSignal) 
         [4.02,56,-5,41],[4.7,56,-9,19],[5.2,56,-12,35]);
       move(arm(),[0,54,6],[1.1,54,6],[1.7,55,8,4],[2.11,59,12,12],[2.63,53,4,1],
         [2.86,68,22,22],[3.3,68,22,22],[3.39,69,21,23],[3.47,68,22,22],
-        [3.79,68,22,22],[4,60,29,11],[4.31,56,5,0],[4.53,56,8,2],[5,56,6,0]);
+        [3.79,68,22,22],[4,60,18,11],[4.31,56,5,0],[4.53,56,8,2],[5,56,6,0]);
       move(head,[0,37,11],[.83,37,12,-3],[1.23,40,13,9],[1.69,38,11,2],
         [2.12,40,13,-6],[2.59,39,8,5,1.06,.94],[2.83,47,16,13],[3.03,45,14,10],
         [3.53,45,14,11],[3.89,37,17,-9,.95,1.09],[4.21,36,10,2],[4.62,37,11,-5],[5.13,37,11,-2]);
@@ -256,27 +260,24 @@ export async function playShort(host:HTMLElement,id:ShortId,signal:AbortSignal) 
       break;
     }
     case 'welcome': {
-      duration=5.97;stillAt=2.24;
+      duration=5.97;stillAt=2.2;
       grip(13);
       move(head,[0,30,7],[.64,30,11,3],[1.03,30,15,-6],[1.45,30,12,-4],
         [1.98,30,13,5],[2.6,30,12,-4],[3.21,30,14,6],[3.79,30,12,-6],[4.71,30,13,1],[5.54,30,12,-1]);
-      look([0,26,-4],[.5,11,-10],[.69,0,-10,1.31],[4.8,0,-10,1.13]);
-      blink([1.19,1.32],[3.49,4.42]);mouth(1,3.52,'meow');flick(.83);
-      const wave:Point[]=[[0,46,4],[.87,46,4],[1.24,50,22,9]];
-      for(let i=0;i<10;i++){
-        const tilt=i%2?1:-1;
-        wave.push([1.53+i*.307,50+tilt*4,21+tilt,tilt*11+7]);
-      }
-      move(arm(),...wave,[4.75,49,20,4],[5.13,47,6]);
-      move(mouseActor(26),[0,115,0],[.94,81,0],[1.33,82,0,0,1.08,.87],
-        [1.7,82,2],[2,82,0],[3.19,82,0],[3.54,82,2],[3.94,82,0]);
-      const sign=document.createElement('div');
-      sign.className='short-sign';sign.style.width='34em';sign.style.zIndex='7';
-      sign.innerHTML='<img alt="" src="'+prop('sign')+'"><strong>Welcome<br>back!</strong>';
-      stage.append(sign);
-      move(sign,[0,95,-22],[.99,95,-22],[1.33,80,-22],[1.72,78,16,-7],[2.07,78,14,4],
-        [2.49,78,14,-2],[3.12,78,14,-3],[3.54,78,16,4],[4,78,14,2],[5.31,78,14,-2]);
-      hearts(.89,11,24);hearts(2.41+twitch,48,29);hearts(3.67,10,25);
+      look([0,26,-4],[.69,0,-10,1.31],[1.42,0,-10],[1.68,30,6],
+        [2.17,29,-10],[2.57,30,7],[3.17,0,-10,1.13]);
+      blink([1.19,1.32],[3.49,4.42]);mouth(1,1.68,'meow');flick(.83);
+      // A little wrist wave, then a second wave in reply to Mumo's hops.
+      move(arm(),[0,47,5],[.76,47,5],[1.03,51,13,15],[1.3,46,11,-11],
+        [1.57,51,13,15],[1.92,47,9],[2.54,47,9],[3.03,47,6],[3.32,50,12,12],
+        [3.6,46,11,-12],[3.87,51,13,15],[4.15,46,11,-11],[4.5,47,6]);
+      const m=mouseActor(26);
+      move(m,[0,115,0],[.59,115,0],[1.34,81,0],[1.54,82,0,-7],
+        [1.85,82,0,0,1.1,.79],[2.14,76,10,-12,.94,1.06],[2.43,71,0,0,1.12,.82],
+        [2.65,70,4,6,.96,1.04],[2.88,69,0,0,1.07,.91],[3.06,69,0],
+        [3.49,69,0,-9],[4.2,69,0,-6],[4.64,69,0],[5.18,69,0,-4]);
+      keys(m.querySelector('.mm-near')!,'rotate',[[2.87,'0deg'],[3.06,'-15deg'],[3.18,'6deg'],[3.32,'0deg']]);
+      hearts(.89,11,24);hearts(1.99+twitch,76,31);hearts(3.67,48,24);
       break;
     }
   }

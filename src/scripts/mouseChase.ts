@@ -1,14 +1,19 @@
 import { bond, friends } from './cozy/bond';
+import { isToy, toyRoutine, type Toy } from './cozy/ledgeToys';
 import { ease } from './ledge';
 import { mouse } from './mouse';
 import { arc, flickEars, nextScene, playTogether, toys, type Scene } from './mouseScenes';
 
-export function prepareMouse(layer: HTMLElement) {
+export function prepareMouse(layer: HTMLElement, toy?:Toy) {
   const runner = document.createElement('div');
   runner.className = 'mouse-visit';
-  const scene = nextScene();
+  const scene = toy ?? nextScene();
   runner.dataset.scene = scene;
-  runner.innerHTML = mouse + (toys[scene] ? '<img class="mumo-toy" alt="" src="'+toys[scene]+'">' : '');
+  const extra = isToy(scene)
+    ? '<img class="mumo-toy ledge-prop" alt="" src="/assets/cozy/'+scene+'.webp">'+
+      (scene==='laser' ? '<i class="mumo-toy ledge-dot"></i>' : '')
+    : toys[scene] ? '<img class="mumo-toy" alt="" src="'+toys[scene]+'">' : '';
+  runner.innerHTML = mouse + extra;
   runner.style.visibility = 'hidden';
   layer.append(runner);
   return runner;
@@ -19,7 +24,7 @@ export function prepareMouse(layer: HTMLElement) {
 export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLElement) {
   const actor = runner.querySelector<HTMLElement>('.mumo')!;
   const view = layer.getBoundingClientRect();
-  const scene = runner.dataset.scene as Scene;
+  const scene = runner.dataset.scene as Scene | Toy;
   const chase = scene==='leap' || scene==='switchback' || scene==='hide';
   const width = parseFloat(getComputedStyle(cat).fontSize);
   const size = actor.offsetWidth;
@@ -32,10 +37,10 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
   const perch = Math.min(view.height*.34, width*(.85 + Math.random()*.48));
   const high = scene==='leap' || scene==='perch' || scene==='hide';
   // Leave a full beat on the ground for a touch grab after the high peek.
-  const pause = (high ? 2920 : 2050 + Math.random()*470) + (shy?330:brave?-140:0);
+  const pause = (isToy(scene) ? 1370 : high ? 2920 : 2050 + Math.random()*470) + (shy?330:brave?-140:0);
   let approachUntil = 0;
-  const first = view.width*(shy?.155:brave?.205:.18);
-  const ambush = Math.min(view.width*.44, first+width*.68);
+  const first = isToy(scene) ? Math.max(size*.63,view.width/2-width*1.06) : view.width*(shy?.155:brave?.205:.18);
+  const ambush = isToy(scene) ? view.width/2 : Math.min(view.width*.44, first+width*.68);
   const second = view.width-first;
   const landing = Math.min(ambush+width*.78, second-size*.6);
   const sprint = Math.min(2500,Math.max(430,(second-landing)/width*490));
@@ -46,7 +51,9 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
   let distance = -size, height = perch;
   cat.dataset.chase = 'mumo';
 
-  const together = playTogether({scene,cat,runner,actor,width,size,first,ambush,second,farEdge,screenX,pose});
+  const stage={cat,runner,actor,width,size,first,ambush,second,farEdge,screenX,pose};
+  const routine=isToy(scene) ? toyRoutine(scene,{...stage,floor:view.bottom}) : undefined;
+  const together=isToy(scene) ? undefined : playTogether({...stage,scene});
   let facing = 1;
   function pose(s:number, rise:number, tilt:number, running:boolean, squash=0, look=1) {
     facing = look;
@@ -68,11 +75,12 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
     const enter = ease(t/960);
     const brake = ease((t-960)/380);
     const fake = scene==='tag' ? Math.sin(Math.PI*brake)*Math.min(first*.42,size*.42) : 0;
-    const s = -size+(first+size)*enter-fake+sniff(t-1400);
+    const s = -size+(first+size)*enter-fake+(routine?0:sniff(t-1400));
     const rise = scene==='switchback' ? size*.58*arc((t-650)/460) : 0;
-    together.present(s,rise);
-    const aim = pose(s,rise,-4-10*brake,enter<1 || fake>0,.06*arc((t-950)/260));
-    if (scene==='yarn' && enter===1) aim.x=screenX(together.paw);
+    routine?.arrival(s,rise);
+    together?.present(s,rise);
+    const aim = pose(s,rise,scene==='laser' ? -4 : -4-10*brake,enter<1 || fake>0,.06*arc((t-950)/260));
+    if (scene==='yarn' && enter===1) aim.x=screenX(together!.paw);
     return aim;
   }
 
@@ -108,7 +116,8 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
         drop>0 && drop<1,.12*Math.sin(Math.PI*ease((t-1900)/135)));
     }
     const t = time-launch;
-    if (!chase) return together.play(t);
+    if (routine) return routine.play(time);
+    if (!chase) return together!.play(t);
     if (scene==='hide' && swipes===1) return hide(t);
     if (scene==='switchback' && swipes===2) {
       const u = Math.max(0,Math.min(1,(t-72)/760));
@@ -155,7 +164,7 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
       else {
         goodbye=time;
         runner.dataset.goodbye=distance<0 ? 'start' : 'end';
-        runner.querySelector('.mumo-toy')?.remove();
+        runner.querySelectorAll('.mumo-toy').forEach(prop=>prop.remove());
       }
     }
     return point;
@@ -170,8 +179,9 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
     if (immediate || distance>=farEdge-.01 || distance<=-size*.45) return runner.remove();
     // On pointer takeover, finish from the exact on-screen pose. A mouse
     // still at the edge ducks back behind it instead of crossing the page.
-    const retreat = facing<0 || swipes===0;
-    runner.querySelector('.mumo-toy')?.animate([{opacity:1},{opacity:0}],{duration:135,fill:'forwards'});
+    const retreat = routine ? distance<view.width/2 : facing<0 || swipes===0;
+    runner.querySelectorAll('.mumo-toy').forEach(prop=>
+      prop.animate([{opacity:getComputedStyle(prop).opacity},{opacity:0}],{duration:135,fill:'forwards'}));
     const dx = side*((retreat ? -size : farEdge)-distance);
     const dy = swipes===0 ? 0 : height;
     actor.classList.add('running');
@@ -225,14 +235,20 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
 
   return {
     greet,
+    clearance:scene==='laser' ? .47 : .71,
     lift:0, initial:screenX(ambush)-view.left-view.width/2,
     active:()=>runner.isConnected && !done,
-    searching:(time:number)=>!chase || !swipes || (swipes===1 && time-launch<1220) ||
+    searching:(time:number)=>routine ? !swipes || !routine.follow() : !chase || !swipes || (swipes===1 && time-launch<1220) ||
       (scene==='switchback' && swipes===2 && time-launch<1240),
     target, finish,
     update(time:number, ready:boolean, canStrike:boolean, strike:(kind?:'tag'|'bat')=>void) {
       if (!ready || start===undefined) return;
       cat.classList.add('engaged');
+      if (routine) {
+        if(!swipes && time-start>=pause && time>=approachUntil)swipes++;
+        if(swipes && !goodbye)routine.update(canStrike,strike);
+        return;
+      }
       if (goodbye || !canStrike || swipes===2 || (!chase && swipes)) return;
       if (!swipes ? time-start<pause || time<approachUntil : time-launch<Math.max(2300,1000+sprint)) return;
       // A free paw between climbing steps can still be several steps away.

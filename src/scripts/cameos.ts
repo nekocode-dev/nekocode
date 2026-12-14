@@ -188,7 +188,7 @@ function setup(root: HTMLElement) {
 
   if (scene==='beanbop') {
     stage.innerHTML=cat+mouse+img('mug')+
-      '<span class="plea">'+prop('sign')+'<span>Decaf,<br>please!</span></span>';
+      '<span class="plea">Decaf, please!</span>';
     const pal=find('.pal'), plea=find('.plea'), mumo=find('.mumo');
     const cup=find('.mug'), left=find('.mitt'), right=find('.two');
     function stop(){

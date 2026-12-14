@@ -12,6 +12,8 @@ test('garden weather responds to touch, keyboard and a moving sunbeam',async({pa
   await page.mouse.up();
   const kitten=board.locator('.cg-spot');
   await expect(kitten).toHaveClass(/asleep/);
+  await expect(kitten.locator('.mitt')).toHaveCount(2);
+  await expect(board.locator('img[src$="/loaf.webp"],img[src$="/sleep.webp"]')).toHaveCount(0);
   expect(await kitten.evaluate(el=>parseFloat((el as HTMLElement).style.left))).toBeLessThan(31);
   await sun.focus();
   await page.keyboard.press('ArrowRight');
@@ -78,6 +80,8 @@ test('a long return earns one welcome, focus and reduced motion dismiss surprise
   await page.goto('/');
   const welcome=page.locator('.ledge-story [data-short=welcome]');
   await expect(welcome).toBeVisible({timeout:8500});
+  await expect(welcome.locator('.mumo')).toBeVisible();
+  await expect(welcome.locator('.short-sign,img[src$="/sign.webp"]')).toHaveCount(0);
   await page.locator('.book-launch').click();
   await expect(welcome).toHaveCount(0);
   await page.keyboard.press('Escape');
