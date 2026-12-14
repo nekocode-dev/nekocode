@@ -22,6 +22,7 @@ async function startCatch(page:Page){
 
 test('Neko holds the chick in both paws, then it hops onto Neko and runs away',async({page})=>{
   const bird=await startCatch(page);
+  await expect(page.locator('.idle .fur')).toHaveCSS('clip-path','none');
   // Sample short poses in the page so WebKit can observe the landing even on a slow run.
   const record=await bird.evaluateHandle(el=>{
     const original=el.querySelector('img')!;
@@ -36,7 +37,7 @@ test('Neko holds the chick in both paws, then it hops onto Neko and runs away',a
       const box=(copy||original).getBoundingClientRect();
       if(phase==='hold' && copy?.naturalWidth){
         const arms=Array.from(document.querySelectorAll<HTMLImageElement>('.chick-catch .hold-arm'))
-          .filter(img=>img.naturalWidth && Number(getComputedStyle(img).opacity)>.5)
+          .filter(img=>img.naturalHeight>2*img.naturalWidth && Number(getComputedStyle(img).opacity)>.5)
           .map(img=>img.getBoundingClientRect()).sort((a,b)=>a.left-b.left);
         const [left,right]=arms;
         result.held ||= arms.length===2 && mid(left)<mid(box) && mid(right)>mid(box) &&

@@ -1,6 +1,7 @@
 import { bond, friends } from './cozy/bond';
 import { ease } from './ledge';
 import { catchesMumo, mouseCatch } from './mouseCatch';
+import { holdingArt } from './holdArms';
 import { arc, flickEars } from './mouseScenes';
 import type { Cursor } from './neko';
 
@@ -12,6 +13,7 @@ export function mouseDrag(
   runner:HTMLElement, cat:HTMLElement, layer:HTMLElement,
   press:()=>void, takeOver:()=>void, sayHi:()=>void,
 ) {
+  const arm=holdingArt(cat);
   const actor = runner.querySelector<HTMLElement>('.mumo')!;
   const body = actor.querySelector<HTMLElement>('.mm-rump')!;
   const events = new AbortController();
@@ -71,8 +73,18 @@ export function mouseDrag(
       y=floor;
       facing=x<center() ? 1 : -1;
     }
+    // If the sprite hasn't loaded, let the idle visitor jump away.
+    if(!arm.naturalWidth){
+      setPhase('dodge',time);
+      cross=false;
+      facing=x<center()?-1:1;
+      height=w*.38;
+      duration=465;
+      toX=x+facing*w*.84;
+      return;
+    }
     setPhase('scoop',time);
-    cradle=mouseCatch(cat,runner,view,w,size,x,center(),facing);
+    cradle=mouseCatch(cat,runner,view,w,size,x,center(),facing,arm);
   }
 
   function pickUp() {
@@ -231,7 +243,7 @@ export function mouseDrag(
         strike('tease');
       }
       if (phase!=='run' || time-began<300) return;
-      if (catchesMumo()) return scoop(time);
+      if (arm.naturalWidth && catchesMumo()) return scoop(time);
       strike();
       bond('escape');
       setPhase('dodge',time);

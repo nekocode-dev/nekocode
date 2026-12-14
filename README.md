@@ -91,7 +91,7 @@ Open the gold book in the navigation. Pet Neko in the garden, complete a practic
 
 In **Play with Neko**, drag the ball with a finger, pen or mouse. Move it high to lead Neko along the ledge. Dangle it near a paw, pull away to dodge or let Neko catch it. Neko hugs the ball in both paws, then throws it back. You can grab it in flight. Tap the ball or activate **Toss yarn** to start a pass. Each exchange counts once and every third completed throw switches between morning and dusk. Reduced motion keeps dragging and the garden change while skipping automatic movement.
 
-The garden and bottom peek share the hand-over-hand movement in `src/scripts/ledge.ts`. The ball physics, catch and return live in `src/scripts/yarn.ts`.
+The garden and bottom peek share the hand-over-hand movement in `src/scripts/ledge.ts`. When Neko lifts the yarn, Mumo or the chick, `src/scripts/holdArms.ts` mirrors the same long forearm at the toes. Each scene clips the arms to its own edge and reveals Neko’s shoulders behind the catch. The ball physics, catch and return live in `src/scripts/yarn.ts`.
 
 `src/scripts/stickers.ts` defines the activity links and stores one flag per sticker under `nekocode.stickers.v1.` in local storage. Clearing the book affects only those flags. The demos are independent of installed apps and game saves. The Sarsa practice prices are sample values for this site.
 

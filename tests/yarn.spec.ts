@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectHoldingArms, expectRestingPaws } from './holdingArms';
 
 async function openGarden(page:Page, reduced=false) {
   await page.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'});
@@ -73,25 +74,13 @@ test('Neko steps after high yarn, cradles it between two paws and throws it back
   await expect(yarn).toHaveAttribute('data-state','dragging');
   await move(.79,.58);
   await page.waitForFunction(()=>document.querySelector('.play-cat[data-hug]'));
-  const pose=await garden.evaluate(el=>{
-    const mat=el.getBoundingClientRect();
-    const ball=el.querySelector('.yarn')!.getBoundingClientRect();
-    const paws=Array.from(el.querySelectorAll('.toy-reach i')).map(paw=>{
-      const style=getComputedStyle(paw);
-      const m=new DOMMatrixReadOnly(style.transform);
-      return { x:mat.left+el.clientLeft+m.m41+parseFloat(style.width)/2,visible:style.visibility };
-    });
-    return {paws,x:ball.x+ball.width/2,width:ball.width,grip:el.dataset.paw};
-  });
-  expect(pose.grip).toBe('both');
-  expect(pose.paws.map(p=>p.visible)).toEqual(['visible','visible']);
-  expect(pose.paws[0].x).toBeLessThan(pose.x);
-  expect(pose.paws[1].x).toBeGreaterThan(pose.x);
-  for(const paw of pose.paws) expect(Math.abs(paw.x-pose.x)).toBeLessThan(pose.width/2);
+  await expect(garden).toHaveAttribute('data-paw','both');
+  await expectHoldingArms(garden,'.yarn');
   await page.mouse.up();
   await expect(yarn).toHaveAttribute('data-state','returning');
   await expect(yarn).not.toHaveAttribute('data-state');
   await expect(garden).not.toHaveAttribute('data-paw');
+  await expectRestingPaws(garden);
   expect((await yarn.boundingBox())!.x).toBeLessThan(mat.x+mat.width*.3);
   await expect(page.locator('.play-caption')).toContainText('Neko got it! · 1');
 });

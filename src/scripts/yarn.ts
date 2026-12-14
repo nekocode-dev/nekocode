@@ -1,4 +1,5 @@
 import { ease, ledgeStep } from './ledge';
+import { holdingArms, holdingArt } from './holdArms';
 
 type Point = { x:number; y:number };
 type Grab = Point & { id:number; start:Point; samples:(Point & { t:number })[] };
@@ -15,7 +16,10 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
   const art = yarn.querySelector('img')!;
   const cat = mat.querySelector<HTMLElement>('.play-cat')!;
   const face = cat.querySelector<HTMLElement>('.pat')!;
-  const arms = mat.querySelectorAll<HTMLElement>('.toy-reach i');
+  const reachLayer=mat.querySelector<HTMLElement>('.toy-reach')!;
+  const swiping=reachLayer.querySelector('i')!;
+  let arms:ReturnType<typeof holdingArms>=[];
+  let sleeve:HTMLImageElement|undefined;
   const grips = cat.querySelectorAll<HTMLElement>('.catch-paw');
   const spark = mat.querySelector<HTMLImageElement>('.toy-spark')!;
   let w=0, h=0, r=0, size=0, floor=0;
@@ -30,9 +34,10 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
   let caught=false, ignoreClick=false, nextSwat=0;
   const lane = () => w*.94-2*r;
   const side = (fraction:number) => w*.03+r+lane()*fraction;
-  const liftRoom = () => Math.min(size*.145,Math.max(0,h*.91-size*.89));
+  const liftRoom = () => Math.min(size*.32,Math.max(0,h*.91-size*.94-4));
 
   function measure() {
+    if(!motion.matches) sleeve=holdingArt(cat);
     w=mat.clientWidth; h=mat.clientHeight;
     r=yarn.offsetWidth/2; size=cat.offsetWidth;
     floor=h*.96-r;
@@ -122,6 +127,10 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
     puzzle=undefined;
     delete cat.dataset.puzzled;
     if(cat.dataset.jump) plant();
+    arms.forEach(arm=>arm.remove());
+    arms=[];
+    swiping.style.opacity='';
+    grips.forEach(paw=>paw.style.opacity='');
     delete mat.dataset.paw; delete mat.dataset.grip;
     delete cat.dataset.hug;
   }
@@ -149,11 +158,10 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
     onLand(hit);
   }
 
-  // Both arm sprites point up from the ledge. Keep the pivot on the heart pad,
-  // so changing angle or closing the paw never displaces the contact point.
-  function arm(index:number, px:number, py:number, wrist:number, scale=1) {
+  // The open paw pivots on its heart pad until the toes curl around the ball.
+  function reachFor(px:number, py:number, wrist:number) {
     const angle=Math.atan2(px-wrist,h*.91-py);
-    arms[index].style.transform='translate('+(px-size*.155)+'px,'+(py-size*.31*.62)+'px) rotate('+angle+'rad) scale('+scale+')';
+    swiping.style.transform='translate('+(px-size*.155)+'px,'+(py-size*.31*.62)+'px) rotate('+angle+'rad)';
   }
 
   function aim(target:Point, left:boolean) {
@@ -171,6 +179,8 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
   const near=(hand:Point)=>Math.hypot(x-hand.x,y-hand.y)<=r*.78+size*.113;
 
   function take(hand:Swat) {
+    if(!sleeve?.naturalWidth) return;
+    arms=holdingArms(reachLayer,sleeve,size*.355);
     // A real catch ends this drag. Do not let the old pointer yank the ball
     // away during the hug or fire a synthetic tap when the finger lifts.
     const end=arc?.end ?? side(center()<w*.46 ? 1 : center()>w*.54 ? 0 : hand.left?0:1);
@@ -186,7 +196,7 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
 
   function strike(hand:Swat) {
     hand.tried=true;
-    if(!near(hand)) return;
+    if(!near(hand) || !sleeve?.naturalWidth) return;
     hand.contact=true;
     mat.dataset.grip='';
     squash=.14;
@@ -257,7 +267,7 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
     const swing=Math.max(0,t-windup);
     const amount=swing<.22 ? 1-(1-swing/.22)**3 : swing<.39 ? 1 : Math.cos((swing-.39)/.19*Math.PI*.5);
     const dx=swat.x-swat.wrist, dy=h*.91-swat.y;
-    arm(0,swat.wrist+dx*amount,h*.91-dy*amount,swat.wrist);
+    reachFor(swat.wrist+dx*amount,h*.91-dy*amount,swat.wrist);
     if(!swat.tried && swing>=.21) return strike(swat);
     if(swat.contact) {
       if(!near(swat)) { swat.contact=false; delete mat.dataset.grip; }
@@ -273,7 +283,7 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
     const push=dip-lift;
     const cuddle=Math.sin(Math.PI*clamp((t-.23)/.55,0,1));
     const dir=Math.sign(hug.end-center());
-    const targetY=h*.81-r*.6;
+    const targetY=h*.81-r*.96;
     x=hug.x+(center()-hug.x)*scoop+dir*size*(.15*lift-.05*push);
     y=hug.y+(targetY-hug.y)*scoop+size*(.042*push-.19*lift-.025*cuddle);
     spin=hug.spin*(1-scoop)+dir*(.32*lift-.12*push);
@@ -282,14 +292,24 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
     tilt=hug.tilt*(1-scoop)+dir*(5*cuddle-4*push+6*lift);
     cat.toggleAttribute('data-hug',t>.29 && t<.76);
     if(t>=.23 && yarn.dataset.state==='catching') yarn.dataset.state='holding';
-    for(let i=0;i<2;i++) {
-      const sign=i===0?-1:1;
-      const wrist=center()+sign*size*.38;
-      const start=(i===0)===hug.left ? hug.hand : {x:wrist,y:h*.91};
-      const px=x+sign*r*(.86-.08*cuddle);
-      const py=y+r*.13;
-      arm(i,start.x+(px-start.x)*scoop,start.y+(py-start.y)*scoop,wrist,1-.19*scoop);
-    }
+    const caughtBy=hug.left?-1:1, hand=hug.hand;
+    const flip=ease(t/.105);
+    swiping.style.opacity=String(1-flip);
+    arms.forEach(({side,pose},i)=>{
+      const first=side===caughtBy;
+      const close=first?scoop:ease((t-.045)/.185);
+      const wrist=center()+side*size*.38;
+      const start=first ? hand : {x:wrist,y:h*.81};
+      // The loose thread occupies the right fifth of the sprite. Settle
+      // around the round part, then let the thread swing as the ball spins.
+      const px=x+r*(side*(1.125-.09*cuddle-.06*push)-.17*scoop);
+      const py=y+r*.21;
+      const ax=start.x+(px-start.x)*close, ay=start.y+(py-start.y)*close;
+      const show=first?flip:ease(close/.64);
+      if(first && flip<1)reachFor(ax,ay,wrist);
+      pose(ax,ay,-side*(9+6*cuddle)+dir*lift*12,show,.9+.1*close);
+      grips[i].style.opacity=String(first?0:1-show);
+    });
     if(t>=1.06) {
       returning={x,y,end:hug.end};
       hug=undefined; elapsed=0;
@@ -305,13 +325,15 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
     if(mat.dataset.paw) {
       const settle=ease(elapsed/.28);
       rise=-liftRoom()*(1-settle); tilt=dir*6*(1-settle);
-      for(let i=0;i<2;i++) {
-        const sign=i===0?-1:1;
-        const wrist=center()+sign*size*.38;
-        const t=ease((elapsed-(sign===dir ? .055 : 0))/.22);
-        arm(i,ball.x+sign*r*.86+(wrist-ball.x-sign*r*.86)*t,
-          ball.y+r*.13+(h*.91-ball.y-r*.13)*t,wrist,.81+.19*t);
-      }
+      arms.forEach(({side,pose},i)=>{
+        const t=ease((elapsed-(side===dir ? .055 : 0))/.22);
+        const open=4*t*(1-t);
+        const px=ball.x+r*(side*1.125-.17), py=ball.y+r*.21;
+        const show=ease((1-t)/.56);
+        pose(px+(center()+side*size*.38-px)*t+side*size*.055*open,
+          py+(h*.81-py)*t-size*.04*open,dir*12*(1-t)-side*(9-18*open),show,1-.15*t);
+        grips[i].style.opacity=String(1-show);
+      });
       if(elapsed>=.28) {retract();rise=tilt=0;}
     }
     const time=clamp(elapsed/1.44,0,1);

@@ -92,6 +92,7 @@ html[data-studio-crown] .idle:not([data-chase]) .neko-face::after {
 html[data-studio-crown] .play-cat .pat::after { top:-10%; }
 html[data-studio-crown] .play-cat .reward-heart { left:69%; }
 .pat>img:first-child { position:absolute; inset:0; width:100%; height:auto; clip-path:ellipse(78% 53% at 50% 16.5%); }
+.playmat[data-paw="both"] .pat>img:first-child { clip-path:none; }
 .play-eye { position:absolute; width:23%; height:24%; top:44%; left:21%; background:url('/assets/studio/neko-eye-white.webp') center / contain no-repeat; }
 .play-eye.right { left:55.5%; }
 .play-eye b { position:absolute; inset:26%; background:url('/assets/studio/neko-pupil.webp') center / contain no-repeat; transform:translate(var(--x,0),var(--y,0)); }
@@ -128,11 +129,11 @@ html[data-studio-crown] .play-cat .reward-heart { left:69%; }
   content:''; display:block; height:var(--paw);
   background:url('/assets/studio/neko-reach.webp') center top/100% auto no-repeat;
 }
-.playmat[data-paw] .toy-reach i:first-child,.playmat[data-paw="both"] .toy-reach i { visibility:visible; }
+.playmat[data-paw] .toy-reach i { visibility:visible; }
 .playmat[data-paw="both"] .toy-reach { z-index:5; }
 .playmat[data-paw="both"] .yarn { cursor:default; }
 .playmat[data-grip] .toy-reach i::after { transform-origin:center bottom; transform:scale(1.04,.92); }
-.playmat[data-paw="both"] .catch-paw,
+.playmat[data-paw="both"] .catch-paw { transition:none; }
 .playmat[data-paw="left"] .catch-paw:not(.right),.playmat[data-paw="right"] .catch-paw.right {
   transform:translateY(-12%) scale(.84,.5); opacity:0;
 }

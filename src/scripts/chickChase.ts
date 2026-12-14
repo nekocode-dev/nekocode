@@ -1,4 +1,5 @@
 import { chickCatch } from './chickCatch';
+import { holdingArt } from './holdArms';
 
 // Shuffle complete encounters so each ending gets a turn without repeats.
 type Ending = 'leap'|'catch'|'dash';
@@ -77,6 +78,7 @@ function hangOnFarm(cat:HTMLElement,ledge:HTMLElement,wave:SVGSVGElement,path:SV
   });
   let placed=false,headY=0;
   return {
+    rim,
     align(){
       if(placed && !cat.classList.contains('climbing'))return;
       const x=cat.getBoundingClientRect().left;
@@ -134,9 +136,7 @@ export function stageChase(bird: HTMLButtonElement, cat: HTMLElement, layer: HTM
   const lift = edge ? view.bottom - bottom : 0;
   if (edge) ledge.style.transform = 'translateY(' + -lift + 'px)';
   // Preload while Neko peeks. A slow image must never leave the chick floating.
-  const arm = new Image();
-  arm.alt='';
-  arm.src=new URL('neko-hold.webp',cat.querySelector<HTMLImageElement>('.grip')!.src).href;
+  const arm=holdingArt(cat);
   let canHold=false;
   void arm.decode().then(()=>{canHold=true}).catch(()=>{});
   let caught:ReturnType<typeof chickCatch>|undefined;
@@ -324,7 +324,7 @@ export function stageChase(bird: HTMLButtonElement, cat: HTMLElement, layer: HTM
         const ending=attempts===0?'dash':nextEnding(canHold);
         if(ending==='catch'){
           attempts++;
-          caught=chickCatch(cat,bird,layer,arm,width);
+          caught=chickCatch(cat,bird,layer,arm,width,edge?.rim);
           caught.frame(time);
         }else{
           strike();

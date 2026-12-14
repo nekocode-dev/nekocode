@@ -54,7 +54,7 @@
 .chick-catch { position:absolute; inset:0; z-index:5; pointer-events:none; }
 .chick-catch img,.chick-catch i { position:absolute; left:0; top:0; max-width:none; height:auto; }
 .chick-catch .held-chick { transform-origin:50% 100%; }
-.chick-catch .hold-arm { transform-origin:22% 77%; filter:drop-shadow(0 2px 1px #37132940); }
+.chick-catch .chick-arms { position:absolute; inset:0; overflow:hidden; }
 .chick-catch i { aspect-ratio:7; border-radius:50%; background:#753b1e35; }
 .neko-ledge.hanging .idle[data-catch] .grip { transition:none; }
 @keyframes flight-shadow {

@@ -1,5 +1,6 @@
 import { bond, friends } from './cozy/bond';
 import { ease } from './ledge';
+import { holdingArms } from './holdArms';
 import { arc, flickEars } from './mouseScenes';
 
 // Vary the outcome of reachable chases, with at most two dodges in a row.
@@ -14,11 +15,10 @@ export function catchesMumo() {
   return caught;
 }
 
-/** The same two ledge grips scoop Mumo in from either side. All three
- * actors share one clock so a skipped frame cannot leave a paw behind. */
+/** Both cupped paws share Mumo's clock and release on the first hop. */
 export function mouseCatch(
   cat:HTMLElement, runner:HTMLElement, view:DOMRect, w:number, size:number,
-  start:number, center:number, facing:number,
+  start:number, center:number, facing:number, arm:HTMLImageElement,
 ) {
   const slide = cat.querySelector<HTMLElement>('.neko-slide')!;
   const paws = cat.querySelectorAll<HTMLElement>('.grip');
@@ -28,15 +28,14 @@ export function mouseCatch(
   const wary=friends().alert;
   const wiggleAt=1360-wary*170, freeAt=2120-wary*230;
   cat.classList.add('cradling');
+  const width=w*.355;
+  const arms=holdingArms(cat,arm,width);
 
   function reset() {
     cat.classList.remove('cradling');
     slide.style.removeProperty('translate');
-    for (const paw of paws) {
-      paw.parentElement!.style.removeProperty('transform');
-      paw.style.removeProperty('scale');
-      paw.style.removeProperty('rotate');
-    }
+    arms.forEach(arm=>arm.remove());
+    paws.forEach(paw=>paw.style.removeProperty('opacity'));
     cat.dataset.mood='watch';
     cat.dataset.mouth='smile';
   }
@@ -65,21 +64,24 @@ export function mouseCatch(
     const wave=Math.sin((t-wiggleAt)*.035)*squirm;
     const tucked=start+(center-start)*pull;
     const lift=ease((t-160)/430)-ease(escape/400);
-    slide.style.translate='0 '+(-.265*lift-.016*squeeze+.012*wave)+'em';
-    paws.forEach((paw,i)=>{
-      const side=i ? 1 : -1;
-      const close=side===near ? ease(t/220) : ease((t-160)/365);
+    const belly=w*(.105*lift+.012*squeeze+.025*Math.abs(wave));
+    slide.style.translate='0 '+(-.417*lift-.016*squeeze+.012*wave)+'em';
+    arms.forEach(({side,pose},i)=>{
+      const lead=side===near;
+      const close=lead ? ease(t/220) : ease((t-160)/365);
       const open=ease((escape-15)/320);
       const grip=close*(1-open);
-      const gap=size*.35+w*(.065-.024*squeeze);
-      const reach=(tucked-center+side*(gap-.47*w))*grip;
-      const recoil=arc((escape-110)/310);
-      const dx=reach+size*.035*wave+side*w*.046*recoil;
-      const dy=-w*(.035*grip+.012*arc(t/420)+.023*recoil);
-      const tilt=-side*9*grip+wave*4+side*13*recoil;
-      paw.parentElement!.style.transform='translate('+dx+'px,'+dy+'px)';
-      paw.style.rotate=tilt+'deg';
-      paw.style.scale=(1-.11*grip)+' '+(1+.03*grip);
+      const recoil=arc((escape-30)/320);
+      // Leave more room for the snout than the haunch. The far paw waits
+      // under Neko's cheek until the nearer one has drawn Mumo in.
+      const gap=size*((side===facing ? .27 : .195)-.023*squeeze)+width*.35;
+      const target=(lead?tucked-center:0)+side*gap;
+      const px=side*w*.47*(1-grip)+target*grip+size*.064*wave+side*w*.045*recoil;
+      const py=-w*(.039+.06*arc(t/500)+.063*recoil)-(belly+size*.075)*grip;
+      const turn=-side*(11*pull-16*recoil-19*(1-pull))+wave*5;
+      const show=ease(grip/.55);
+      pose(px,py,turn,show,.82+.18*grip);
+      paws[i].style.opacity=String(1-show);
     });
 
     // Compress, spring over the loosening paw and carry the landing speed
@@ -87,7 +89,7 @@ export function mouseCatch(
     const hop=Math.max(0,Math.min(1,escape/420));
     const run=Math.max(0,escape-420);
     const x=tucked+size*.085*wave+exit*w*(.99*hop*hop+run*.0047);
-    const rise=w*(.036*lift+.012*squeeze+.025*Math.abs(wave)+.32*arc(hop));
+    const rise=belly+w*.32*arc(hop);
     const lean=-11+7*pull+wave*14-17*Math.sin(2*Math.PI*hop);
     const squash=.09*squeeze+.06*wave+.15*arc((escape+130)/130)+.12*arc(run/125);
     const done=escape>1120 && (x<view.left-size || x>view.right+size);

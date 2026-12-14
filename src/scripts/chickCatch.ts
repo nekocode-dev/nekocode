@@ -1,10 +1,11 @@
 import { ease } from './ledge';
+import { holdingArms } from './holdArms';
 import { arc, flickEars } from './mouseScenes';
 import { bond } from './cozy/bond';
 
 // The front paws, chick and crown share a clock. Even if a frame is late the
 // chick has time to land on Neko before making the second jump.
-export function chickCatch(cat:HTMLElement, bird:HTMLButtonElement, layer:HTMLElement, arm:HTMLImageElement, width:number) {
+export function chickCatch(cat:HTMLElement, bird:HTMLButtonElement, layer:HTMLElement, arm:HTMLImageElement, width:number, edge?:(x:number)=>number) {
   const slide=cat.querySelector<HTMLElement>('.neko-slide')!;
   const grips=Array.from(cat.querySelectorAll<HTMLElement>('.grip'));
   const body=bird.querySelector('img')!;
@@ -12,6 +13,15 @@ export function chickCatch(cat:HTMLElement, bird:HTMLButtonElement, layer:HTMLEl
   const start=birdBox.left+birdBox.width/2;
   const view=layer.getBoundingClientRect(), head=cat.getBoundingClientRect();
   const center=head.left, rim=head.top+(parseFloat(cat.style.getPropertyValue('--rim'))||0);
+  // Rise between the hens on phones. On shallow, wide farms lean beside
+  // the lower button before lifting, keeping the link and both ears clear.
+  const link=bird.closest('.barn')!.querySelector('.farm-button.light')!.getBoundingClientRect();
+  const middle=view.left+view.width/2;
+  const space=rim-link.bottom;
+  const beside=start<middle?Math.min(start,link.left-width*.54):Math.max(start,link.right+width*.54);
+  const spot=space<width*1.21?beside:view.width<=760?middle:center;
+  const duck=Math.max(.035,Math.min(.136,.615+(birdBox.height-space)/width));
+  const shelf=edge?head.top+edge(spot):rim;
   const near=Math.sign(start-center)||1;
   const exit=view.right-center>center-view.left?1:-1;
   const room=(exit>0?view.right-center:center-view.left)-birdBox.width*.7;
@@ -31,14 +41,21 @@ export function chickCatch(cat:HTMLElement, bird:HTMLButtonElement, layer:HTMLEl
   const crown=document.createElement('i');
   crown.style.cssText='position:absolute;left:50%;top:19%';
   cat.querySelector('.neko-face')!.append(crown);
-  const length=Math.max(width*.42,size*.86);
-  const arms=grips.map((grip,i)=>{
-    const sprite=arm.cloneNode() as HTMLImageElement;
-    sprite.className='hold-arm';
-    sprite.style.width=length+'px';
-    overlay.append(sprite);
+  // Clip the stems to the actual paper profile, leaving the chick free to
+  // cross it on the way back to the field.
+  const sleeves=document.createElement('div');
+  sleeves.className='chick-arms';
+  if(edge){
+    const points=['0 0','100% 0'];
+    for(let x=view.width;x>=0;x-=6)points.push(x+'px '+(head.top+edge(x))+'px');
+    points.push('0 '+(head.top+edge(0))+'px');
+    sleeves.style.clipPath='polygon('+points.join(',')+')';
+  }
+  overlay.append(sleeves);
+  const arms=holdingArms(sleeves,arm,Math.max(width*.355,size*.72));
+  const homes=grips.map(grip=>{
     const box=grip.getBoundingClientRect();
-    return {sprite,grip,side:i?1:-1,x:box.left+box.width/2,y:box.top+box.height*.56};
+    return {x:box.left+box.width/2,y:box.top+box.height*.56};
   });
   layer.append(overlay);
   bird.classList.add('carried');
@@ -73,10 +90,12 @@ export function chickCatch(cat:HTMLElement, bird:HTMLButtonElement, layer:HTMLEl
     const dip=arc(progress(sitAt,220)), push=arc(progress(springAt-130,180));
     const lift=ease(progress(125,485))*(1-ease(jump));
     const underfoot=ease(jump)*(1-ease(progress(springAt,200)));
-    slide.style.translate='0 '+(-.198*lift+.016*wiggle+.035*underfoot+.055*dip+.04*push-.018*squeeze)+'em';
+    const lean=ease(progress(0,490))*(1-ease(progress(hopAt+20,370)));
+    const rise=width*(-.444*lift+.016*wiggle+duck*underfoot+.055*dip+.04*push-.018*squeeze);
+    slide.style.translate=(spot-center)*lean+'px '+(rise+(shelf-rim)*lean)+'px';
     const seat=crown.getBoundingClientRect();
-    const tuckX=mix(start,center,pull)+size*.075*wiggle;
-    const tuckY=mix(birdBox.bottom,rim+width*.062,pull)
+    const tuckX=mix(start,spot,pull)+size*.075*wiggle;
+    const tuckY=mix(birdBox.bottom,shelf-width*.019,pull)
       -width*(.08*arc(pull)+.017*squeeze+.024*Math.abs(wiggle));
     const run=progress(landAt,720);
     const stride=Math.abs(Math.sin(run*Math.PI*5))*(1-run*.55);
@@ -96,26 +115,22 @@ export function chickCatch(cat:HTMLElement, bird:HTMLButtonElement, layer:HTMLEl
     shadow.style.transform='translate('+x+'px,'+ground+'px) translate(-50%,-50%) scale('+(1-stride*.27)+')';
     shadow.style.opacity=String(1-ease(progress(90,185))+ease(progress(landAt-135,135)));
 
-    for(const {sprite,grip,side,x:homeX,y:homeY} of arms){
-      const close=side===near?ease(progress(0,235)):ease(progress(188,342));
+    arms.forEach(({side,pose},i)=>{
+      const lead=side===near;
+      const close=lead?ease(progress(0,235)):ease(progress(188,342));
       const open=ease(progress(hopAt+20,370));
       const amount=close*(1-open);
-      // Reach outward from the planted wrist, then turn the toes under the
-      // belly. Keep the elbows at the ledge while the chick squirms.
-      const gap=size*(.25-.03*squeeze)+length*.80;
-      const px=mix(homeX,center+side*gap,amount)+size*.04*wiggle+near*width*.049*arc(pull);
-      const py=mix(homeY,rim+(homeY-rim)*.36,amount)-width*.038*arc(pull);
-      const reach=side===near?91:-13;
-      const turn=side*(mix(reach,-32,pull)+17*arc(open))+wiggle*4;
-      // Pivot at the round base of the arm. Reflect a single sprite so both
-      // sets of toes curl inward, with a small overlap onto the yellow down.
-      const scale=.42+.58*amount;
-      sprite.style.transform='translate('+px+'px,'+py+'px) translate(-22%,-77%) rotate('+turn+
-        'deg) scale('+(-side*scale)+','+scale+')';
-      const show=ease(amount/.46);
-      sprite.style.opacity=String(show);
-      grip.style.opacity=String(1-show);
-    }
+      const home=homes[i];
+      // The leading paw hooks the outside first. Follow the chick's lower
+      // sides through the wiggle, then open both paws as it springs up.
+      const gap=size*(.465-.035*squeeze);
+      const gripX=(lead?tuckX:mix(start,spot,pull))+side*gap;
+      const px=mix(home.x,gripX,amount)+side*width*.05*arc(open);
+      const py=mix(home.y,tuckY-size*.25,amount)-width*.043*arc(open);
+      const show=ease(amount/.55);
+      pose(px,py,-side*(10*pull-17*arc(open))+wiggle*5,show,.81+.19*amount);
+      grips[i].style.opacity=String(1-show);
+    });
     return {x,y:feet-size*.48};
   }
   return {

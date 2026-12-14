@@ -298,14 +298,19 @@ const heart = '/assets/studio/neko-heart.webp';
     font-size: min(clamp(132px,15vw,206px),42vw,42vh);
     --look-x: 0%; --look-y: -10%; --peek-time: 4.9s;
   }
-  /* Let the mouse pass between the face and both real grips. While the
-     cat is stationary, left preserves its position without isolating z-index. */
+  /* The two long forearms share a pivot at the cupped paw. Let the mouse
+     pass between them and the face without blocking a second grab. */
+  :global(.hold-arm) {
+    position:absolute; top:0; left:0; z-index:5; height:auto; max-width:none;
+    transform-origin:56% 16%; pointer-events:none; filter:drop-shadow(0 2px 1px #37132940);
+  }
   .neko-peek.idle.cradling {
     left: calc(50% + var(--ledge-x,0px)); transform: none; z-index: auto;
   }
   .idle.cradling .grip-shift { z-index: 5; }
-  /* Hold the same chin line for every ledge pose, even on a high jump. */
-  .idle .fur, :global(.short-stage) .fur {
+  /* Only the low peek crops at the chin. The original coat connects the
+     shoulders to the raised head behind the farm edge and Mumo's paws. */
+  .idle:not(.cradling,[data-chase="chick"]) .fur, :global(.short-stage) .fur {
     clip-path:polygon(0 0,100% 0,100% 67%,72% 67%,65% 68.7%,56% 69.4%,
       44% 69.4%,35% 68.7%,28% 67%,0 67%);
   }

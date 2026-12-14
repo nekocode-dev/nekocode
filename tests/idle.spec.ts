@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { expectHoldingArms, expectRestingPaws } from './holdingArms';
 
 async function quiet(page: Page, fromLeft: boolean, path = '/team/') {
   await page.emulateMedia({reducedMotion:'no-preference'});
@@ -207,16 +208,8 @@ test('Neko catches Mumo in both paws, then looks puzzled when Mumo wriggles free
   await page.clock.resume();
   await page.waitForSelector('.mouse-visit[data-play=caught]',{timeout:8500});
   await expect(cat).toHaveAttribute('data-mood','caught');
-  const [left,mouse,right]=await page.evaluate(()=>
-    ['.idle .grip[data-cheek=left]','.mouse-visit .mm-rump','.idle .grip[data-cheek=right]'].map(selector=>{
-      const r=document.querySelector(selector)!.getBoundingClientRect();
-      return {mid:r.left+r.width/2,left:r.left,right:r.right,top:r.top,bottom:r.bottom};
-    }));
-  expect(left.mid).toBeLessThan(mouse.mid);
-  expect(right.mid).toBeGreaterThan(mouse.mid);
-  expect(left.right).toBeGreaterThan(mouse.left);
-  expect(right.left).toBeLessThan(mouse.right);
-  expect(Math.max(left.top,right.top)).toBeLessThan(mouse.bottom);
+  await expectHoldingArms(page.locator('.paw-layer'),'.mouse-visit .mm-rump');
+  const mouse=(await body.boundingBox())!;
   await page.waitForSelector('.mouse-visit[data-play=wiggle]');
   const turn=await body.evaluate(el=>el.closest<HTMLElement>('.mumo')!.style.transform);
   await page.waitForFunction(last=>{
@@ -226,9 +219,9 @@ test('Neko catches Mumo in both paws, then looks puzzled when Mumo wriggles free
   await page.waitForSelector('.mouse-visit[data-play=escape]');
   await expect(cat).toHaveAttribute('data-mood','missed');
   await expect(cat.locator('.puzzle')).toBeVisible();
-  await expect.poll(async()=>Math.abs((await body.boundingBox())!.x-mouse.left)).toBeGreaterThan(mouse.right-mouse.left);
+  await expect.poll(async()=>Math.abs((await body.boundingBox())!.x-mouse.x)).toBeGreaterThan(mouse.width);
   await expect(visit).toHaveCount(0,{timeout:5500});
-  await expect(page.locator('.cradling')).toHaveCount(0);
+  await expect(page.locator('.cradling,.paw-layer .hold-arm')).toHaveCount(0);
 });
 
 test('the idle tag catch lets the player rescue Mumo and restores both grips',async({page})=>{
@@ -240,6 +233,7 @@ test('the idle tag catch lets the player rescue Mumo and restores both grips',as
   const visit=page.locator('.mouse-visit');
   await expect(visit).toHaveAttribute('data-scene','tag');
   await page.waitForSelector('.mouse-visit[data-play=caught]',{timeout:7200});
+  await expectHoldingArms(page.locator('.paw-layer'),'.mouse-visit .mm-rump');
   const box=(await visit.locator('.mm-rump').boundingBox())!;
   await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
   await page.mouse.down();
@@ -247,7 +241,7 @@ test('the idle tag catch lets the player rescue Mumo and restores both grips',as
   await expect(visit).toHaveAttribute('data-play','held');
   await expect(page.locator('.idle')).not.toHaveClass(/cradling/);
   await expect(page.locator('.idle')).toHaveAttribute('data-mood','watch');
-  await expect(page.locator('.idle .grip')).toHaveCount(2);
+  await expectRestingPaws(page.locator('.paw-layer'));
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.mouse.up();
   await expect(page.locator('.mouse-visit,.idle')).toHaveCount(0);
