@@ -216,7 +216,8 @@ function setup(root: HTMLElement) {
       },stop);
     });
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
-    document.addEventListener('scroll',stop,{passive:true});
+    // Scrolling can deliver an event after the coffee tap. The fixed scene
+    // stays out of the pointer path and ends naturally, or on dismissal.
     window.addEventListener('neko-book-open',stop);
     document.addEventListener('keydown',event=>{if(event.key==='Escape')stop()});
   }

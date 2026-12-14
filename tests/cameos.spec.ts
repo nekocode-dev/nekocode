@@ -52,6 +52,8 @@ test('coffee starts the zoomies and respects the paw switch', async ({page})=>{
   await page.locator('[data-drink=Tea]').click();
   await expect(scene).toBeHidden();
   await coffee.click();
+  // A browser may finish scrolling the log into view after it dispatches the click.
+  await page.evaluate(()=>document.dispatchEvent(new Event('scroll')));
   await expect(scene).toHaveAttribute('data-phase','playing');
   await expect(scene.locator('.plea')).toContainText('Decaf');
   await page.keyboard.press('Escape');
