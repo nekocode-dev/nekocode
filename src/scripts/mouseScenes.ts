@@ -1,3 +1,4 @@
+import { choose, friends } from './cozy/bond';
 import { ease } from './ledge';
 
 const scenes = ['leap','switchback','tag','snack','perch','yarn','bell','hide'] as const;
@@ -21,16 +22,23 @@ export function nextScene(): Scene {
   }
   if (!bag.length) {
     bag = [...scenes];
-    for (let i=bag.length-1;i>0;i--) {
-      const j = Math.floor(Math.random()*(i+1));
-      [bag[i],bag[j]] = [bag[j],bag[i]];
-    }
-    if (!last || bag[0] === last) {
-      const j = last ? 1 : bag.indexOf('leap');
-      [bag[0],bag[j]] = [bag[j],bag[0]];
-    }
+    // The first item is the familiar leap. The draw below shuffles the rest.
   }
-  last = bag.shift()!;
+  // Keep the opening leap and exhaust the bag. Within those bounds let
+  // Mumo choose a plan using the outcome of the most recent encounter.
+  const {neko,mumo}=friends();
+  const favorite:Record<typeof mumo,Scene[]> = {
+    cautious:['hide','switchback'],bold:['tag','perch'],gentle:['snack','perch'],
+    drowsy:['snack','bell'],cheeky:['yarn','switchback'],curious:[]
+  };
+  const options=bag.filter(name=>name!==last);
+  const next=last && options.length?choose(options,name=>{
+    if(favorite[mumo].includes(name))return 6;
+    if(neko==='playful' && (name==='yarn'||name==='bell'))return 4;
+    if(neko==='jealous' && name==='snack')return 5;
+    return 1;
+  }):bag[0];
+  last=bag.splice(bag.indexOf(next),1)[0];
   try { sessionStorage.setItem(key,JSON.stringify({last,bag})); } catch { /* Session only. */ }
   return last;
 }

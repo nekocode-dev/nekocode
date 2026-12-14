@@ -72,7 +72,7 @@ const schema = [
       <ul class="dishes" role="list" aria-label={label} id={'dishes-'+i}>
         {items.map(([icon,name]) => (
           <li data-item={icon}>
-            <button type="button">
+            <button type="button" disabled>
             <img src={art+(label === 'Snacks' ? 'paninda/' : '')+icon+'.webp'}
               alt="" width="240" height="160" loading="lazy" />
             {name}

@@ -1,0 +1,220 @@
+/* Keep the vignettes separate from the site's pointer effects and games. */
+[data-cameo] {
+  --cocoa: #3b1910;
+  position:relative;
+  isolation:isolate;
+  text-align:center;
+  color:var(--cocoa);
+  margin-inline:auto;
+}
+.cameo-stage {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  pointer-events:none;
+  contain:layout paint;
+  container-type:inline-size;
+}
+.cameo-stage img,.cameo-stage .pal,.cameo-stage .muzzle {
+  position:absolute;
+  display:block;
+  max-width:none;
+  height:auto;
+  user-select:none;
+  pointer-events:none;
+}
+.cameo-stage .pal {width:26%;aspect-ratio:1;bottom:-7%;transform-origin:50% 85%}
+.cameo-stage .pal .mitt {bottom:10%;z-index:2}
+.cameo-stage .pal .two {scale:1}
+.cameo-stage .pal :is(.huh,.like) {right:-10%;top:1%}
+.cameo-stage[data-mood=happy] .like,.cameo-stage[data-mood=puzzled] .huh {opacity:1}
+.cameo-stage[data-mood=happy] .play-eye {background-image:url('/assets/studio/neko-happy-lid.webp')}
+.cameo-stage[data-mood=happy] .play-eye b {opacity:0}
+.cameo-stage .mumo {bottom:0}
+[data-cameo] .cameo-key {
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  min-height:44px;
+  padding:8px 20px;
+  border-radius:17px;
+  border:2px solid var(--cocoa);
+  background:linear-gradient(#fff6bd 8%,#ffde74 10%,#ffc654 85%,#eba33c 88%);
+  box-shadow:0 2px var(--cocoa);
+  font:750 17px/1.1 var(--display,var(--font-display));
+  color:var(--cocoa);
+  cursor:pointer;
+  touch-action:manipulation;
+}
+[data-cameo] .cameo-key:hover {filter:brightness(1.07)}
+[data-cameo] .cameo-key[aria-disabled=true] {cursor:wait}
+[data-cameo] .cameo-key:active {translate:0 2px;box-shadow:none}
+[data-cameo][data-still] .cameo-stage * {animation:none!important;transition:none!important}
+
+/* The coin sits over the edge of the kariton, clear of the gameplay link. */
+[data-cameo=sarsa] {
+  position:absolute;
+  inset:0;
+  z-index:3;
+  pointer-events:none;
+}
+[data-cameo=sarsa] .cameo-key {
+  pointer-events:auto;
+  display:grid;
+  position:absolute;
+  left:clamp(1%, 50% - 32vw, 50% - 420px);
+  bottom:30%;
+  width:clamp(44px,4vw,72px);
+  aspect-ratio:1;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:none;
+  box-shadow:none;
+  filter:drop-shadow(0 2px 3px #692c1680);
+}
+[data-cameo=sarsa] .cameo-key img {width:86%;height:auto;rotate:-9deg}
+[data-cameo=sarsa] .cameo-key:hover img {rotate:8deg}
+[data-cameo=sarsa] .cameo-key span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+[data-cameo=sarsa] .cameo-stage {
+  position:absolute;
+  width:min(92%,750px);
+  aspect-ratio:3.25;
+  left:50%;
+  translate:-50% 0;
+  bottom:13%;
+  filter:drop-shadow(0 2px 2px #61250078);
+  opacity:0;
+  visibility:hidden;
+}
+[data-cameo=sarsa][data-order] .cameo-stage {opacity:1;visibility:visible}
+[data-cameo=sarsa] .cameo-stage::after {
+  content:'';
+  position:absolute;
+  inset:auto 2% 0;
+  height:3%;
+  border:2px solid #481906;
+  background:#ffbc63;
+  border-radius:16px;
+}
+[data-cameo=sarsa] .pal {left:66%;width:26%;bottom:0}
+[data-cameo=sarsa] .pal .mitt {bottom:3%}
+[data-cameo=sarsa] .prop-plate {left:6%;width:88%;height:29%;bottom:0}
+[data-cameo=sarsa] .mumo {left:7%;width:19%;bottom:1%}
+[data-cameo=sarsa] .prop-coin {left:24%;width:9%;bottom:4%}
+[data-cameo=sarsa] .one-ball {width:5%;left:76.5%;bottom:10%}
+[data-cameo=sarsa] .request {
+  position:absolute;bottom:52%;left:17%;background:#fff9de;
+  border:2px solid;border-radius:30px;padding:.34em .78em;
+  font:800 clamp(13px,3.4cqw,23px)/1 var(--font-display);
+}
+sarsa-street:has([data-order]) .sidewalk {opacity:.2}
+@media(max-width:920px) {
+  [data-cameo=sarsa] .cameo-key {left:4%}
+}
+@media(max-width:520px) {
+  [data-cameo=sarsa] .cameo-key {left:1%;bottom:28vw}
+  [data-cameo=sarsa] .cameo-stage {bottom:12vw}
+}
+@media(prefers-reduced-motion:no-preference) {
+  [data-cameo=sarsa]:not([data-still]) .cameo-key img {animation:coin-jiggle 3.9s 1s ease-in-out infinite}
+  [data-cameo=sarsa]:not([data-still]) .cameo-stage {transition:visibility .25s,opacity .25s}
+  @keyframes coin-jiggle {0%,20%,100% {transform:none} 8%{transform:translateY(-15%) rotate(22deg)} 15%{transform:translateY(-2%) rotate(-8deg)}}
+}
+
+/* A tiny ledge on the Dex and in Blukee. No effect on farm or puzzle state. */
+[data-cameo=chickubo],[data-cameo=blukee] {margin-top:32px;width:min(100%,480px)}
+:is([data-cameo=chickubo],[data-cameo=blukee]) .cameo-stage {
+  aspect-ratio:3.7;
+  border-bottom:3px solid;
+  border-radius:0 0 16px 16px;
+  margin-bottom:14px;
+}
+[data-cameo=chickubo] .little-chick {width:8.5%;bottom:0;z-index:2;transform-origin:50% 95%}
+[data-cameo=chickubo] .pal {width:22%}
+[data-cameo=blukee] {width:min(var(--studio-width),420px)}
+[data-cameo=blukee] .cameo-stage {aspect-ratio:3.05}
+[data-cameo=blukee] .cameo-key {font-family:var(--round);font-weight:620}
+[data-cameo=blukee] .pal {left:11%;width:30%}
+[data-cameo=blukee] .stack-bloo {width:15%;left:82%;bottom:0;transform-origin:center bottom}
+[data-cameo=blukee] .stack-paw {width:9.4%;top:100%;left:33%;transform-origin:50% 14%;z-index:4}
+[data-cameo=blukee] .stack-piece {width:10%;left:47%;bottom:0;visibility:hidden}
+[data-cameo=blukee] .cameo-stage::before {
+  content:'';
+  position:absolute;
+  left:47%;
+  bottom:-2px;
+  width:10%;
+  aspect-ratio:1;
+  box-sizing:border-box;
+  border-radius:24%;
+  border:2px dashed #945637;
+  background:#ffe7b2;
+}
+[data-cameo=blukee][data-blocks] .cameo-stage::before {display:none}
+
+/* A short, click-through flourish on the coffee sample. */
+[data-cameo=beanbop] {
+  position:fixed;
+  inset:auto 0 0;
+  z-index:12;
+  pointer-events:none;
+  visibility:hidden;
+  --runner:clamp(70px,13vw,130px);
+}
+[data-cameo=beanbop][data-phase=playing] {visibility:visible}
+[data-cameo=beanbop] .cameo-stage {height:calc(var(--runner)*1.6);filter:drop-shadow(0 2px 3px #49220f44)}
+[data-cameo=beanbop] .pal {width:var(--runner);bottom:-8%;margin-left:calc(var(--runner)*-.25)}
+[data-cameo=beanbop] .mug {left:calc(8% + var(--runner)*.64);bottom:0;width:calc(var(--runner)*.37)}
+[data-cameo=beanbop] .mumo {right:7%;width:calc(var(--runner)*.73);scale:-1 1}
+[data-cameo=beanbop] .plea {
+  position:absolute;
+  bottom:28%;right:4%;
+  display:grid;
+  place-items:center;
+  width:clamp(93px,13.5vw,160px);
+  aspect-ratio:1.74;
+  font:800 clamp(12px,1.53vw,20px)/.92 var(--font-display);
+}
+[data-cameo=beanbop] .plea img {width:100%;inset:0}
+[data-cameo=beanbop] .plea span {position:relative;translate:0 -12%}
+
+/* Accessible 404 heading stays in the document while the zero rolls home. */
+[data-cameo=lost] {max-width:560px;margin:0 auto 25px}
+[data-cameo=lost] .cameo-stage {
+  aspect-ratio:2.34;
+  border:3px solid var(--cocoa);
+  border-radius:28px;
+  background:#32244c url('/assets/stickers/night.webp') center 52%/cover;
+  box-shadow:0 4px var(--cocoa);
+  margin-bottom:18px;
+}
+[data-cameo=lost] .cameo-stage::before {content:'';position:absolute;inset:0;background:#2410308c}
+[data-cameo=lost] .pal {left:5%;width:25%;z-index:1}
+[data-cameo=lost] .digit,[data-cameo=lost] .wheel {
+  position:absolute;
+  top:8%;
+  width:17%;
+  aspect-ratio:1;
+  display:grid;
+  place-content:center;
+  font:900 22cqw/.96 var(--font-display);
+  letter-spacing:-.04em;
+  color:#fff5bc;
+  text-shadow:0 .04em #53292b;
+}
+[data-cameo=lost] .digit {left:24%}
+[data-cameo=lost] .digit.second {left:59%}
+[data-cameo=lost] .wheel {left:41.5%;z-index:2}
+[data-cameo=lost] .wheel b {font:inherit;letter-spacing:0;transform-origin:50% 54%;color:#ffca52}
+[data-cameo=lost] .wheel .mumo {left:20%;bottom:24%;width:58%;scale:-1 1}
+[data-cameo=lost] .search-light {position:absolute;width:12%;left:25%;bottom:3%;rotate:-31deg;transform-origin:10% 50%}
+[data-cameo=lost] .finder {position:absolute;right:4%;bottom:0;width:18%;aspect-ratio:1.26}
+[data-cameo=lost] .finder .mumo {width:100%;right:0;scale:-1 1}
+[data-cameo=lost] .finder .search-light {width:55%;left:4%;bottom:2%;scale:-1 1;rotate:14deg}
+[data-cameo=lost] .prop-torch {width:100%;position:relative}
+[data-cameo=lost] .search-light::before {
+  content:'';position:absolute;inset:-100% -132% -100% 90%;
+  clip-path:polygon(0 39%,100% 0,100% 100%,0 61%);
+  background:linear-gradient(90deg,#fffac4c7,transparent);
+}

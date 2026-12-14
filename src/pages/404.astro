@@ -5,8 +5,7 @@ import Footer from '@/components/nav/Footer.astro';
 import Container from '@/components/layout/Container.astro';
 import Section from '@/components/layout/Section.astro';
 import Button from '@/components/ui/Button.astro';
-
-const base = import.meta.env.BASE_URL;
+import Cameo from '@/components/ui/Cameo.astro';
 ---
 
 <BaseLayout title="Page Not Found" appearance="studio" noindex>
@@ -15,11 +14,8 @@ const base = import.meta.env.BASE_URL;
   <Section size="xl" class="error-section">
     <Container size="narrow">
       <div class="error-content">
-        <div class="error-icon">
-          <img src={`${base}favicon.svg`} alt="" width="80" height="80" />
-        </div>
-        
         <h1 class="text-hero">404</h1>
+        <Cameo scene="lost" />
         <p class="error-message">
           This page seems to have wandered off. Even cats get lost sometimes.
         </p>
@@ -28,8 +24,8 @@ const base = import.meta.env.BASE_URL;
           <Button href="/" variant="accent" size="lg">
             Back to Home
           </Button>
-          <Button href="/work" variant="secondary" size="lg">
-            Browse Work
+          <Button href="/games/" variant="secondary" size="lg">
+            Browse games
           </Button>
         </div>
       </div>
@@ -51,9 +47,12 @@ const base = import.meta.env.BASE_URL;
     text-align: center;
   }
   
-  .error-icon {
-    margin-bottom: var(--space-6);
-    opacity: 0.5;
+  :global(.error-content h1:has(+ [data-cameo]:not([hidden]))) {
+    position:absolute;
+    overflow:hidden;
+    width:1px;
+    height:1px;
+    clip-path:inset(50%);
   }
   
   .error-content h1 {

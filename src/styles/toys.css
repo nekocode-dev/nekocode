@@ -1,0 +1,83 @@
+/* Only the playfield captures drags, so a short phone can still scroll the page of the book. */
+.arc-board:is(.laser,.trap,.plane,.bubbles,.nap) {
+  touch-action:none;
+  cursor:grab;
+  -webkit-touch-callout:none;
+  --toy-shadow:drop-shadow(0 .65cqw .38cqw #57331e36);
+}
+.arc-board:is(.laser,.plane,.bubbles) .pal {
+  left:16%;
+  bottom:16%;
+  width:32%;
+  transform-origin:center bottom;
+}
+.arc-board:is(.laser,.plane,.bubbles) .mitt {z-index:2}
+.arc-board:is(.laser,.plane,.bubbles) .muzzle {clip-path:inset(-30% -30% -34%)}
+.arc-board:is(.laser,.plane,.bubbles) .pal {z-index:auto}
+.arc-board:is(.laser,.plane,.bubbles) .pal .mitt {bottom:2%}
+.arc-board:is(.laser,.plane,.bubbles):after {z-index:0;top:78%}
+.arc-board:is(.laser,.bubbles,.plane) .mumo {filter:var(--toy-shadow)}
+.toy-twinkle {width:6%;z-index:9;translate:-50% -50%}
+.arc-board.laser {background-image:url('/assets/stickers/night.webp');cursor:crosshair}
+.laser .mumo {width:20%;bottom:18%;right:2%;scale:-1 1}
+.toy-laser {
+  bottom:13%;right:12%;width:15%;scale:-1 1;
+  transform-origin:15% 50%;z-index:4;filter:var(--toy-shadow);
+}
+.toy-dot {
+  z-index:6;width:3%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;
+  background:radial-gradient(#fff 12%,#ff887c 24%,#f21331 45%,#e6092e 70%);
+  box-shadow:0 0 0 .45cqw #fff7da,0 0 3cqw 1.2cqw #ff1554;
+}
+.laser.stolen .toy-laser {bottom:19%;right:14%}
+.laser.stolen .mumo {translate:-9% -5%}
+.bubbles .mumo {left:82%;top:70%;right:auto;bottom:auto;translate:-50% -50%;scale:-1 1;width:19%;z-index:5}
+.toy-bubble {translate:-50% -50%;z-index:4;filter:drop-shadow(0 .9cqw 1.1cqw #0743953b)}
+.bubbles .mumo.riding {filter:drop-shadow(0 0 1.2cqw #c5faff)}
+.arc-board.trap {cursor:crosshair;background-position:center bottom}
+.arc-board.trap:after {display:none}
+.trap .mumo {width:19%;right:5%;bottom:18%;scale:-1 1;filter:var(--toy-shadow)}
+.chalk-box {
+  translate:-50% -50%;aspect-ratio:1;
+  border:max(2px,.85cqw) dashed #fffbe2;border-radius:2cqw;
+  background:#ffbe327d;box-shadow:0 0 0 .55cqw #97422e,0 .85cqw 0 .45cqw #92451c86;
+}
+.toy-loaf {width:30%;transform-origin:center bottom;translate:-50% -100%;filter:var(--toy-shadow);z-index:2}
+.arc-board.plane .pal {left:34%;width:32%}
+.paper-flight {width:26%;aspect-ratio:1.52;translate:-50% -50%;z-index:5;filter:var(--toy-shadow)}
+.paper-flight .mumo {width:64%;right:26%;bottom:79%;z-index:0;filter:none}
+.paper-flight .toy-plane {width:100%;bottom:0;rotate:12deg}
+.plane-shadow {top:89%;width:20%;height:4%;border-radius:50%;translate:-50% 0;background:#8c482b55;filter:blur(.5cqw);z-index:3}
+.arc-board.nap {background-image:url('/assets/stickers/night.webp')}
+.nap:after {background:linear-gradient(#ffe1a4 6%,#d89070 8%,#b76b64)}
+.nap-sleeper {bottom:18%;left:17%;width:56%;aspect-ratio:1.52;z-index:2;transform-origin:50% 100%;filter:var(--toy-shadow)}
+.nap-sleeper .toy-sleep {width:100%}
+.nap-sleeper .play-eye {width:16%;height:24%;left:15%;top:47%;rotate:-12deg;opacity:0}
+.nap.alert .play-eye {opacity:1}
+.nap .toy-blanket {width:37%;right:13%;bottom:18%;z-index:3;filter:var(--toy-shadow)}
+.nap .mug {width:14%;bottom:10%;right:3%;z-index:4;filter:var(--toy-shadow)}
+.nap-snack {width:21%;aspect-ratio:1.26;translate:-50% 0;bottom:5%;z-index:5;filter:var(--toy-shadow)}
+.nap-snack .mumo {width:100%;right:0;bottom:0}
+.nap-snack .bun {width:56%;left:36%;bottom:82%;z-index:4}
+.nap-dream {bottom:68%;left:28%;color:#fffdeb;font:900 8cqw/1 var(--font-display);rotate:-14deg;text-shadow:0 2px #241849}
+.nap-dream span {font-size:5cqw;left:96%;bottom:93%;rotate:26deg}
+.nap.alert .nap-dream {display:none}
+.nap.alert .nap-sleeper {rotate:5deg;translate:0 -4%}
+.nap.delivered .bun {left:-32%;bottom:0}
+@media (prefers-reduced-motion:no-preference) {
+  .laser .toy-dot {animation:beam-pulse .78s alternate infinite ease-in-out}
+  .laser .mumo,.toy-laser {transition:bottom .24s,translate .3s}
+  .toy-bubble {animation:bubble-fill .35s cubic-bezier(.3,1.66,.5,1) both,bubble-wobble 1.46s .36s ease-in-out infinite alternate}
+  .trap .mumo {transition:bottom .54s ease,right .54s ease}
+  .toy-loaf {animation:loaf-breathe 2.95s ease-in-out infinite}
+  .nap-sleeper {animation:loaf-breathe 3.2s ease-in-out infinite;transition:rotate .28s,translate .3s}
+  .nap-dream {animation:nap-dream 3.2s ease-in-out infinite}
+  .nap .nap-snack {transition:left .21s ease-out}
+  .nap .bun {transition:left .36s ease,bottom .53s cubic-bezier(.3,.1,.2,1.64)}
+  .nap.alert .play-eye {animation:badge-up .28s ease-out}
+  @keyframes nap-dream {0%{opacity:0;translate:0 12%}20%,66%{opacity:1}100%{opacity:0;translate:70% -87%}}
+  @keyframes loaf-breathe {50%{transform:scale(1.018,.972)}}
+  @keyframes beam-pulse {to{scale:1.2}}
+  @keyframes bubble-fill {from{scale:.25}}
+  @keyframes bubble-wobble {from{scale:1.03 .96}to{scale:.97 1.04}}
+}

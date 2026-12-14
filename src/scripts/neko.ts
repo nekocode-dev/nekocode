@@ -1,3 +1,4 @@
+import { bond, friends } from './cozy/bond';
 import { ledgeStep } from './ledge';
 import { availableChick, stageChase } from './chickChase';
 import { prepareMouse, stageMouse } from './mouseChase';
@@ -28,6 +29,7 @@ function strokeHead(cat: HTMLElement, px: number, py: number) {
     const box = ear.getBoundingClientRect();
     return Math.hypot(px-box.x-box.width/2,py-box.y-box.height/2) < width*.19;
   })) return false;
+  bond('pat');
   cat.dataset.mood = 'petted';
   ears.forEach((ear,i) => {
     ear.getAnimations().forEach(animation => animation.cancel());
@@ -65,6 +67,16 @@ export function idlePeek(
   let drag: ReturnType<typeof mouseDrag> | undefined;
   let ledge: HTMLElement | undefined;
   const contact = 265;
+  const mind=friends();
+  cat.dataset.temper=mind.neko;
+  // Vary the whole expression together. Both eyes always share a blink.
+  const blink=(mind.neko==='sleepy'?3.2:2.1)+Math.random()*.85;
+  cat.style.setProperty('--blink',blink+'s');
+  // Faster after a dodge, slower on a sleepy evening. Keep the real paw
+  // contact frame unchanged so anticipation can still be beaten by a feint.
+  const reaction = mind.neko==='sleepy' ? .156 : mind.neko==='playful' ? .09 : .12-.05*mind.drive;
+  let pats=0,lastPat=-Infinity;
+  let lastPoint:Cursor|undefined, lastSeen=0, velocity=0;
 
   function measure() {
     releaseGrip();
@@ -121,7 +133,7 @@ export function idlePeek(
       if (gap < .065*width) { intent = 0; return; }
       // Watch a quick change of direction before letting go of the ledge.
       intent = direction * ((Math.sign(intent) === direction ? Math.abs(intent) : 0) + dt);
-      if (Math.abs(intent) < .12) return;
+      if (Math.abs(intent) < reaction) return;
       const travel = direction * Math.min(gap,.54*width);
       pull = {from:offset,travel,duration:.275 + .1*Math.max(0,1-gap/width),phase:0};
       cat.classList.add('climbing');
@@ -267,7 +279,8 @@ export function idlePeek(
       const fresh = !previousAim || Math.hypot(point.x-previousAim.x,point.y-previousAim.y) > width*.38;
       if (playing && allowed && !pull && !swing && cat.dataset.mood === 'watch' &&
           distance < width*.88 && fresh) {
-        swat(point);
+        const lead=Math.max(-width*.12,Math.min(width*.12,velocity*(.032+.084*mind.drive)));
+        swat({...point,x:point.x+(time-lastSeen<100?lead:0)});
       } else pursue(point.x, dt);
     }
     const a = eyes[0].getBoundingClientRect(), b = eyes[1].getBoundingClientRect();
@@ -296,6 +309,13 @@ export function idlePeek(
       if (!frame && cat.isConnected && !cat.hidden) frame=requestAnimationFrame(track);
       return;
     }
+    const now=performance.now();
+    const elapsed=(now-lastSeen)*.001;
+    // A direction reversal or a stop cancels the prediction immediately.
+    const dx=point && lastPoint ? point.x-lastPoint.x : 0;
+    const speed=canSwat && elapsed>0 && elapsed<.12 ? dx/elapsed : 0;
+    velocity=speed*velocity>0 ? .55*velocity+.45*speed : speed*.25;
+    lastSeen=now;lastPoint=point;
     cursor = point;
     allowed = canSwat;
     if (point && motion && chase && 'greet' in chase) {
@@ -344,7 +364,18 @@ export function idlePeek(
     if (swing && swing.playbackRate > 0 && Number(swing.currentTime) < contact) swing.reverse();
     clearTimeout(impact);
     clearTimeout(recover);
-    recover = window.setTimeout(() => { cat.dataset.mood = 'watch'; }, 1250);
+    const now=performance.now();
+    pats=now-lastPat<1450?pats+1:1;
+    lastPat=now;
+    const knead=pats%3===0;
+    if(knead){
+      // Keep lift-head and the grip animation clocks intact while kneading.
+      paws.forEach((paw,i)=>paw.parentElement!.animate([
+        {translate:'0 0'}, {translate:'0 -.069em',rotate:i?'7deg':'-7deg'},
+        {translate:'0 .012em',scale:'1.07 .92'}, {translate:'0 0'}
+      ],{duration:495,iterations:3,delay:i*240,easing:'ease-in-out'}));
+    }
+    recover = window.setTimeout(() => { cat.dataset.mood = 'watch'; }, knead?1790:1250);
     return true;
   }
   // Start the animation only once both paws and every face layer are ready.
@@ -370,6 +401,11 @@ export function idlePeek(
       }
     }
     measure();
+    if(!chase && mode==='idle' && (mind.neko==='sleepy'||mind.neko==='cuddly')){
+      // A slow blink if nobody asks for a game during the peek.
+      eyes.forEach(eye=>eye.animate([{scale:'1'},{scale:'1 .22',offset:.38},
+        {scale:'1 .16',offset:.59},{scale:'1'}],{delay:1890,duration:mind.neko==='sleepy'?990:640,easing:'ease-in-out'}));
+    }
     if (chase && 'initial' in chase) position(chase.initial);
     follow(cursor,allowed,moved);
   }).catch(stop);
@@ -518,6 +554,7 @@ export function startPeek(
       {transform:'rotate(-5deg)'}, {transform:'rotate(3deg)'}, {transform:'rotate(0)'}
     ],{duration:660,easing:'ease-out'});
     canChase = true;
+    bond('play');
     return true;
   }
 

@@ -2,6 +2,7 @@ import { idlePeek, startPeek, type Cursor } from './neko';
 import { availableChick } from './chickChase';
 import { mouse } from './mouse';
 import { earn } from './stickers';
+import { bond, greeted, pickStory, sawStory, welcomeDue, type ShortId } from './cozy/bond';
 
 /** Decorative taps only. Native click handling and page navigation are never delayed. */
 export function setupPaws() {
@@ -73,6 +74,43 @@ export function setupPaws() {
   let idleTimer = 0;
   let encore = 0;
   let lastActivity = 0;
+  let take:AbortController|undefined;
+  let slot=0, visits=0, mouseVisits=0, dozed=false;
+  let backgroundAt=0, lastSurprise=-Infinity;
+  function endStory(){
+    clearTimeout(slot);
+    take?.abort();
+    take=undefined;
+  }
+  function free(){
+    return enabled && !motion.matches && !document.hidden && !take && !visitor?.active && !hunt?.active &&
+      !document.activeElement?.closest('form,input,textarea,select,[contenteditable]') &&
+      !document.querySelector('dialog[open],[aria-modal=true]:not([hidden]),.side-guest:not([hidden]),[data-farm].still,[data-cameo][data-phase=playing]');
+  }
+  async function story(id:ShortId){
+    if(!free())return;
+    const job=take=new AbortController();
+    const stage=document.createElement('div');
+    stage.className='ledge-story';
+    layer.append(stage);
+    job.signal.addEventListener('abort',()=>stage.remove(),{once:true});
+    try{
+      const {playShort}=await import('./cozy/shorts');
+      if(job.signal.aborted)return;
+      if(id==='welcome')greeted();
+      sawStory(id);
+      await playShort(stage,id,job.signal);
+    } catch { /* A missing decorative chunk leaves the normal ledge available. */ }
+    finally {stage.remove();if(take===job)take=undefined}
+  }
+  function surprise(id:ShortId){
+    clearTimeout(slot);
+    slot=window.setTimeout(()=>{
+      if(!free())return;
+      if(id==='caught')lastSurprise=Date.now();
+      void story(id);
+    },id==='welcome'?1450:360);
+  }
   function waitForIdle(mouseTurn = false) {
     idleTimer = 0;
     const remaining = lastActivity + idleDelay - performance.now();
@@ -84,10 +122,22 @@ export function setupPaws() {
         document.activeElement?.closest('form,input,textarea,select,[contenteditable]') ||
         document.querySelector('dialog[open], [aria-modal="true"]:not([hidden])')) return;
     if (mouseTurn && document.querySelector('[data-farm].still')) return;
-    if (visitor?.active || (mouseTurn && document.querySelector('.side-guest:not([hidden])'))) {
+    if (take || visitor?.active || (mouseTurn && document.querySelector('.side-guest:not([hidden])'))) {
       // The eggshell invitation can outlast the chick's leap on a slow frame.
       encore = window.setTimeout(() => waitForIdle(true), mouseTurn ? 2000 : 24000);
       return;
+    }
+    // A normal first peek and an uninterrupted first mouse crossing. Weave
+    // stories between later visits, with a quiet blanket break on longer rests.
+    if(welcomeDue() && free()){
+      void story('welcome');
+      encore=window.setTimeout(()=>waitForIdle(mouseTurn),11300);return;
+    }
+    if(!availableChick() && free() && (mouseTurn ? ++mouseVisits%2===0 : ++visits%3===0)){
+      const nap=mouseTurn&&!dozed && performance.now()-lastActivity>=30000;
+      if(nap)dozed=true;
+      void story(nap?'nap':pickStory());
+      encore=window.setTimeout(()=>waitForIdle(true),15500+Math.random()*9000);return;
     }
     visitor = idlePeek(layer,face,grips,cursor,mouseTurn ? 'mouse' : 'idle');
     // Keep the first peek familiar. On Chickubo, fit Mumo between chick
@@ -104,12 +154,14 @@ export function setupPaws() {
     if (!idleTimer) idleTimer = window.setTimeout(waitForIdle,idleDelay);
   }
   function dismiss() {
+    endStory();
     endPaper();
     visitor?.stop();
     visitor = undefined;
     activity();
   }
   function clear() {
+    endStory();
     endPaper();
     cursor = undefined;
     clearTimeout(encore);
@@ -316,6 +368,7 @@ export function setupPaws() {
   window.addEventListener('mumo-call',()=>{
     if(!enabled || motion.matches || document.hidden || document.querySelector('dialog[open]')) return;
     clear();
+    bond('mouse');
     visitor=idlePeek(layer,face,grips,undefined,'mouse');
     activity();
   });
@@ -329,14 +382,21 @@ export function setupPaws() {
   motion.addEventListener('change', sync);
   window.addEventListener('pagehide', clear);
   window.addEventListener('pageshow', activity);
-  document.addEventListener('visibilitychange', () => document.hidden ? clear() : activity());
+  if(welcomeDue())surprise('welcome');
+  document.addEventListener('visibilitychange', () => {
+    if(document.hidden){backgroundAt=Date.now();clear();return}
+    activity();
+    if(welcomeDue())surprise('welcome');
+    else if(backgroundAt && Date.now()-backgroundAt>1800 && Date.now()-lastSurprise>90000)surprise('caught');
+    backgroundAt=0;
+  });
   window.addEventListener('resize', () => {
     // Mobile browser chrome can change the viewport height during a scroll.
     if (visitor?.active) {
       visitor.leaveChase();
       visitor.measure();
     }
-    else clear();
+    else if(!take)clear();
     activity();
   }, {passive:true});
   document.addEventListener('pointermove',event => {

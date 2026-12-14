@@ -1,10 +1,15 @@
+import { bond, friends } from './cozy/bond';
 import { ease } from './ledge';
 import { arc, flickEars } from './mouseScenes';
 
 // Vary the outcome of reachable chases, with at most two dodges in a row.
 let dodges = 0;
 export function catchesMumo() {
-  const caught = dodges >= 2 || Math.random() < .42;
+  const {drive,alert,neko}=friends();
+  // Remember the last chase. After a near miss Neko anticipates the next
+  // escape. After a catch Mumo gets an earlier start on the next one.
+  const chance=.42+.18*drive-.24*alert+(neko==='playful' ? .07 : 0);
+  const caught = dodges >= 2 || Math.random() < chance;
   dodges = caught ? 0 : dodges+1;
   return caught;
 }
@@ -20,7 +25,8 @@ export function mouseCatch(
   const near = Math.sign(start-center) || facing;
   const room = facing>0 ? view.right-center : center-view.left;
   const exit = room>w*1.55 ? facing : -facing;
-  const wiggleAt=1360, freeAt=2120;
+  const wary=friends().alert;
+  const wiggleAt=1360-wary*170, freeAt=2120-wary*230;
   cat.classList.add('cradling');
 
   function reset() {
@@ -35,12 +41,19 @@ export function mouseCatch(
     cat.dataset.mouth='smile';
   }
 
-  function frame(t:number) {
+  // A busy browser can deliver the next frame hundreds of milliseconds
+  // late. Keep the two paws and the mouse on one bounded clock so no part
+  // of the catch disappears in a single jump. Pointer input stays live.
+  let last=0, t=0;
+  function frame(elapsed:number) {
+    t+=Math.min(64,Math.max(0,elapsed-last));
+    last=elapsed;
     const escape=t-freeAt;
     const beat=escape>=0 ? 'escape' : t>=wiggleAt ? 'wiggle' : t>=540 ? 'caught' : 'scoop';
     if (runner.dataset.play!==beat) {
       runner.dataset.play=beat;
       if (beat==='caught' || beat==='escape') flickEars(cat);
+      if (beat==='caught')bond('caught');
       if (beat==='escape') cat.dataset.mouth='chirp';
       cat.dataset.mood=beat==='escape' ? 'missed' : beat==='caught' ? 'caught' : 'watch';
     }

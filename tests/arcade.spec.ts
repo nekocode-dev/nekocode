@@ -4,7 +4,7 @@ async function game(page:Page,name:string){
   await page.goto('/');
   await page.locator('.book-launch').click();
   await page.locator('[data-sheet=arcade]').click();
-  await expect(page.locator('[data-game]')).toHaveCount(10);
+  await expect(page.locator('[data-game]')).toHaveCount(15);
   await page.locator('[data-game="'+name+'"]').click();
   await expect(page.locator('.arc-board.'+name)).toBeVisible();
 }

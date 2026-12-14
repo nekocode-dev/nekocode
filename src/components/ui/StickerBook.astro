@@ -1,6 +1,7 @@
 ---
 import { stickers, stickerPath } from '@/scripts/stickers';
 import '@/styles/book.css';
+import '@/styles/garden.css';
 import '@/styles/arcade.css';
 import '@/styles/mumo.css';
 import '@/styles/arcade-mouse.css';
@@ -34,6 +35,10 @@ import '@/styles/arcade-studio.css';
           </a>
         )}
       </div>
+      <button type="button" class="garden-invite" data-garden>
+        <img width="82" height="54" src="/assets/cozy/sleep.webp" loading="lazy" alt="" />
+        <span>Visit Neko’s garden<small>Rain, sunshine &amp; tiny stories</small></span><b aria-hidden="true">→</b>
+      </button>
       <button type="button" class="arc-invite" data-adventure="hide"><img width="38" height="26" src="/assets/arcade/mouse.webp" loading="lazy" alt="">Meet Mumo · Hide &amp; Squeak →</button>
       <div class="book-bottom">
         <span data-storage>Saved on this device</span>
@@ -73,10 +78,15 @@ import '@/styles/arcade-studio.css';
         <button type="button" data-call>Call Neko</button>
         <button type="button" data-mumo hidden><img src="/assets/arcade/mouse.webp" width="28" height="18" alt="" loading="lazy"/>Call Mumo</button>
       </div>
+      <button type="button" class="garden-invite" data-garden>
+        <img width="52" height="45" src="/assets/cozy/umbrella.webp" loading="lazy" alt=""/>
+        <span>Garden &amp; stories<small data-friends></small></span><b aria-hidden="true">→</b>
+      </button>
       <button type="button" hidden class="arc-invite" data-adventure="stars" data-night-invite>Connect the fireflies →</button>
       <p class="book-note" id="yarn-tip">Drag the yarn to tease Neko. Hold it close for a game of catch!</p>
       <p class="book-note" data-call-tip>Call Neko to play at the bottom of the page.</p>
     </div>
+    <div data-leaf="garden" hidden></div>
     <div data-leaf="arcade" hidden></div>
     <div data-leaf="card" hidden>
       <canvas width="1440" height="960" aria-label="Your NekoCode postcard with the stickers you collected" role="img"></canvas>

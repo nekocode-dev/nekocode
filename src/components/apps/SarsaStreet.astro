@@ -1,6 +1,7 @@
 ---
 import { art, gameTitle } from '@/data/sarsa';
 import PaperWave from '@/components/ui/PaperWave.astro';
+import Cameo from '@/components/ui/Cameo.astro';
 
 const scene = art + 'scene/';
 // The source stage in Sarsa is 1848 × 853. Keep the counter in front of both cooks.
@@ -79,6 +80,7 @@ const visitors = [
     </div>
     <audio preload="none" loop src={art+'theme.mp3'}></audio>
     <span class="sr-only" role="status"></span>
+    <Cameo scene="sarsa" />
     <PaperWave />
   </div>
   <a href="#gameplay" class="go">

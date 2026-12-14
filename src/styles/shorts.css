@@ -1,0 +1,35 @@
+/* A short uses a 100 × 50 stage. Its em is one unit, shared by every actor
+   until the original peek rig establishes its own head-width coordinates. */
+.short-film {
+  position:absolute; inset:0; overflow:hidden; isolation:isolate;
+  container-type:inline-size; pointer-events:none; user-select:none;
+}
+.short-film .short-stage {
+  position:absolute; inset:0; font-size:1cqw; line-height:1; transform-origin:50% 100%;
+  filter:drop-shadow(0 .45em .36em #421b2b40);
+}
+.short-stage > * {
+  position:absolute; display:block; bottom:0; left:0;
+  transform-origin:50% 100%; translate:-50% 0;
+}
+.short-stage > img {height:auto; max-width:none}
+.short-stage .short-head {width:0; height:0}
+.short-stage .neko-face {--tilt:0deg; --look-x:0%; --look-y:0%; transition:none}
+.short-stage .neko-face :is(.mouth,.open-eye,.gaze,.pupil,.happy-lid,.glint) {
+  animation:none; transition:none;
+}
+.short-stage .neko-face .happy-lid {transform:none}
+.short-stage .neko-face .mouth[data-pose=smile] {opacity:1}
+.short-stage .mumo {bottom:-1px; --my:-.66}
+.short-stage .short-arm {translate:-50% 100%;transform-origin:50% 0}
+.short-stage .short-tail {translate:-20% 0; transform-origin:20% 100%}
+.short-stage .short-ball {translate:-50% 50%; transform-origin:50% 50%}
+.short-stage .short-feather {translate:-50% 65%; transform-origin:50% 65%}
+.short-stage .short-costume {width:70%; bottom:45%; left:30%; transform-origin:center bottom}
+.short-stage .short-sign img {width:100%; display:block}
+.short-stage .short-sign strong {
+  position:absolute;inset:6% 6% 32%;text-align:center;
+  display:grid;place-items:center;
+  color:#441c17; font:900 4em/.9 'Baloo 2',sans-serif;
+  text-shadow:0 .06em #ffedb0;
+}

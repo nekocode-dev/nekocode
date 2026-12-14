@@ -4,8 +4,14 @@ import { quiz, dip, shell } from './products';
 import { stars, cafe, bookmark } from './studio';
 import { mouseLook } from '../mouse';
 import { booth } from './booth';
+import { laser, bubbles, trap, plane, nap } from './toys';
 
 const games=[
+  ['laser','Laser pointer','/assets/cozy/laser.webp',laser],
+  ['bubbles','Bubble trouble','/assets/cozy/bubble.webp',bubbles],
+  ['trap','Cat trap','/assets/cozy/loaf.webp',trap],
+  ['plane','Paper pilot','/assets/cozy/plane.webp',plane],
+  ['nap','Don’t wake Neko','/assets/cozy/sleep.webp',nap],
   ['hide','Hide & Squeak','mouse',hunt],
   ['decoy','The other mouse','arrow',decoy],
   ['dip','One more dip','bottle',dip],
@@ -35,13 +41,17 @@ export function openArcade(host:HTMLElement,initial:string|undefined,postcard:()
         const button=document.createElement('button');
         button.type='button';
         button.dataset.game=key;
-        button.innerHTML='<img alt="" src="'+art(icon)+'"><span>'+label+'</span>';
+        button.innerHTML='<img alt="" src="'+(icon.startsWith('/')?icon:art(icon))+'"><span>'+label+'</span>';
         button.onclick=()=>show(key);
         if(memory('win.'+key))button.classList.add('played');
         grid.append(button);
       }
       host.append(grid);
-      if(selected)grid.querySelector<HTMLButtonElement>('[data-game="'+selected+'"]')?.focus({preventScroll:true});
+      if(selected){
+        const previous=grid.querySelector<HTMLButtonElement>('[data-game="'+selected+'"]');
+        previous?.focus({preventScroll:true});
+        previous?.scrollIntoView({block:'nearest'});
+      }
       return;
     }
     const [name,title,,run]=game;

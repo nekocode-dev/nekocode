@@ -1,3 +1,4 @@
+import { bond, friends } from './cozy/bond';
 import { visitors } from './visitor';
 import { setupYarn } from './yarn';
 import { bounce, collected, crownGoal, earn, resetStickers, stickers, stickerPath, type Sticker } from './stickers';
@@ -94,15 +95,38 @@ async function enterArcade(game?:string){
     if(id===visit)host.textContent='The arcade could not load. Try opening this tab again.';
   }
 }
+async function openGarden(){
+  const host=find('[data-leaf=garden]');
+  const id=visit;
+  host.textContent='Opening the garden…';
+  try{
+    const { garden }=await import('./cozy/garden');
+    if(id!==visit||!book.open)return;
+    closeAdventure=garden(host,()=>{select('play');find('[data-leaf=play] [data-garden]').focus({preventScroll:true})});
+  } catch {
+    if(id===visit)host.textContent='The garden could not load. Reopen the book to try again.';
+  }
+}
+function updateFriends(){
+  const {neko,mumo}=friends();
+  find('[data-friends]').textContent='Neko feels '+neko+' · Mumo feels '+mumo;
+}
+window.addEventListener('friends-change',updateFriends);
+book.querySelectorAll<HTMLButtonElement>('[data-garden]').forEach(btn=>btn.onclick=()=>{
+  stopToy();
+  select('garden');
+});
 function select(leaf:string,game?:string) {
   leaveArcade();
   page=leaf;
   news.textContent='';
   find('[data-confirm]').hidden=true;
-  tabs.forEach(tab=>tab.setAttribute('aria-pressed',String(tab.dataset.sheet===leaf)));
+  tabs.forEach(tab=>tab.setAttribute('aria-pressed',String(tab.dataset.sheet===(leaf==='garden'?'play':leaf))));
   book.querySelectorAll<HTMLElement>('[data-leaf]').forEach(panel=>panel.hidden=panel.dataset.leaf!==leaf);
   book.scrollTop=0;
+  if(leaf==='garden')void openGarden();
   if(leaf==='play') {
+    updateFriends();
     if(document.documentElement.hasAttribute('data-studio-crown'))news.textContent='Neko wears your crown!';
     const disabled=motion.matches || !document.querySelector('[data-paw-toggle][aria-pressed="true"]');
     find('[data-call]').hidden=disabled;
@@ -176,16 +200,28 @@ function toggleGarden(){
 light.onclick=toggleGarden;
 let patTimer=0, throws=0;
 const resetYarn=setupYarn(mat,find('[data-toss]'),motion,(caught)=>{
+  bond('play');
   throws++;
   if(throws%3===0) toggleGarden();
   else caption.textContent=(caught?'Neko got it!':'Nice toss!')+' · '+throws;
 });
+let strokes=0;
 function pat(){
+  bond('pat');
+  if(!cat.classList.contains('loved'))strokes=0;
+  if(++strokes===3 && !motion.matches){
+    strokes=0;
+    cat.querySelectorAll<HTMLElement>('.catch-paw').forEach((paw,i)=>{
+      paw.animate([{translate:'0 0'},{translate:'0 -18%',rotate:i?'7deg':'-7deg'},
+        {translate:'0 2%',scale:(i?'-1.1':'1.1')+' .88'},{translate:'0 0'}],
+        {duration:500,iterations:3,delay:i*250,easing:'ease-in-out'});
+    });
+  }
   clearTimeout(patTimer);
   cat.classList.add('loved');
   bounce(find('.reward-heart'));
-  patTimer=window.setTimeout(()=>cat.classList.remove('loved'),1100);
-  caption.textContent='Right between the ears!';
+  patTimer=window.setTimeout(()=>cat.classList.remove('loved'),strokes?1250:1800);
+  caption.textContent=strokes===0?'One tiny batch of biscuits!':strokes===2?'One more pat?':'Right between the ears!';
   earn('neko');
 }
 find('.pat').onclick=pat;
@@ -208,9 +244,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopToy()})
 
 function openFromLink(){
   const hash=location.hash;
-  if(hash!=='#neko-arcade'&&hash!=='#hide-and-squeak')return;
+  if(hash!=='#neko-garden'&&hash!=='#neko-arcade'&&hash!=='#hide-and-squeak')return;
   if(!book.open)launcher.click();
   stopToy();
+  if(hash==='#neko-garden')return select('garden');
   select('arcade',hash==='#hide-and-squeak'?'hide':undefined);
 }
 window.addEventListener('hashchange',openFromLink);

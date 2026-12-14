@@ -3,6 +3,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import NavBar from '@/components/nav/NavBar.astro';
 import Footer from '@/components/nav/Footer.astro';
 import PaperWave from '@/components/ui/PaperWave.astro';
+import Cameo from '@/components/ui/Cameo.astro';
 import Burst from '@/components/ui/Burst.astro';
 import StudioIcon from '@/components/ui/StudioIcon.astro';
 import ProductQuestions from '@/components/apps/ProductQuestions.astro';
@@ -131,6 +132,7 @@ const hens = [0,1,2,3,4,5,7,9];
           <output aria-live="polite">0 of 8 discovered</output>
           <button type="button" data-reset disabled>Start over</button>
         </div>
+        <Cameo scene="chickubo" />
       </div>
     </section>
     <ProductQuestions questions={questions} title="Farm questions" />

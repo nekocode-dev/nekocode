@@ -1,0 +1,25 @@
+---
+import '@/styles/cameos.css';
+
+interface Props { scene: 'sarsa' | 'chickubo' | 'blukee' | 'beanbop' | 'lost' }
+const { scene } = Astro.props;
+const labels = {
+  sarsa: 'Serve a secret customer',
+  chickubo: 'Lead the chick parade',
+  blukee: 'Stack a block',
+  lost: 'Find the missing zero',
+  beanbop: ''
+};
+---
+<div data-cameo={scene} data-no-paws hidden>
+  <div class="cameo-stage" aria-hidden="true"></div>
+  {scene !== 'beanbop' &&
+    <button class="cameo-key" type="button">
+      {scene==='sarsa' && <img alt="" width="46" height="46" src="/assets/cozy/coin.webp" />}
+      <span>{labels[scene]}</span>
+    </button>}
+  <span class="sr-only" aria-live="polite" data-cameo-note></span>
+</div>
+<script>
+  import '@/scripts/cameos';
+</script>

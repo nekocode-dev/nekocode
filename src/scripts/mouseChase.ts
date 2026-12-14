@@ -1,3 +1,4 @@
+import { bond, friends } from './cozy/bond';
 import { ease } from './ledge';
 import { mouse } from './mouse';
 import { arc, flickEars, nextScene, playTogether, toys, type Scene } from './mouseScenes';
@@ -23,14 +24,17 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
   const width = parseFloat(getComputedStyle(cat).fontSize);
   const size = actor.offsetWidth;
   const bodyCenter = actor.offsetHeight / 2;
+  const mind=friends();
+  runner.dataset.temper=mind.mumo;
+  const shy=mind.mumo==='cautious', brave=mind.mumo==='bold';
   const side = Math.random() < .5 ? 1 : -1;
   const screenX = (s:number) => side === 1 ? view.left+s : view.right-s;
   const perch = Math.min(view.height*.34, width*(.85 + Math.random()*.48));
   const high = scene==='leap' || scene==='perch' || scene==='hide';
   // Leave a full beat on the ground for a touch grab after the high peek.
-  const pause = high ? 2920 : 2050 + Math.random()*470;
+  const pause = (high ? 2920 : 2050 + Math.random()*470) + (shy?330:brave?-140:0);
   let approachUntil = 0;
-  const first = view.width*.18;
+  const first = view.width*(shy?.155:brave?.205:.18);
   const ambush = Math.min(view.width*.44, first+width*.68);
   const second = view.width-first;
   const landing = Math.min(ambush+width*.78, second-size*.6);
@@ -55,11 +59,16 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
     return {x, y:view.bottom-bodyCenter-rise};
   }
 
+  // Glance at the cat before committing. Bold visitors step in; wary ones
+  // sniff from farther away and break eye contact when the pointer rushes in.
+  function sniff(t:number){
+    return (brave?1:shy?-1:0)*size*.19*arc(t/470);
+  }
   function sneak(t:number) {
     const enter = ease(t/960);
     const brake = ease((t-960)/380);
     const fake = scene==='tag' ? Math.sin(Math.PI*brake)*Math.min(first*.42,size*.42) : 0;
-    const s = -size+(first+size)*enter-fake;
+    const s = -size+(first+size)*enter-fake+sniff(t-1400);
     const rise = scene==='switchback' ? size*.58*arc((t-650)/460) : 0;
     together.present(s,rise);
     const aim = pose(s,rise,-4-10*brake,enter<1 || fake>0,.06*arc((t-950)/260));
@@ -87,11 +96,14 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
       // Nose first, a cautious retreat, then a second look and a bound down.
       const t = time-start;
       if (!high) return sneak(t);
-      const sniff = -.56 + .62*ease(t/410) - .18*ease((t-620)/185) + .27*ease((t-850)/320);
+      const peek = -.56 + .62*ease(t/410) - .18*ease((t-620)/185) + .27*ease((t-850)/320);
       const drop = Math.min(1,Math.max(0,(t-1370)/530));
-      const s = size*sniff + (first-size*sniff)*ease(drop);
+      const s = size*peek + (first-size*peek)*ease(drop)+sniff(t-2090);
       const rise = perch*(1-drop*drop) + size*.22*4*drop*(1-drop);
-      actor.style.setProperty('--my', t<830 ? '-1' : '.7');
+      if(time>=approachUntil){
+        actor.style.setProperty('--my', t<830 || t>2050 ? '-1' : '.7');
+        actor.style.setProperty('--mx', t<830&&shy?'-1':'1');
+      }
       return pose(s,rise,-14+12*ease(t/720)+11*Math.sin(drop*Math.PI),
         drop>0 && drop<1,.12*Math.sin(Math.PI*ease((t-1900)/135)));
     }
@@ -179,9 +191,23 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
     if (tap ? now-lastTap>220 : now-lastHover>1400 && now-lastTap>800) {
       if (tap) {
         lastTap=now;
+        bond('greet');
         flickEars(cat);
+        // A greeting belongs to both of them. If the mouse gets lots of
+        // attention, Neko tries to get in the way with a little double peek.
+        if(!swipes && friends().neko==='jealous'){
+          cat.querySelector('.neko-bob')!.animate([
+            {translate:'0 0'},{translate:'0 -.061em',rotate:'-6deg'},
+            {translate:'0 .01em'},{translate:'0 -.082em',rotate:'5deg'},{translate:'0 0'}
+          ],{duration:670,easing:'ease-in-out'});
+          actor.querySelector('.mm-face')!.animate([{rotate:'0deg'},{rotate:'-16deg'},{rotate:'0deg'}],{duration:425,delay:210});
+        }
         runner.querySelector('.mumo-hello')?.remove();
-      } else lastHover=now;
+      } else {
+        lastHover=now;
+        // Anticipate a grab without moving the hit area out from under a finger.
+        actor.querySelector('.mm-near')!.animate([{rotate:'0deg'},{rotate:shy?'22deg':'-14deg'},{rotate:'0deg'}],{duration:350});
+      }
       const icon = document.createElement('img');
       icon.src='/assets/studio/neko-'+(tap?'heart':'spark')+'.webp';
       icon.className='mumo-hello';
@@ -214,6 +240,7 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
       if (gap > width*.82) return;
       launch = time;
       swipes++;
+      if(swipes===1 && scene==='snack')bond('rest');
       if (!chase) {
         if (scene==='tag' || scene==='yarn') strike(scene==='tag' ? 'tag' : 'bat');
         return;

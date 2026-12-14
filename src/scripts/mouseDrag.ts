@@ -1,3 +1,4 @@
+import { bond, friends } from './cozy/bond';
 import { ease } from './ledge';
 import { catchesMumo, mouseCatch } from './mouseCatch';
 import { arc, flickEars } from './mouseScenes';
@@ -78,6 +79,7 @@ export function mouseDrag(
     if (!grab) return;
     takeControl();
     flickEars(cat);
+    bond('mouse');
     setPhase('held',performance.now());
     nextSwipe=began+380;
     vx=vy=tilt=0;
@@ -155,7 +157,8 @@ export function mouseDrag(
     facing=cross ? -away : away;
     const edge=facing===1 ? view.right-radius*1.45 : view.left+radius*1.45;
     toX=cross ? x+facing*Math.max(0,Math.abs(x-center())-w*.59) : edge;
-    duration=clamp(Math.abs(toX-x)/(w*2.4)*1000,360,2200);
+    const {alert,trust}=friends();
+    duration=clamp(Math.abs(toX-x)/(w*(2.4+.6*alert-.24*trust))*1000,360,2200);
   }
 
   function target(time:number):Cursor {
@@ -224,12 +227,13 @@ export function mouseDrag(
       cat.classList.add('engaged');
       if (!free || Math.abs(x-center())>w*.79) return;
       if (phase==='held' && time>=nextSwipe) {
-        nextSwipe=time+1450;
+        nextSwipe=time+1260+Math.random()*390-180*friends().drive;
         strike('tease');
       }
       if (phase!=='run' || time-began<300) return;
       if (catchesMumo()) return scoop(time);
       strike();
+      bond('escape');
       setPhase('dodge',time);
       cross=(center()-x)*facing>0;
       duration=cross ? 740 : 465;
