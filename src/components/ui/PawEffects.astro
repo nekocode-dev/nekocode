@@ -35,7 +35,7 @@ const heart = '/assets/studio/neko-heart.webp';
   <div class="idle-reach"><div class="limb"></div></div>
   {['left','right'].map(side => (
     <div class="grip-shift">
-      <img class="grip" data-cheek={side} src={`/assets/studio/neko-grip-${side}.webp`} alt="" />
+      <img class="grip" data-cheek={side} src="/assets/studio/neko-pads.webp" alt="" />
     </div>
   ))}
 </template>
@@ -354,7 +354,7 @@ const heart = '/assets/studio/neko-heart.webp';
   .grip {
     /* Anchor the toes below the viewport so even the outer pads meet the edge. */
     position: absolute; z-index: 1; width: .32em; max-width: none;
-    left: -.63em; bottom: -.064em; transform-origin: center bottom;
+    left: -.63em; bottom: -.037em; transform-origin: center bottom;
     filter: drop-shadow(0 2px 2px #30151144);
     animation: hook-paw var(--peek-time) ease-in-out both;
     transition: translate .105s ease-in-out;
@@ -365,7 +365,7 @@ const heart = '/assets/studio/neko-heart.webp';
   .idle[data-swat="right"] .grip[data-cheek="right"] { translate: 0 100%; }
   .idle-reach {
     position: absolute; z-index: 2; display: none; width: 0; height: 0;
-    --size: .35em; --pad: calc(var(--size) * .41); --length: 1.6em;
+    --size: .35em; --pad: calc(var(--size) * .62); --length: 1.6em;
   }
   .idle[data-swat] .idle-reach { display: block; }
   .idle-reach .limb { top: calc(-1 * var(--pad)); }
@@ -412,6 +412,16 @@ const heart = '/assets/studio/neko-heart.webp';
     content: ""; position: absolute; width: 100%; background: var(--sprite) center top / 100% auto no-repeat;
   }
   .limb::before { height: var(--size); animation: curl-toes .218s var(--impact-time) step-end; }
+  /* The heel of the front-facing paw meets the target. Keep the wrist
+     anchored while the pads squash, including when a side peek swipes. */
+  .idle-reach, .paw-tap.facing { --sprite: url('/assets/studio/neko-reach.webp'); }
+  .idle-reach .limb::before, .paw-tap.facing .limb::before {
+    transform-origin:50% 96%;animation:press-beans .26s var(--impact-time) ease-out;
+  }
+  @keyframes press-beans {
+    28% { transform:scale(1.11,.86); }
+    63% { transform:scale(.97,1.04); }
+  }
   @keyframes curl-toes {
     from, to { background-image: var(--closed-paw,var(--sprite)); }
   }

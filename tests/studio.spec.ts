@@ -28,23 +28,23 @@ test('catalogs show their own artwork, product routes and working secondary link
   }
 });
 
-test('collaboration icons and contact links match their topics', async ({page}) => {
+test('the solo developer cards lead to games, apps and Paper pilot', async ({page}) => {
   await page.goto('/team/');
-  await page.getByRole('link',{name:'Work with us'}).click();
-  await expect(page).toHaveURL(/#collaborate$/);
-  for(const icon of ['contract','open-source','consulting']) {
-    const image = page.locator('.way.'+icon+' img');
+  await page.getByRole('link',{name:'See what I build'}).click();
+  await expect(page).toHaveURL(/#projects$/);
+  await expect(page.locator('.intro-copy')).toContainText('solo developer');
+  await expect(page.locator('body')).not.toContainText(/collaborat|consulting|contract work/i);
+  await expect(page.locator('a[href*="github.com"]')).toHaveCount(0);
+  for(const [icon,href] of [['offline-games','/games/'],['everyday-apps','/apps/'],['paper-pilot','/#paper-pilot']]){
+    const card=page.locator('.project.'+icon);
+    await expect(card).toHaveAttribute('href',href);
+    const image=card.locator('img');
     await expect(image).toHaveAttribute('src','/assets/studio/'+icon+'.webp');
     await image.scrollIntoViewIfNeeded();
-    await image.evaluate((el:HTMLImageElement) => el.decode());
+    await image.evaluate((el:HTMLImageElement)=>el.decode());
   }
-  await expect(page.locator('a[href*="github.com"]')).toHaveCount(0);
-  for(const [icon,subject] of [['contract','Project Inquiry'],['open-source','Collaboration'],['consulting','Consulting']]) {
-    await page.locator('.way.'+icon).click();
-    await expect(page.locator('#subject')).toHaveValue(subject);
-    await expect(page.locator('a[href*="github.com"]')).toHaveCount(0);
-    await page.goBack();
-  }
+  await page.getByRole('link',{name:/Fly with Mumo/}).click();
+  await expect(page.getByRole('heading',{name:'Paper pilot'})).toBeVisible();
 });
 
 test('contact form submits once to a stub and keeps the message on failure', async ({page}) => {
@@ -55,14 +55,15 @@ test('contact form submits once to a stub and keeps the message on failure', asy
     if(calls.length===1) return route.abort();
     return route.fulfill({status:200,body:'ok'});
   });
-  await page.route('**/contact/?topic=project', async route => {
+  await page.route('**/contact/?topic=feedback', async route => {
     const response = await route.fetch();
     const body = (await response.text()).replace(/data-endpoint(?:="[^"]*")?/, 'data-endpoint="'+stub+'"');
     await route.fulfill({response,body});
   });
-  await page.goto('/contact/?topic=project');
+  await page.goto('/contact/?topic=feedback');
+  await expect(page.locator('#subject')).not.toContainText(/project inquiry|collaboration|consulting/i);
   await expect(page.locator('form')).toHaveAttribute('data-endpoint',stub);
-  await expect(page.locator('#subject')).toHaveValue('Project Inquiry');
+  await expect(page.locator('#subject')).toHaveValue('Feedback');
   await page.locator('#name').fill('Demo');
   await page.locator('#email').fill('demo@example.com');
   await page.locator('#message').fill('Example inquiry');
@@ -72,7 +73,7 @@ test('contact form submits once to a stub and keeps the message on failure', asy
   await page.locator('#submit-btn').click();
   await expect(page.locator('#form-status')).toHaveAttribute('data-state','success');
   expect(calls.length).toBe(2);
-  expect(calls[1].subject).toBe('Project Inquiry');
+  expect(calls[1].subject).toBe('Feedback');
   expect(calls[1].form_loaded_at).toMatch(/^\d+$/);
   expect(calls[1]).not.toHaveProperty('website_url');
   await expect(page.locator('#message')).toHaveValue('');

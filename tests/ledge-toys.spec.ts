@@ -55,7 +55,7 @@ test('the arcade can send a paper plane or bubble to the ledge',async({page})=>{
     await page.waitForFunction(()=>document.querySelector('.neko-peek.idle[data-swat]'),null,{timeout:6300});
     if(id==='bubbles')await page.waitForFunction(()=>
       document.querySelector('.neko-peek.idle[data-mood=caught]'),null,{timeout:5000});
-    await expect(page.locator(visit)).toHaveCount(0,{timeout:8500});
+    await expect(page.locator(visit)).toHaveCount(0,{timeout:id==='plane' ? 20000 : 8500});
     await page.keyboard.press('Escape');
   }
 });

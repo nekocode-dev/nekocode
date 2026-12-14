@@ -62,7 +62,7 @@ export function booth(s:Stage){
       const scenery=game==='shell'?'/assets/projects/chickubo/farm.webp':
         game==='dip'?'/assets/projects/sarsa/vendor-small.webp':'/assets/stickers/'+(game==='stars'?'night':'morning')+'.webp';
       const [bg,body,paw,rodent,cheer,bird,heart,mark,toy]=await Promise.all([
-        scenery,neko('peek'),neko('grip-left'),art(game==='decoy'?'dash':'mouse'),art(game==='shell'?'bound':'cheer'),chick,neko('heart'),neko('question'),prop
+        scenery,neko('peek'),neko('pads'),art(game==='decoy'?'dash':'mouse'),art(game==='shell'?'bound':'cheer'),chick,neko('heart'),neko('question'),prop
       ].map(load));
       if(s.signal.aborted||id!==turn)return;
       frames.forEach((frame,i)=>{

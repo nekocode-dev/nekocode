@@ -118,20 +118,20 @@ html[data-studio-crown] .play-cat .reward-heart { left:69%; }
 .toy-reach { position:absolute; inset:0 0 19%; z-index:3; overflow:hidden; pointer-events:none; }
 .toy-reach i {
   position:absolute; top:0; left:0; width:var(--paw); height:calc(var(--paw) * 2.91667);
-  transform-origin:50% calc(var(--paw) * .42); visibility:hidden;
+  transform-origin:50% calc(var(--paw) * .62); visibility:hidden;
 }
 .toy-reach i::before {
   content:''; position:absolute; inset:calc(var(--paw) - 1px) 0 0;
-  background:url('/assets/studio/paw.webp?v=plum') center bottom/100% auto no-repeat;
+  background:url('/assets/studio/neko-reach.webp') center bottom/100% auto no-repeat;
 }
 .toy-reach i::after {
   content:''; display:block; height:var(--paw);
-  background:url('/assets/studio/paw.webp?v=plum') center top/100% auto no-repeat;
+  background:url('/assets/studio/neko-reach.webp') center top/100% auto no-repeat;
 }
 .playmat[data-paw] .toy-reach i:first-child,.playmat[data-paw="both"] .toy-reach i { visibility:visible; }
 .playmat[data-paw="both"] .toy-reach { z-index:5; }
 .playmat[data-paw="both"] .yarn { cursor:default; }
-.playmat[data-grip] .toy-reach i::after { background-image:url('/assets/studio/paw-press.webp'); }
+.playmat[data-grip] .toy-reach i::after { transform-origin:center bottom; transform:scale(1.04,.92); }
 .playmat[data-paw="both"] .catch-paw,
 .playmat[data-paw="left"] .catch-paw:not(.right),.playmat[data-paw="right"] .catch-paw.right {
   transform:translateY(-12%) scale(.84,.5); opacity:0;

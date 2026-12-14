@@ -31,7 +31,7 @@
 .flash-word{position:absolute;top:6%;right:5%;width:54%;text-align:center;font-weight:810;line-height:1.04;font-size:5cqw;padding:3.1cqw 1cqw;background:white;border:2px solid;rotate:3deg;border-radius:12px;box-shadow:0 3px #653762}
 .answers{position:absolute;inset:auto 5% 6%;height:24%;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:3%}
 .answers button{position:relative;background:#fff9ed;border:2px solid;box-shadow:0 3px;border-radius:15px;font-weight:780;font-size:clamp(15px,4cqw,20px)}
-.answers button.tip:after{content:'';position:absolute;right:5%;top:-43%;width:10cqw;aspect-ratio:1;background:url('/assets/studio/neko-grip-left.webp') center/contain no-repeat}
+.answers button.tip:after{content:'';position:absolute;right:5%;top:-43%;width:10cqw;aspect-ratio:1;background:url('/assets/studio/neko-pads.webp') center/contain no-repeat}
 .answers button.tip{background:#ffdc6f}
 .answers button.right-answer{background:#afecb3}
 @media(prefers-reduced-motion:no-preference){

@@ -125,7 +125,7 @@ export function mouseDrag(
   }
 
   actor.addEventListener('pointerdown',e=>{
-    if (!e.isPrimary || e.button!==0 || grab || phase==='gone') return;
+    if (!e.isPrimary || e.button!==0 || grab || phase==='gone' || runner.dataset.laser==='held') return;
     e.preventDefault();
     actor.setPointerCapture(e.pointerId);
     const box=body.getBoundingClientRect();

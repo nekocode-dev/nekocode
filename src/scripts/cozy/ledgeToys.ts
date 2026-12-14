@@ -1,7 +1,9 @@
 import { ease } from '../ledge';
 import { flickEars, arc } from '../mouseScenes';
 import { choose, friends } from './bond';
-import { onArrival, flight } from './flights';
+import { laserDrag } from './laserDrag';
+import { onArrival, bubbleRescue } from './flights';
+import { paperFlight } from './paperFlight';
 
 export const ledgeToys=['laser','bubble','plane'] as const;
 export type Toy=typeof ledgeToys[number];
@@ -38,33 +40,19 @@ export type ToyStage={
   width:number;size:number;first:number;ambush:number;second:number;farEdge:number;floor:number;
   screenX:(s:number)=>number;
   pose:(s:number,rise:number,tilt:number,running:boolean,squash?:number,facing?:number)=>Point;
-  prop:(x:number,rise:number,tilt:number,scale?:number)=>void;
-  swat:(hit:boolean)=>boolean;
+  prop:(x:number,rise:number,tilt:number,scale?:number,facing?:number)=>void;
+  swat:(hit:boolean|'laser')=>boolean;
 };
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(v,max));
 
 function laser(stage:ToyStage){
   const {runner,actor,cat,width:w,size,first,ambush,floor,screenX,pose,swat}=stage;
-  const dot=runner.querySelector<HTMLElement>('.ledge-dot')!;
-  const pen=runner.querySelector<HTMLElement>('.ledge-prop')!;
+  const control=laserDrag(stage);
+  const aim=control.carry;
   const dir=screenX(1)>screenX(0)?1:-1;
   const mood=friends();
   const wins=Math.random()<.55+mood.drive*.25-mood.alert*.2;
   const pace=mood.mumo==='bold'?.91:mood.mumo==='cautious'?1.12:1;
-  // Aim the painted pen around its back cap where Mumo holds it. Local
-  // coordinates run from the entrance edge towards the other side.
-  function aim(s:number,h:number,x:number,y:number,glow:number,look=1){
-    const grip=s+look*size*.23, lift=h+size*.123;
-    const angle=Math.atan2(lift-y,Math.max(1,(x-grip)*look));
-    pen.style.transformOrigin='0 50%';
-    pen.style.transform='translate('+screenX(grip)+'px,'+(-lift)+'px) translateY(50%) scaleX('+(dir*look)+') rotate('+angle+'rad)';
-    pen.style.visibility='visible';
-    dot.style.opacity=String(glow);
-    dot.style.transform='translate('+screenX(x)+'px,'+(-y)+'px) translate(-50%,50%)';
-    actor.style.setProperty('--my',String(clamp((lift-y)/size,-1,1)));
-    actor.style.setProperty('--mx','1');
-    return {x:screenX(x),y:floor-y};
-  }
   const start=ambush+w*.46;
   const left=Math.max(first+size*.94,ambush-w*.54);
   const right=Math.min(2*ambush-w*.15,ambush+w*(1.03+Math.random()*.32));
@@ -76,6 +64,8 @@ function laser(stage:ToyStage){
     aim(s,rise,start,low,0);
   }
   function play(t:number){
+    const direct=control.play(t);
+    if(direct)return direct;
     const time=t-last;
     const inReach=()=>Math.abs(dir*(cat.getBoundingClientRect().left-screenX(0))-target)<w*.8;
     // Hold the speck still until the free paw commits. Slip away just
@@ -124,7 +114,7 @@ function laser(stage:ToyStage){
     }
     return point;
   }
-  return {arrival,play,follow:()=>phase>0 && swung<0};
+  return {arrival,play,control,follow:()=>control.active?control.follow():phase>0 && swung<0};
 }
 
 export function toyRoutine(kind:Toy,base:Omit<ToyStage,'prop'|'swat'>){
@@ -132,33 +122,34 @@ export function toyRoutine(kind:Toy,base:Omit<ToyStage,'prop'|'swat'>){
   const sprite=runner.querySelector<HTMLElement>('.ledge-prop')!;
   const direction=screenX(1)>screenX(0)?1:-1;
   sprite.style.width=size*(kind==='plane'?1.53:kind==='bubble'?1.09:.63)+'px';
-  let free=false,request:'bat'|'miss'|undefined;
+  let free=false,request:'bat'|'miss'|'laser'|undefined;
   const stage:ToyStage={
     ...base,
-    prop(x,rise,angle,scale=1){
+    prop(x,rise,angle,scale=1,facing=1){
       sprite.style.visibility='visible';
-      sprite.style.transform='translate('+screenX(x)+'px,'+(-rise)+'px) translateX(-50%) scaleX('+direction+') rotate('+angle+'deg) scale('+scale+')';
+      sprite.style.transform='translate('+screenX(x)+'px,'+(-rise)+'px) translateX(-50%) scaleX('+(direction*facing)+') rotate('+angle+'deg) scale('+scale+')';
     },
     swat(hit){
       if(!free || request)return false;
-      request=hit?'bat':'miss';return true;
+      request=hit==='laser'?'laser':hit?'bat':'miss';return true;
     }
   };
+  const plane=kind==='plane'?paperFlight(stage):undefined;
   const game=kind==='laser'?laser(stage):{
     arrival:(s:number,rise:number)=>onArrival(kind,stage,s,rise),
-    play:flight(kind,stage),follow:()=>false
+    play:plane?.play ?? bubbleRescue(stage),follow:plane?.follow ?? (()=>false),control:undefined
   };
   let time=0,previous=0;
   return {
-    arrival:game.arrival,
+    arrival:game.arrival,control:game.control,plane,
     play(now:number){
       if(previous)time+=clamp(now-previous,0,64);
       previous=now;
       return game.play(time);
     },
     follow:()=>!request&&game.follow(),
-    update(canStrike:boolean,strike:(kind?:'bat')=>void){
-      if(request && canStrike)strike(request==='bat'?'bat':undefined);
+    update(canStrike:boolean,strike:(kind?:'bat'|'laser')=>void){
+      if(request && canStrike)strike(request==='miss'?undefined:request);
       free=canStrike && !request;
       request=undefined;
     }

@@ -15,7 +15,7 @@ function place(el:HTMLElement,x:number,y:number){
 // The board captures one gesture at a time. Controls outside it still scroll
 // the dialog, and every action also has a button for taps or keyboard play.
 function gestures(s:Stage,handlers:{
-  start:(p:Point)=>void;
+  start:(p:Point,event:PointerEvent)=>void;
   move?:(p:Point)=>void;
   end?:(p:Point)=>void;
   cancel?:()=>void;
@@ -30,7 +30,7 @@ function gestures(s:Stage,handlers:{
     if(pointer!==undefined||!e.isPrimary||e.button!==0)return;
     pointer=e.pointerId;
     board.setPointerCapture(pointer);
-    handlers.start(point(e));
+    handlers.start(point(e),e);
   };
   board.onpointermove=e=>{if(pointer===e.pointerId)handlers.move?.(point(e))};
   board.onpointerup=e=>{
@@ -38,13 +38,15 @@ function gestures(s:Stage,handlers:{
     pointer=undefined;
     handlers.end?.(point(e));
   };
-  function cancel(e:PointerEvent){
-    if(pointer!==e.pointerId)return;
+  function cancel(e?:PointerEvent){
+    if(pointer===undefined || (e && pointer!==e.pointerId))return;
+    if(board.hasPointerCapture(pointer))board.releasePointerCapture(pointer);
     pointer=undefined;
     handlers.cancel?.();
   }
   board.addEventListener('lostpointercapture',cancel);
   board.onpointercancel=cancel;
+  window.addEventListener('blur',()=>cancel(),{signal:s.signal});
 }
 
 function sparkle(s:Stage,x:number,y:number){
@@ -91,18 +93,44 @@ function kitten(s:Stage){
 }
 
 export function laser(s:Stage){
-  s.board.innerHTML=cat+mouse+prop('laser')+'<span class="toy-dot"></span>';
-  const dot=s.find('.toy-dot'),pen=s.find('.toy-laser'),mumo=s.find('.mumo');
+  s.board.innerHTML=cat+mouse+'<span class="laser-grip">'+prop('laser')+'</span><span class="toy-dot"></span>';
+  const dot=s.find('.toy-dot'),pen=s.find('.laser-grip'),mumo=s.find('.mumo');
   const kitty=kitten(s);
   let target={x:57,y:68},count=0,stolen=false,busy=false,queued=false;
   const next:Point[]=[];
+  let grip:Point|undefined;
+  let mouseX=88,side=-1,handle={x:0,y:0},angle=0;
+  // Every new grab invalidates the former owner's motion, including a
+  // half-finished retrieval. Only one kitten reach can be in flight.
+  let turn=0;
+  const ratio=()=>s.board.clientWidth/s.board.clientHeight;
+  function mouseAt(x:number,direction:number,hop=0){
+    mouseX=x;side=direction;
+    mumo.style.left=x+'%';
+    mumo.style.scale=side+' 1';
+    mumo.style.bottom=12+hop+'%';
+  }
+  function drawPen(x:number,y:number,tilt:number,direction=side){
+    handle={x,y};
+    place(pen,x,y);
+    pen.style.transform='scaleX('+direction+') rotate('+tilt+'rad)';
+  }
+  mouseAt(mouseX,side);
+  s.board.dataset.pointer='mumo';
   function aim(p:Point){
     target={x:limit(p.x,4,96),y:limit(p.y,6,94)};
     place(dot,target.x,target.y);
-    pen.style.rotate=Math.atan2(78-target.y,93-target.x)*180/Math.PI+'deg';
+    if(!grip){
+      // Rotate the barrel around the cap at Mumo's nose, in screen pixels.
+      if((target.x-mouseX)*side < -11 && mouseX>=24 && mouseX<=76)mouseAt(mouseX,-side);
+      const cap=mouseX+side*7.7;
+      const a=Math.atan2((target.y-84)/ratio(),Math.max(4,(target.x-cap)*side));
+      drawPen(cap+side*7.5*Math.cos(a),84+7.5*ratio()*Math.sin(a),a);
+    }
     kitty.gaze(target);
   }
   async function steal(){
+    const current=turn;
     stolen=true;
     s.board.classList.add('stolen');
     s.say('Yoink! Mumo has the pointer.');
@@ -110,41 +138,51 @@ export function laser(s:Stage){
     bond('mouse');
     const start=target;
     await s.frame(510,t=>{
+      if(turn!==current)return;
       aim({x:blend(start.x,17,smooth(t)),y:blend(start.y,62,smooth(t))-21*arc(t)});
     });
+    if(turn!==current)return;
     s.mood();
     await Promise.all([
-      kitty.reach(target,()=>sparkle(s,17,62)),
+      kitty.reach(target,()=>{if(turn===current)sparkle(s,17,62)}),
       s.frame(1030,t=>{
+        if(turn!==current)return;
         const u=smooth(limit((t-.21)/.77));
         aim({x:17+59*u,y:62-36*arc(u)});
       })
     ]);
+    if(turn!==current)return;
     mumo.classList.add('joy');s.mood('puzzled');
     s.say('Mumo wins this round. Your turn again!');
     s.board.classList.remove('stolen');
     stolen=false;
   }
   async function play(p:Point,press=false){
-    if(stolen)return;
+    if(stolen || s.board.dataset.pointer==='fetch' || (press && grip))return;
     if(press&&busy){
       if(next.length<2)next.push(p);
       return;
     }
+    if(!busy && !grip)turn++;
     aim(p);
     if(busy){queued=true;return}
     busy=true;queued=false;
     s.mood();mumo.classList.remove('joy');
-    const start=target;
+    const start=target,current=turn;
     let hit=false;
     await kitty.reach(start,()=>{
+      if(current!==turn)return;
       hit=Math.hypot(start.x-target.x,start.y-target.y)<9&&start.y>30&&start.y<82;
       if(hit)sparkle(s,target.x,target.y);
       else s.mood('puzzled');
     });
-    if(++count%3===0){
-      queued=false;next.length=0;await steal();
-    }else{
+    if(current===turn && ++count%3===0){
+      if(grip){
+        s.win('laser');bond('play');s.say('Mumo wants it back! Let go to see the chase.');
+      }else{
+        queued=false;next.length=0;await steal();
+      }
+    }else if(current===turn){
       if(hit)s.mood('happy');
       s.say((hit?'Boop! Right on the dot.':'Missed by a whisker!')+(count%3===2?' Mumo is watching…':''));
       bond('play');
@@ -156,12 +194,72 @@ export function laser(s:Stage){
   function steer(p:Point){
     if(!busy||Math.hypot(p.x-target.x,p.y-target.y)>1.5)void play(p);
   }
+  function drag(p:Point){
+    if(!grip)return steer(p);
+    // Keep the light ahead of the barrel and clear of the fingertip.
+    const x=limit(p.x+grip.x,8,92),dx=(50-x)*.33;
+    const dy=-Math.sqrt(16*16-dx*dx);
+    const y=limit(p.y+grip.y,6-dy*ratio(),88);
+    angle=Math.atan2(dy,dx*side);
+    drawPen(x,y,angle);
+    steer({x:x+dx,y:y+dy*ratio()});
+  }
+  function grab(p:Point,e:PointerEvent){
+    if(!pen.contains(e.target as Node))return void play(p);
+    turn++;queued=false;next.length=0;stolen=false;
+    s.board.classList.remove('stolen');
+    s.board.dataset.pointer='held';
+    mumo.classList.remove('running','joy');
+    mumo.style.rotate='';
+    grip={x:handle.x-p.x,y:handle.y-p.y};
+    drag(p);
+    s.say('You got it! Move the light past Neko’s paws.');
+  }
+  async function fetchPen(){
+    if(!grip)return;
+    grip=undefined;
+    const current=++turn;
+    queued=false;next.length=0;
+    s.board.dataset.pointer='fetch';
+    s.say('Here comes Mumo!');
+    const from=mouseX,drop=handle;
+    // Approach the nearer cap, leaving room for Mumo even at the corners.
+    const dir=drop.x<26?-1:drop.x>74?1:drop.x>from?1:-1;
+    const to=drop.x-15.2*dir;
+    // Keep the barrel's direction independent of Mumo's mid-run turn.
+    const tilt=side===dir?angle:-Math.PI-angle;
+    const distance=Math.abs(to-from);
+    const duration=500+distance*9;
+    await s.frame(duration,t=>{
+      if(current!==turn)return;
+      const ms=t*duration,u=limit(ms/320),bounce=arc(limit((ms-320)/170));
+      const step=smooth(limit((ms-150)/(duration-150)));
+      const hop=arc(limit((step-.25)/.56));
+      const facing=step<.93?Math.sign(to-from)||dir:dir;
+      mouseAt(blend(from,to,step),facing,(distance<12?3:6)*hop);
+      mumo.classList.toggle('running',step>0&&step<1);
+      mumo.style.rotate=(-facing*12*arc(limit(ms/185)))+'deg';
+      drawPen(drop.x,blend(drop.y,84,u*u)-3*bounce,tilt*(1-smooth(u))+.08*bounce,dir);
+      kitty.gaze(handle);
+    });
+    if(current!==turn)return;
+    s.board.dataset.pointer='mumo';
+    sparkle(s,drop.x-dir*6,81);
+    mumo.classList.add('joy');
+    bond('mouse');s.mood('puzzled');
+    s.say('Mumo got it back! Grab it again.');
+    await s.frame(370,t=>{
+      if(current!==turn)return;
+      const u=smooth(t);
+      aim({x:blend(drop.x,drop.x+dir*12,u),y:84-22*u-8*arc(t)});
+    });
+  }
   const low=s.button('Sweep low',()=>play({x:target.x<50?71:18,y:64},true));
   const high=s.button('Aim high',()=>play({x:target.x<50?62:26,y:19},true));
   s.keys(k=>{if(k==='l')low.click();if(k==='h')high.click()});
-  gestures(s,{start:play,move:steer});
+  gestures(s,{start:grab,move:drag,end:()=>void fetchPen(),cancel:()=>void fetchPen()});
   aim(target);s.say('Tease Neko with the little red dot.');
-  s.help('Drag the light or press L for low and H for high. Watch Mumo after three swipes.');
+  s.help('Drag the pointer from Mumo and let go for a chase. Tap to aim, or press L for low and H for high.');
 }
 
 export function bubbles(s:Stage){
@@ -322,41 +420,93 @@ export function trap(s:Stage){
 }
 
 export function plane(s:Stage){
-  s.board.innerHTML=cat+'<span class="paper-flight">'+mouse+prop('plane')+'</span><span class="plane-shadow"></span>';
+  s.board.innerHTML=cat+'<span class="paper-flight">'+mouse+prop('plane')+'</span><span class="plane-shadow"></span>'+
+    '<svg class="paper-wind" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline/><polyline/></svg>';
   const wing=s.find('.paper-flight'),pal=s.find('.pal'),shadow=s.find('.plane-shadow'),mumo=s.find('.mumo');
+  const wind=s.board.querySelector<SVGSVGElement>('.paper-wind')!;
+  const streams=wind.querySelectorAll('polyline');
   let start:Point|undefined,time=0,busy=false,dir=1;
-  function position(t:number,lift:number,tilt:number){
-    const x=50+dir*blend(-34,34,t);
+  let route=Math.floor(Math.random()*3),pull=0,pitch=0;
+  let gust:(()=>void)|undefined;
+  const across=(p:number)=>50+dir*blend(-34,34,p);
+  function position(p:number,lift:number,tilt:number,duck=0){
+    const x=across(p);
     place(wing,x,69-lift);
     wing.style.rotate=dir*tilt+'deg';
+    // Hinge the rider at the paper fold so the ears lag behind a bank.
+    mumo.style.rotate=(-.35*tilt+duck*8)+'deg';
+    mumo.style.scale=(1+.055*duck)+' '+(1-.18*duck);
+    mumo.style.setProperty('--fold',(-18*duck)+'deg');
+    mumo.style.setProperty('--my',String(limit(lift/26,-1,1)));
+    mumo.style.setProperty('--mx',String(limit((.56-p)*6,-1,1)));
     shadow.style.left=x+'%';shadow.style.scale=String(1-lift/70);
+    shadow.style.opacity=String(limit(1-lift/50));
     s.gaze((x-50)/35,-lift/36);
   }
-  async function launch(power:number){
+  async function launch(power:number,up=0){
     if(busy)return;
-    busy=true;s.mood();mumo.classList.remove('joy');
+    busy=true;start=undefined;s.mood();mumo.classList.remove('joy');
     const caught=power<.53;
     const paw=s.find(dir>0?'.mitt':'.mitt.two');
     if(caught)paw.style.zIndex='6';
+    // An early gust, a late thermal or two little rises. The wake samples
+    // the same path as the plane, even after a tap gives it more lift.
+    route=(route+1+Math.floor(Math.random()*2))%3;
+    const strength=4+2*Math.random(),ratio=s.board.clientWidth/s.board.clientHeight;
+    const height=23+power*10+up*2;
+    let progress=0,boost=-1,landingPitch=0;
+    if(!caught && !reduced.matches)gust=()=>{
+      if(progress>.81||boost>=0)return;
+      boost=progress;
+      sparkle(s,across(progress),75-liftAt(progress));
+    };
+    function liftAt(p:number){
+      const puff=arc(limit((p-boost)/.32));
+      const drift=route===2?Math.sin(3*Math.PI*p):(route===1?-1:1)*Math.sin(2*Math.PI*p);
+      const shape=height+strength*drift+up*3*(1-p*2);
+      return arc(p)*(shape+Math.max(0,39-shape)*puff*puff);
+    }
     s.say(caught?'Uh oh. Neko is ready…':'Wheels up, Captain Mumo!');
     await s.frame(1370-power*230,t=>{
-      const u=limit((t-.09)/.91),p=caught?Math.min(.33,u*.68):u;
-      const brace=arc(limit(t/.09)),jump=arc(limit((t-.31)/.59));
-      const altitude=caught?13*arc(Math.min(1,p/.33)):arc(p)*(15+power*20);
-      position(p,altitude-brace*3,brace*-14+(p-.5)*35+Math.sin(u*Math.PI*4)*4);
+      const u=limit((t-.09)/.91),charge=limit(t/.09),brace=arc(charge);
+      const run=caught?smooth(limit(u/.64)):blend(u,smooth(u),.48);
+      const p=caught?.33*run:run;
+      progress=p;
+      const jump=arc(limit((t-.31)/.59));
+      const tuck=arc(limit((u-.32)/.4));
+      const bump=arc(limit((u-.64)/.24));
+      const altitude=caught?9*run+11*arc(run)+3*bump:liftAt(p);
+      const before=limit(p-.015),after=limit(p+.015);
+      const slope=(liftAt(after)-liftAt(before))/((after-before)*68*ratio);
+      const bank=caught?-16*(1-run)+10*bump:limit(-Math.atan(slope)*27,-23,23);
+      const pitchNow=blend(pitch,bank,charge)-4*brace;
+      landingPitch=pitchNow;
+      position(p,altitude+pull*(1-charge)-brace*2,pitchNow,brace*.55+tuck+(caught?bump*.65:0));
+      mumo.classList.toggle('joy',!caught&&u>.7);
+      if(!caught&&!reduced.matches){
+        wind.style.opacity=String(smooth(limit((p-.11)/.22))*smooth(limit((1-p)/.23)));
+        streams.forEach((stream,i)=>{
+          const points=[];
+          for(let j=0;j<=10;j++){
+            const q=limit(p-.12-j*(i?.019:.028));
+            points.push(across(q).toFixed(2)+','+(69-liftAt(q)+(i?4:-2)).toFixed(2));
+          }
+          stream.setAttribute('points',points.join(' '));
+        });
+      }
       pal.style.bottom=16+(caught?3:9)*jump+'%';
       paw.style.translate='0 '+(-80*jump)+'%';
       paw.style.rotate=-dir*jump*35+'deg';
     });
+    gust=undefined;pull=pitch=0;
     if(caught){
       s.mood('puzzled');s.say('Caught a wing! Flick faster to clear the paws.');
-      await s.frame(630,t=>position(.33*(1-smooth(t)),arc(t)*12,-22*arc(t)));
+      await s.frame(630,t=>position(.33*(1-smooth(t)),9*(1-t)+arc(t)*12,-20*arc(t),arc(limit((t-.73)/.27))));
     }else{
       s.win('plane');bond('mouse');
       s.say('A smooth landing! Ready for the flight back?');
-      mumo.classList.add('joy');
       await s.frame(480,t=>{
-        position(1,arc(t)*4,0);
+        position(1,arc(t)*4,landingPitch*(1-smooth(limit(t/.48))),arc(limit(t/.25)));
         wing.style.scale=dir*Math.cos(t*Math.PI)+' 1';
       });
       dir*=-1;
@@ -365,22 +515,30 @@ export function plane(s:Stage){
     busy=false;
   }
   gestures(s,{
-    start:p=>{if(!busy){start=p;time=performance.now()}},
-    move:p=>{if(start)position(0,limit((start.y-p.y)*.16,-4,7),limit((p.y-start.y)*.65,-25,25))},
+    start:p=>{
+      if(busy){gust?.();return}
+      start=p;time=performance.now();mumo.classList.remove('joy');
+    },
+    move:p=>{
+      if(!start)return;
+      pull=limit((start.y-p.y)*.17,-4,8);
+      pitch=limit((p.y-start.y)*.55-Math.abs(p.x-start.x)*.24,-22,18);
+      position(0,pull,pitch,Math.abs(pitch)/38);
+    },
     end:p=>{
       if(!start)return;
       const distance=Math.hypot(p.x-start.x,Math.max(0,start.y-p.y));
       const velocity=distance/Math.max(80,performance.now()-time);
-      start=undefined;
-      void launch(distance<3?.77:limit(distance*.011+velocity*1.6));
+      void launch(distance<3?.77:limit(distance*.011+velocity*1.6),limit((start.y-p.y)/40));
     },
-    cancel:()=>{if(start)position(0,0,0);start=undefined}
+    cancel:()=>{if(start)position(0,0,0);start=undefined;pull=pitch=0}
   });
   s.button('Fly high',()=>launch(.92));
   s.button('Gentle toss',()=>launch(.29));
   position(0,0,0);
   s.say('Fly Mumo over Neko’s paws.');
-  s.help('Flick up or across the garden. A faster throw gives the plane more lift.');
+  s.help('Flick up or across the garden. A quick throw clears the paws.'+
+    (reduced.matches?'':' Tap in flight for a gust of wind.'));
 }
 
 export function nap(s:Stage){

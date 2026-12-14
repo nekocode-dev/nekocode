@@ -141,7 +141,7 @@ function setup(root: HTMLElement) {
   }
 
   if (scene==='blukee') {
-    stage.innerHTML=cat+picture('/assets/projects/blukee/pet.webp','stack-bloo')+picture('/assets/studio/paw.webp','stack-paw')+['blue','coral','yellow'].map(name=>
+    stage.innerHTML=cat+picture('/assets/projects/blukee/pet.webp','stack-bloo')+picture('/assets/studio/neko-reach.webp','stack-paw')+['blue','coral','yellow'].map(name=>
       picture('/assets/projects/blukee/'+name+'.webp','stack-piece')).join('');
     const pieces=Array.from(stage.querySelectorAll<HTMLElement>('.stack-piece'));
     const paw=find('.stack-paw'), toes=find('.two'), bloo=find('.stack-bloo');

@@ -11,7 +11,7 @@ export function prepareMouse(layer: HTMLElement, toy?:Toy) {
   runner.dataset.scene = scene;
   const extra = isToy(scene)
     ? '<img class="mumo-toy ledge-prop" alt="" src="/assets/cozy/'+scene+'.webp">'+
-      (scene==='laser' ? '<i class="mumo-toy ledge-dot"></i>' : '')
+      (scene==='laser' ? '<i class="mumo-toy ledge-ray"></i><i class="mumo-toy ledge-dot"></i>' : '')
     : toys[scene] ? '<img class="mumo-toy" alt="" src="'+toys[scene]+'">' : '';
   runner.innerHTML = mouse + extra;
   runner.style.visibility = 'hidden';
@@ -100,6 +100,7 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
   function act(time:number) {
     start ??= time;
     if (runner.style.visibility) runner.style.visibility = '';
+    if (!swipes && routine?.control?.active)swipes=1;
     if (!swipes) {
       // Nose first, a cautious retreat, then a second look and a bound down.
       const t = time-start;
@@ -164,6 +165,7 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
       else {
         goodbye=time;
         runner.dataset.goodbye=distance<0 ? 'start' : 'end';
+        routine?.control?.dispose();
         runner.querySelectorAll('.mumo-toy').forEach(prop=>prop.remove());
       }
     }
@@ -171,6 +173,7 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
   }
 
   function finish(immediate:boolean) {
+    routine?.control?.dispose();
     if (cat.dataset.mood==='petted') cat.dataset.mood='watch';
     cat.dataset.mouth='smile';
     delete cat.dataset.chase;
@@ -201,6 +204,7 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
     if (tap ? now-lastTap>220 : now-lastHover>1400 && now-lastTap>800) {
       if (tap) {
         lastTap=now;
+        routine?.plane?.boost();
         bond('greet');
         flickEars(cat);
         // A greeting belongs to both of them. If the mouse gets lots of
@@ -234,14 +238,15 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
   }
 
   return {
-    greet,
+    greet,laser:routine?.control,
+    get plane(){return goodbye ? undefined : routine?.plane},
     clearance:scene==='laser' ? .47 : .71,
     lift:0, initial:screenX(ambush)-view.left-view.width/2,
     active:()=>runner.isConnected && !done,
     searching:(time:number)=>routine ? !swipes || !routine.follow() : !chase || !swipes || (swipes===1 && time-launch<1220) ||
       (scene==='switchback' && swipes===2 && time-launch<1240),
     target, finish,
-    update(time:number, ready:boolean, canStrike:boolean, strike:(kind?:'tag'|'bat')=>void) {
+    update(time:number, ready:boolean, canStrike:boolean, strike:(kind?:'tag'|'bat'|'laser')=>void) {
       if (!ready || start===undefined) return;
       cat.classList.add('engaged');
       if (routine) {

@@ -9,6 +9,40 @@
 .mouse-visit .mumo-toy,.mouse-visit .mumo-hello{position:absolute;bottom:0;left:0;height:auto;pointer-events:none;filter:drop-shadow(0 1px 1px #4a213540)}
 .mumo-toy{width:min(clamp(26px,3.1vw,43px),10vw);transform-origin:center bottom;visibility:hidden}
 .mouse-visit .ledge-prop{max-width:none}
+.mouse-visit .ledge-wind{
+  inset:0;width:100%;height:100%;visibility:visible;fill:#fffaf0;
+  opacity:.93;filter:drop-shadow(0 1px 1px #79412278);
+}
+.mouse-visit .ledge-wind path+path{fill:#ffcf79}
+.mouse-visit .empty-glider{
+  position:absolute;left:0;bottom:0;max-width:none;height:auto;pointer-events:none;
+  transform-origin:center bottom;filter:drop-shadow(0 1px 1px #4a213540);
+}
+.mouse-visit[data-flight=aloft] .ledge-prop{filter:drop-shadow(0 3px 3px #4a213554)}
+@media(prefers-reduced-motion:no-preference){
+ .mouse-visit[data-flight=aloft] .mm-tail,
+ .mouse-visit[data-flight=aloft] .mm-tip{animation-duration:.56s}
+ .mouse-visit[data-flight=aloft] .mm-near{rotate:calc(-18deg * var(--wind))}
+ .mouse-visit[data-flight=aloft] .mm-far{rotate:calc(-14deg * var(--wind))}
+ .mouse-visit[data-flight=aloft] .mm-tail{rotate:calc(21deg * var(--wind))}
+}
+.mouse-visit[data-scene=laser] .ledge-prop{
+  transform-origin:center;box-sizing:content-box;border-block:14px solid transparent;
+  touch-action:none;-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;
+}
+.mouse-visit.can-drag[data-scene=laser]:not([data-pressed]) .ledge-prop{
+  pointer-events:auto;cursor:grab;
+}
+.mouse-visit.can-drag[data-laser=held] .ledge-prop,
+.mouse-visit.can-drag[data-scene=laser] .ledge-prop:hover{
+  filter:drop-shadow(0 0 2px #fff7d2) drop-shadow(0 2px 4px #ca293088);
+}
+.mouse-visit.can-drag[data-laser=held]:not([data-pressed]) .ledge-prop{cursor:grabbing}
+.mouse-visit[data-laser=held] .mumo::after{pointer-events:none}
+.mouse-visit[data-laser=held] .ledge-ray{
+  visibility:visible;width:1px;height:2px;transform-origin:0 50%;
+  background:linear-gradient(90deg,#ff3546bd,#ff44532e 35%,#ff394a5e);filter:none;
+}
 .mouse-visit .ledge-dot{
   visibility:visible;opacity:0;width:clamp(10px,1.1vw,15px);aspect-ratio:1;border-radius:50%;
   background:radial-gradient(circle,#fff9df 12%,#ffce98 18%,#ff394c 36%,#e40035 70%);

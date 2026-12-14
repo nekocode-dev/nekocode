@@ -10,23 +10,23 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 
 const members: CollectionEntry<'team'>[] = await getCollection('team');
 members.sort((a, b) => a.data.order - b.data.order);
-const ways = [
-  { title: 'Contract Work', icon: 'contract', href: '/contact/?topic=project', text: 'Tell us about the app or website you want to build.', action: 'Start a project' },
-  { title: 'Open Source', icon: 'open-source', href: '/contact/?topic=collaboration', text: 'Have an idea for an open source project we could build together?', action: 'Share your idea' },
-  { title: 'Consulting', icon: 'consulting', href: '/contact/?topic=consulting', text: 'Get a second opinion on product decisions, code, or architecture.', action: 'Ask a question' }
+const projects = [
+  { title: 'Offline games', icon: 'offline-games', href: '/games/', text: 'I’m building Sarsa, a game about running your own Filipino street food cart.', action: 'Explore games' },
+  { title: 'Everyday apps', icon: 'everyday-apps', href: '/apps/', text: 'I made BeanBop to track caffeine and FlipFocus to study with flashcards.', action: 'Explore apps' },
+  { title: 'Little experiments', icon: 'paper-pilot', href: '/#paper-pilot', text: 'I gave Mumo a paper plane. Now Neko wants to catch it.', action: 'Fly with Mumo' }
 ];
 const image = '/assets/studio/nekocode-hero.webp?v=2';
 const imageAlt = 'NekoCode and DaniCat at their studio desk with a laptop.';
 ---
 <BaseLayout title="Meet the team | NekoCode" appearance="studio" image={image} imageSize={[2055,765]} imageAlt={imageAlt}
-  description="Meet NekoCode and DaniCat, the team behind offline games and apps like Chickubo, Blukee, BeanBop and FlipFocus.">
+  description="Meet NekoCode, the solo developer behind Sarsa, Chickubo, Blukee, BeanBop and FlipFocus, and DaniCat, who helps shape the studio’s visual identity.">
   <NavBar slot="header" />
   <section class="intro" aria-labelledby="team-title">
     <div class="studio-wrap">
       <div class="intro-copy">
         <h1 class="studio-heading" id="team-title">Meet the team<Burst /></h1>
-        <p class="studio-lead">We make offline games and apps for study breaks, long commutes and quiet afternoons.</p>
-        <a class="studio-action" href="#collaborate">Work with us <StudioIcon name="arrow" /></a>
+        <p class="studio-lead">Hi, I’m NekoCode. I’m a solo developer building offline games and apps for study breaks, long commutes and quiet afternoons.</p>
+        <a class="studio-action" href="#projects">See what I build <StudioIcon name="arrow" /></a>
       </div>
     </div>
     <img class="duo" src={image} alt={imageAlt} width="2055" height="765" fetchpriority="high"
@@ -36,15 +36,15 @@ const imageAlt = 'NekoCode and DaniCat at their studio desk with a laptop.';
   <section class="studio-wrap profiles" id="founders" aria-label="Founders">
     {members.map(({data}) => <TeamCard {...data} class="studio-rise" />)}
   </section>
-  <section class="studio-wrap collab" id="collaborate" aria-labelledby="ways">
-    <h2 class="studio-title" id="ways">Ways to collaborate <Burst /></h2>
-    <div class="ways">
-      {ways.map(way => (
-        <a class:list={['way', way.icon, 'studio-rise']} href={way.href}>
-          <img src={`/assets/studio/${way.icon}.webp`} width="112" height="112" alt="" loading="lazy" />
-          <h3>{way.title}</h3>
-          <p>{way.text}</p>
-          <span class="studio-link">{way.action}<StudioIcon name="arrow" size={22} /></span>
+  <section class="studio-wrap projects" id="projects" aria-labelledby="projects-title">
+    <h2 class="studio-title" id="projects-title">What I build <Burst /></h2>
+    <div class="project-grid">
+      {projects.map(project => (
+        <a class:list={['project', project.icon, 'studio-rise']} href={project.href}>
+          <img src={`/assets/studio/${project.icon}.webp`} width="112" height="112" alt="" loading="lazy" />
+          <h3>{project.title}</h3>
+          <p>{project.text}</p>
+          <span class="studio-link">{project.action}<StudioIcon name="arrow" size={22} /></span>
         </a>
       ))}
     </div>
@@ -85,25 +85,26 @@ const imageAlt = 'NekoCode and DaniCat at their studio desk with a laptop.';
     mask-image: linear-gradient(90deg,transparent 35%,#000 46%);
   }
   .profiles { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px,6vw,120px); max-width: 1150px; margin-block: clamp(28px,3.4vw,60px) clamp(44px,5vw,80px); }
-  .collab { margin-bottom: clamp(48px,5vw,86px); max-width: 1320px; }
+  .projects { scroll-margin-top: 100px; margin-bottom: clamp(48px,5vw,86px); max-width: 1320px; }
   .studio-title { justify-content: center; text-align: center; margin-bottom: .8em; }
-  .ways { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(14px,1.7vw,28px); }
-  .way {
+  .project-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(14px,1.7vw,28px); }
+  .project {
     display: flex; flex-direction: column; align-items: center; text-align: center;
     background: #ffe7c5; border-radius: clamp(23px,2.1vw,36px); padding: clamp(22px,2vw,36px) clamp(18px,2vw,36px) 18px;
     transition: transform .23s var(--ease-out);
   }
-  .open-source { background: #ddf4da; }
-  .consulting { background: #dfeeff; }
-  .way img { width: clamp(86px,8vw,125px); height: auto; margin-bottom: 14px; }
-  .way h3 { font: 800 clamp(22px,2vw,32px)/1.15 var(--font-display); letter-spacing: -.025em; }
-  .way p { font-size: clamp(15px,1.12vw,18px); max-width: 32ch; margin: 10px 0 14px; text-wrap: pretty; }
-  .way span { margin-top: auto; }
-  .way:is(:hover,:focus-visible) span { text-decoration: underline; text-underline-offset: 4px; }
+  .everyday-apps { background: #ddf4da; }
+  .paper-pilot { background: #dfeeff; }
+  .project img { width: clamp(86px,8vw,125px); height: auto; margin-bottom: 14px; }
+  .project h3 { font: 800 clamp(22px,2vw,32px)/1.15 var(--font-display); letter-spacing: -.025em; }
+  .project p { font-size: clamp(15px,1.12vw,18px); max-width: 32ch; margin: 10px 0 14px; text-wrap: pretty; }
+  .project span { margin-top: auto; }
+  .project:is(:hover,:focus-visible) span { text-decoration: underline; text-underline-offset: 4px; }
   @media (prefers-reduced-motion: no-preference) {
-    .way img { transition: transform .34s cubic-bezier(.25,1.7,.53,1); }
-    .way:is(:hover,:focus-visible) { transform: translateY(-4px); }
-    .way:is(:hover,:focus-visible) img { transform: rotate(-7deg) scale(1.07); }
+    .project img { transition: transform .34s cubic-bezier(.25,1.7,.53,1); }
+    .project:is(:hover,:focus-visible) { transform: translateY(-4px); }
+    .project:is(:hover,:focus-visible) img { transform: rotate(-7deg) scale(1.07); }
+    .paper-pilot:is(:hover,:focus-visible) img { transform: translate(6px,-6px) rotate(-8deg) scale(1.08); }
   }
   @media (min-width: 761px) and (max-width: 1000px) {
     .intro-copy { width: 40%; padding-block: 22px 40px; }
@@ -118,12 +119,12 @@ const imageAlt = 'NekoCode and DaniCat at their studio desk with a laptop.';
     .studio-heading { font-size: clamp(33px,8.7vw,48px); }
     .intro-copy p { margin: 14px auto 19px; }
     .duo { width: 100%; aspect-ratio: 1.78; object-fit: cover; object-position: right center; mask-image: linear-gradient(transparent,black 7%); }
-    .ways { grid-template-columns: 1fr; max-width: 540px; margin-inline: auto; }
+    .project-grid { grid-template-columns: 1fr; max-width: 540px; margin-inline: auto; }
     .studio-title { font-size: clamp(24px,6.2vw,34px); }
-    .way { display: grid; align-items: center; text-align: left; grid-template-columns: auto 1fr; column-gap: clamp(12px,4vw,24px); padding: 21px 18px 12px; }
-    .way img { grid-row: 1 / 4; width: clamp(64px,19vw,100px); align-self: start; margin: 0; }
-    .way h3 { font-size: clamp(20px,5vw,24px); }
-    .way p { margin: 6px 0 0; font-size: 15px; }
+    .project { display: grid; align-items: center; text-align: left; grid-template-columns: auto 1fr; column-gap: clamp(12px,4vw,24px); padding: 21px 18px 12px; }
+    .project img { grid-row: 1 / 4; width: clamp(64px,19vw,100px); align-self: start; margin: 0; }
+    .project h3 { font-size: clamp(20px,5vw,24px); }
+    .project p { margin: 6px 0 0; font-size: 15px; }
   }
   @media (max-width: 620px) { .profiles { grid-template-columns: 1fr; gap: 34px; } }
 </style>

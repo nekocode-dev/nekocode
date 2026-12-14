@@ -146,7 +146,7 @@ export function idlePeek(
     paws.forEach((paw,i)=>{
       const {progress,arc,angle} = step.paw(i);
       const dx = from + travel*progress - offset;
-      paw.parentElement!.style.transform = 'translate('+dx+'px,'+(-.049*arc)+'em)';
+      paw.parentElement!.style.transform = 'translate('+dx+'px,'+(-.036*arc)+'em)';
       paw.style.rotate = angle+'deg';
       paw.style.scale = (1-.08*arc)+' '+(1+.18*arc);
     });
@@ -158,7 +158,7 @@ export function idlePeek(
     }
   }
 
-  function swat(aim: Cursor, kind: 'try'|'miss'|'bat'|'tease' = 'try') {
+  function swat(aim: Cursor, kind: 'try'|'miss'|'bat'|'tease'|'laser' = 'try') {
     const duration = 720;
     const center = middle + offset;
     const left = aim.x < center;
@@ -167,7 +167,7 @@ export function idlePeek(
     const x = aim.x - center;
     // A high mouse gets a short spring and an outstretched paw. The gaze
     // still follows the real mouse, even when it is well beyond reach.
-    const high = kind==='tease' && bottom-aim.y>width*.78;
+    const high = (kind==='tease' || kind==='laser') && bottom-aim.y>width*.78;
     if (high) cat.querySelector('.neko-bob')!.animate([
       {translate:'0 0'}, {translate:'0 .05em',offset:.14},
       {translate:'0 -.14em',offset:.39}, {translate:'0 .02em',offset:.8}, {translate:'0 0'}
@@ -190,6 +190,7 @@ export function idlePeek(
     // Lock the aim at launch. The eyes keep tracking a last-second dodge.
     impact = window.setTimeout(() => {
       const caught = kind==='bat' ||
+        (kind==='laser' && chase && 'laser' in chase && chase.laser?.contact(aim)) ||
         (kind==='tease' && drag?.withinReach(aim) && bottom-aim.y<width*.98) ||
         (kind==='try' && cursor && Math.hypot(cursor.x-aim.x,cursor.y-aim.y) < width * .14);
       if(kind==='try'&&!caught) window.dispatchEvent(new CustomEvent('neko-miss',{detail:aim.x}));
@@ -226,6 +227,8 @@ export function idlePeek(
       cat.dataset.chase='mumo';
       cat.dataset.mood='watch';
       cat.dataset.mouth='smile';
+      if(chase && 'laser' in chase)chase.laser?.dispose();
+      if(chase && 'plane' in chase)chase.plane?.dismount();
       chase=drag;
       if (!frame && !cat.hidden) frame=requestAnimationFrame(track);
     },()=>{
@@ -279,6 +282,12 @@ export function idlePeek(
       frame=requestAnimationFrame(track);
       return;
     }
+    if (chase && 'laser' in chase && chase.laser?.active){
+      // Keep control through the drop and pickup, even on a quick flick.
+      clearTimeout(takeover);
+      takeover=0;
+      moved=false;
+    }
     if (chase && (moved || !chase.active())) leaveChase();
     const point = chase?.target(time) ?? cursor;
     if (!point) {
@@ -298,9 +307,9 @@ export function idlePeek(
     }
     if (chase) {
       const up = ready();
-      if (up && !chase.searching(time)) pursue(point.x, dt, 'clearance' in chase ? chase.clearance : .71);
+      if (up && (pull || !chase.searching(time))) pursue(point.x, dt, 'clearance' in chase ? chase.clearance : .71);
       chase.update(time,up,!pull && !swing && cat.dataset.mood === 'watch',
-        (kind?:'tag'|'bat'|'tease')=>kind==='tag' ? drag?.scoop(time,point.x) : swat(point,kind ?? 'miss'));
+        (kind?:'tag'|'bat'|'tease'|'laser')=>kind==='tag' ? drag?.scoop(time,point.x) : swat(point,kind ?? 'miss'));
     } else if (playing || pull) {
       const distance = Math.hypot(Math.abs(point.x-middle-offset)-width*.47,bottom-point.y);
       if (distance > width) previousAim = undefined;
@@ -332,7 +341,9 @@ export function idlePeek(
     return true;
   }
 
+  const flight=()=>chase && 'plane' in chase ? chase.plane : undefined;
   function follow(point?: Cursor, canSwat = false, motion = !!point) {
+    if (chase && 'laser' in chase && chase.laser?.active)return;
     if (drag && (drag.pressed || chase===drag)) {
       if (!frame && cat.isConnected && !cat.hidden) frame=requestAnimationFrame(track);
       return;
@@ -346,6 +357,15 @@ export function idlePeek(
     lastSeen=now;lastPoint=point;
     cursor = point;
     allowed = canSwat;
+    const plane=flight();
+    if (plane) {
+      // The changing air is part of the flight. Keep the pilot on screen
+      // when the player moves a pointer over the page.
+      if(point && motion && canSwat)plane.wind(point);
+      moved=false;
+      if(!frame && cat.isConnected && !cat.hidden)frame=requestAnimationFrame(track);
+      return;
+    }
     if (point && motion && chase && 'greet' in chase) {
       // Give the pointer time to reach Mumo before handing control to Neko.
       if (!greetMouse(point.x,point.y,false) && !takeover) {
@@ -417,7 +437,8 @@ export function idlePeek(
   const shown=Promise.all([decodeArt(cat),...pieces]).then(() => {
     if (!cat.isConnected) return;
     cat.hidden = false;
-    if (runner && !moved && mode === 'mouse') {
+    if (runner && (!moved || toy==='plane') && mode === 'mouse') {
+      moved=false;
       chase = stageMouse(runner,cat,layer);
       enableDrag(runner);
     } else {
@@ -438,7 +459,7 @@ export function idlePeek(
     if (chase && 'initial' in chase) position(chase.initial);
     follow(cursor,allowed,moved);
   }).catch(stop);
-  return { shown, stop, pet, playAt, greetMouse, inviteToy, enableDrag, follow, measure, leaveChase, get active() { return cat.isConnected; } };
+  return { shown, stop, pet, playAt, flight, greetMouse, inviteToy, enableDrag, follow, measure, leaveChase, get active() { return cat.isConnected; } };
 }
 
 /** One short-lived hunt. All positions are viewport pixels. */

@@ -211,7 +211,7 @@ export function setupPaws() {
   };
 
   // A print outlives the arm, so a new swipe can start before the previous print fades.
-  function leavePrint(x: number, y: number, size: number, angle: number) {
+  function leavePrint(x: number, y: number, size: number, angle: number, facing: boolean) {
     const prints = Array.from(layer.querySelectorAll<HTMLElement>('.paw-print'));
     // Repeated clicks at one spot should leave a single crisp impression.
     for (const old of prints) {
@@ -223,12 +223,12 @@ export function setupPaws() {
     mark.alt = '';
     mark.style.left = x + 'px';
     mark.style.top = y + 'px';
-    mark.style.width = size * .75 + 'px';
+    mark.style.width = size * (facing ? .92 : .75) + 'px';
     mark.style.rotate = angle + 'rad';
     layer.prepend(mark);
     mark.animate([
-      {opacity:0, transform:'scale(.38)'},
-      {opacity:.96, transform:'scale(.76)', offset:.18},
+      {opacity:0, transform:facing ? 'scale(1)' : 'scale(.38)'},
+      {opacity:.96, transform:facing ? 'scale(.96)' : 'scale(.76)', offset:.18},
       {opacity:1, transform:'scale(1.08)', offset:.32},
       {opacity:.94, transform:'scale(1)', offset:.46},
       {opacity:.83, transform:'scale(1)', offset:.61},
@@ -263,6 +263,7 @@ export function setupPaws() {
     // Warm the unique sprite layers on the first tap, ahead of the double tap.
     if (!art.length) {
       const sources = Array.from(face.content.querySelectorAll('img'), img => img.getAttribute('src')!);
+      sources.push(new URL('neko-reach.webp',sprite.src).href);
       for (const src of new Set(sources)) {
         const image = new Image();
         image.src = src;
@@ -289,9 +290,10 @@ export function setupPaws() {
     const angle = Math.atan2(Math.max(1,distance),rise) * (fromLeft ? 1 : -1);
     const travel = Math.hypot(distance,rise) + size;
     const node = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
-    // The curled paw's pad is 41% down its square frame. Pivot, press and stamp
-    // about that same point, in the direction the arm actually approached.
-    const pad = size * .41;
+    // The 460px stamp starts 18px above the 500px sprite. Align its
+    // center at impact so all three toes and the heel register together.
+    const pad = size * (hunter ? .424 : .41);
+    node.classList.toggle('facing',!!hunter);
     node.classList.toggle('bonus', bonus);
     node.classList.toggle('near-top', y < 80);
     node.style.left = x + 'px';
@@ -314,11 +316,11 @@ export function setupPaws() {
     node.style.setProperty('--impact-time',impact+'ms');
     if (pouncing) hunter?.pounce(node,x,y,size * .68,impact);
     window.setTimeout(() => {
-      if (node.isConnected && !node.classList.contains('dodged')) leavePrint(x,y,size,angle);
+      if (node.isConnected && !node.classList.contains('dodged')) leavePrint(x,y,size,angle,!!hunter);
     },impact);
     const swing = limb.animate([
       { transform: away, easing:'cubic-bezier(.18,.63,.35,1)' },
-      { transform: pose(-pad,0,1.06), offset:140/640, easing:'ease-out' },
+      { transform: pose(-pad,0,hunter ? 1 : 1.06), offset:140/640, easing:'ease-out' },
       { transform: pose(-pad,0,.98), offset:.36, easing:'ease-in-out' },
       { transform: pose(-pad,0), offset:.56, easing:'cubic-bezier(.56,.04,.8,.56)' },
       { transform: away }
@@ -414,13 +416,15 @@ export function setupPaws() {
     else if(backgroundAt && Date.now()-backgroundAt>1800 && Date.now()-lastSurprise>90000)surprise('caught');
     backgroundAt=0;
   });
+  let viewportWidth=innerWidth;
   window.addEventListener('resize', () => {
     // Mobile browser chrome can change the viewport height during a scroll.
     if (visitor?.active) {
-      visitor.leaveChase();
+      if(!visitor.flight() || innerWidth!==viewportWidth)visitor.leaveChase();
       visitor.measure();
     }
     else if(!take)clear();
+    viewportWidth=innerWidth;
     activity();
   }, {passive:true});
   document.addEventListener('pointermove',event => {
@@ -437,7 +441,7 @@ export function setupPaws() {
   // Keep the current visit attached to the viewport while scrolling. Only delay
   // the next visit, so the paws unhook naturally after the head slips away.
   document.addEventListener('scroll',()=>{
-    visitor?.leaveChase();
+    if(!visitor?.flight())visitor?.leaveChase();
     activity();
   },{capture:true,passive:true});
   const scrollKeys = new Set(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' ']);
@@ -504,7 +508,14 @@ export function setupPaws() {
     }
     if (event.detail === 1 && window.getSelection()?.type === 'Range') return;
     const {clientX:x,clientY:y} = event;
-    if (!target.closest('a,button,[role="button"]') && visitor?.greetMouse(x,y)) return;
+    if (!target.closest('a,button,[role="button"]')) {
+      if(visitor?.greetMouse(x,y))return;
+      const plane=visitor?.flight();
+      if(plane){
+        plane.boost();
+        return;
+      }
+    }
     tap(x,y,down > 0 && performance.now()-down > 480);
     const link = target.closest<HTMLAnchorElement>('a[href]');
     if (link && !link.target && !link.download && link.origin === location.origin && link.pathname !== location.pathname) {

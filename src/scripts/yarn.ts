@@ -149,11 +149,11 @@ export function setupYarn(mat:HTMLElement, toss:HTMLButtonElement, motion:MediaQ
     onLand(hit);
   }
 
-  // Both arm sprites point up from the ledge. Keep the pivot at the toes,
+  // Both arm sprites point up from the ledge. Keep the pivot on the heart pad,
   // so changing angle or closing the paw never displaces the contact point.
   function arm(index:number, px:number, py:number, wrist:number, scale=1) {
     const angle=Math.atan2(px-wrist,h*.91-py);
-    arms[index].style.transform='translate('+(px-size*.155)+'px,'+(py-size*.31*.42)+'px) rotate('+angle+'rad) scale('+scale+')';
+    arms[index].style.transform='translate('+(px-size*.155)+'px,'+(py-size*.31*.62)+'px) rotate('+angle+'rad) scale('+scale+')';
   }
 
   function aim(target:Point, left:boolean) {

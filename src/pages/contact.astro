@@ -8,17 +8,17 @@ import Burst from '@/components/ui/Burst.astro';
 const endpoint = import.meta.env.PUBLIC_GOOGLE_SCRIPT_URL || '';
 const topics = [
   ['sarsa', 'Sarsa'], ['chickubo', 'Chickubo'], ['blukee', 'Blukee'], ['beanbop', 'BeanBop'], ['flipfocus', 'FlipFocus'],
-  ['project', 'Project Inquiry'], ['consulting', 'Consulting'], ['collaboration', 'Collaboration'], ['other', 'Other']
+  ['bug', 'Bug report'], ['feedback', 'Feedback'], ['other', 'Other']
 ];
 ---
-<BaseLayout title="Contact NekoCode | Games, apps and project inquiries" appearance="studio"
-  description="Ask NekoCode about a game, get help with an app, or start a conversation about a website, app or consulting project.">
+<BaseLayout title="Contact NekoCode | Game and app support" appearance="studio"
+  description="Get help with a NekoCode game or app, report a bug, or share feedback with the developer.">
   <NavBar slot="header" />
   <div class="contact">
     <div class="studio-wrap columns">
       <header>
         <h1 class="studio-heading">Get in touch<Burst /></h1>
-        <p class="studio-lead">Have a question about a game, need help with an app, or want to work together?</p>
+        <p class="studio-lead">Need a hand with a game or app? Tell me what happened, or share a favorite moment.</p>
         <img src="/assets/studio/mail.webp" srcset="/assets/studio/mail-small.webp 410w, /assets/studio/mail.webp 850w"
           sizes="(max-width:760px) 150px, (max-width:1100px) 36vw, 390px" alt="A black cat delivers a letter sealed with a red heart." width="850" height="567" fetchpriority="high" />
         <div class="other">
@@ -44,7 +44,7 @@ const topics = [
         </div>
         <div class="field wide">
           <label for="message">Message</label>
-          <textarea id="message" name="message" rows="5" required placeholder="How can we help?"></textarea>
+          <textarea id="message" name="message" rows="5" required placeholder="What would you like me to know?"></textarea>
         </div>
         <div hidden aria-hidden="true">
           <label for="website_url">Website URL (Do not fill)</label>

@@ -90,7 +90,7 @@ export function cafe(s:Stage){
       if(pattern.length===4)s.win('cafe');
       await unlock();if(!s.signal.aborted)strike(i);
     },s.find('.instruments'));
-    b.innerHTML=(i===3?picture(neko('grip-left'),'knock'):img(name.toLowerCase()))+'<strong>'+name+'</strong>';return b;
+    b.innerHTML=(i===3?picture(neko('pads'),'knock'):img(name.toLowerCase()))+'<strong>'+name+'</strong>';return b;
   });
   const slots=sounds.map(()=>s.button('',()=>{},s.find('.track')));
   function render(active=-1){

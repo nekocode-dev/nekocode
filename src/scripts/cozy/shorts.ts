@@ -92,11 +92,12 @@ export async function playShort(host:HTMLElement,id:ShortId,signal:AbortSignal) 
     return m;
   }
   function grip(x:number,right=false){
-    const paw=art(studio(right?'grip-right':'grip-left'),12,5);
+    const paw=art(studio('pads'),11,5);
+    if(right)paw.style.scale='-1 1';
     paw.style.left=x+'em';paw.style.bottom='-1.8em';
     return paw;
   }
-  const arm=()=>art('/assets/studio/paw.webp',10,5,'short-arm');
+  const arm=()=>art('/assets/studio/neko-reach.webp',10,5,'short-arm');
   function emote(icon:string,t:number,x:number,y:number,size=8,life=1){
     const node=art(studio(icon),size,8);
     move(node,[t,x,y-3,-19,0],[t+.18,x,y,7,1.16],[t+.31,x,y+1,0,1],[t+life-.15,x,y+3,6],[t+life,x+1,y+5,14,0]);

@@ -244,11 +244,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopToy()})
 
 function openFromLink(){
   const hash=location.hash;
-  if(hash!=='#neko-garden'&&hash!=='#neko-arcade'&&hash!=='#hide-and-squeak')return;
+  if(!['#neko-garden','#neko-arcade','#hide-and-squeak','#paper-pilot'].includes(hash))return;
   if(!book.open)launcher.click();
   stopToy();
   if(hash==='#neko-garden')return select('garden');
-  select('arcade',hash==='#hide-and-squeak'?'hide':undefined);
+  select('arcade',hash==='#hide-and-squeak'?'hide':hash==='#paper-pilot'?'plane':undefined);
 }
 window.addEventListener('hashchange',openFromLink);
 openFromLink();
