@@ -1,0 +1,49 @@
+---
+const art = '/assets/projects/blukee/';
+---
+<section class="blu-play" id="play" aria-labelledby="play-title" data-no-paws>
+  <div class="studio-wrap blu-stage">
+    <div class="blu-coach">
+      <p class="blu-kicker">Three-move preview</p>
+      <h2 id="play-title">Hatch your first pet</h2>
+      <p>Drag each piece to the glowing spaces or tap the spaces to place it. Clear both rows to earn an egg.</p>
+      <div class="blu-reward">
+        <img src={art+'egg.webp'} width="88" height="110" alt="" loading="lazy" data-prize />
+        <div>
+          <strong data-progress>Move 1 of 3</strong>
+          <span role="status" aria-live="polite" aria-atomic="true" data-hint>Start with the three green blocks.</span>
+        </div>
+      </div>
+      <button class="blu-again" type="button" hidden>Play again <span aria-hidden="true">↻</span></button>
+    </div>
+    <div class="blu-console">
+      <div class="blu-score"><span>Score <b data-score>0</b></span><span data-combo></span></div>
+      <div class="blu-board" role="group" aria-label="Eight by eight puzzle board">
+        {Array.from({length:64},(_,i)=>{
+          const color=i>=48 && i<53 ? 'purple' : i>=56 && i<59 ? 'aqua' : '';
+          return <span class="blu-cell">{color && <img src={art+color+'.webp'} alt="" />}</span>
+        })}
+        <button class="blu-goal" type="button" aria-label="Place three blocks in the bottom row" hidden></button>
+        <div class="blu-finish" hidden>
+          <strong>Well done!</strong>
+          <button class="blu-hatch" type="button" aria-label="Hatch your egg">
+            <img src={art+'egg.webp'} width="160" height="200" alt="" />
+            <span>Tap to hatch</span>
+          </button>
+          <div class="blu-baby" hidden>
+            <img src={art+'pet.webp'} width="200" height="190" alt="A smiling aqua block pet with a pink heart."/>
+            <strong>Hello, Bloo!</strong>
+          </div>
+        </div>
+      </div>
+      <div class="blu-tray">
+        <button class="blu-piece" type="button" aria-label="Place the green piece in the glowing spaces" hidden>
+          {[0,1,2].map(()=><img alt="" width="80" height="80" src={art+'green.webp'} draggable="false"/>)}
+        </button>
+        <span data-result hidden></span>
+        <img class="blu-pointer" src={art+'hand.webp'} width="56" height="61" alt="" hidden />
+      </div>
+      <noscript>Enable JavaScript to play the preview.</noscript>
+    </div>
+  </div>
+</section>

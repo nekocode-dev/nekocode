@@ -1,16 +1,16 @@
 import { test, expect } from '@playwright/test';
 
 test('catalogs show their own artwork, product routes and working secondary links', async ({page}) => {
-  for (const [route, slugs] of [['games',['sarsa','chickubo']],['apps',['beanbop','flipfocus']]] as const) {
+  for (const [route, slugs] of [['games',['sarsa','chickubo','blukee']],['apps',['beanbop','flipfocus']]] as const) {
     await page.goto('/' + route + '/');
     await expect(page.locator('h1')).toHaveCount(1);
-    await expect(page.locator('.feature')).toHaveCount(2);
+    await expect(page.locator('.feature')).toHaveCount(slugs.length);
     for (const slug of slugs) {
       const product = page.locator('.feature.' + slug);
       await product.locator('.art img').evaluate((img: HTMLImageElement) => img.decode());
       await expect(product.locator('.sticker-link img')).toHaveAttribute('src','/assets/stickers/'+slug+'.webp');
       await expect(product.getByRole('link',{name:/Explore/})).toHaveAttribute('href','/apps/'+slug+'/');
-      if (slug !== 'sarsa') await expect(product.locator('.extra').first()).toBeVisible();
+      if (slug !== 'sarsa' && slug !== 'blukee') await expect(product.locator('.extra').first()).toBeVisible();
     }
     const list = await page.locator('script[type="application/ld+json"]').evaluate(el =>
       JSON.parse(el.textContent!).find((item: { '@type':string }) => item['@type'] === 'ItemList'));

@@ -4,9 +4,12 @@ export const stickers = [
   {id:'chickubo', name:'Chickubo', hint:'Find the Silkie', href:'/apps/chickubo/#chicken-dex'},
   {id:'beanbop', name:'BeanBop', hint:'Log three drinks', href:'/apps/beanbop/#drink-log'},
   {id:'flipfocus', name:'FlipFocus', hint:'Reveal four cards', href:'/apps/flipfocus/#practice'},
-  {id:'team', name:'The team', hint:'High five both cats', href:'/team/#founders'}
+  {id:'team', name:'The team', hint:'High five both cats', href:'/team/#founders'},
+  {id:'blukee', name:'Blukee', hint:'Hatch your first pet', href:'/apps/blukee/#play'}
 ] as const;
 
+// Additional stickers never take away an existing crown.
+export const crownGoal = 6;
 export type Sticker = typeof stickers[number]['id'];
 export const stickerPath = (name:string) => '/assets/stickers/'+name+'.webp';
 const prefix = 'nekocode.stickers.v1.';

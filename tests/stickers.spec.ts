@@ -7,7 +7,7 @@ test('the sticker book, yarn and bottom peek work by keyboard',async({page})=>{
   await open.focus();
   await page.keyboard.press('Enter');
   await expect(book).toBeVisible();
-  await expect(book.locator('.collectible')).toHaveCount(6);
+  await expect(book.locator('.collectible')).toHaveCount(7);
   await book.locator('[data-sticker=neko]').click();
   await expect(book.locator('.pat')).toBeFocused();
   await page.keyboard.press('Enter');
@@ -20,7 +20,7 @@ test('the sticker book, yarn and bottom peek work by keyboard',async({page})=>{
   await page.keyboard.press('Escape');
   await expect(page.locator('.neko-peek.idle')).toHaveCount(0);
   await open.click();
-  await expect(book.locator('[data-book-progress]')).toContainText('1 of 6');
+  await expect(book.locator('[data-book-progress]')).toContainText('1 of 7');
   await page.keyboard.press('Escape');
   await expect(open).toBeFocused();
 });
@@ -87,7 +87,7 @@ test('collect, revisit, make a postcard and reset independently of other setting
   for(const hand of await page.locator('[data-high-five]').all())await hand.click();
   await page.goto('/apps/');
   await page.locator('.book-launch').click();
-  await expect(page.locator('[data-book-progress]')).toContainText('All six');
+  await expect(page.locator('[data-book-progress]')).toContainText('6 of 7');
   await expect(page.locator('html')).toHaveAttribute('data-studio-crown','');
   await page.locator('[data-sheet=card]').click();
   await expect(page.locator('[data-save]')).toBeEnabled();
@@ -118,5 +118,5 @@ test('the book also works with storage disabled',async({page})=>{
   await page.locator('[data-sheet=play]').click();
   await page.locator('[data-pat]').click();
   await page.locator('[data-sheet=collection]').click();
-  await expect(page.locator('[data-book-progress]')).toContainText('1 of 6');
+  await expect(page.locator('[data-book-progress]')).toContainText('1 of 7');
 });

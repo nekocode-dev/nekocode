@@ -35,6 +35,9 @@ html:has(.sticker-book[open]) { overflow:hidden; }
   line-height:1.14; color:#331910; transition:transform .18s,background .18s;
 }
 .collectible img { width:clamp(62px,17vw,100px); max-width:95%; height:auto; transform:rotate(var(--twist)); filter:saturate(.26) opacity(.7); transition:transform .22s; }
+.collectible[data-sticker="blukee"] { grid-column:1/-1;flex-direction:row;justify-content:center;gap:12px;padding:6px 10px; }
+.collectible[data-sticker="blukee"] img {width:49px}
+.collectible[data-sticker="blukee"] strong {margin:0}
 .collectible strong { font-size:clamp(14px,3.6vw,18px); margin:6px 0 4px; }
 .collectible span { font-size:clamp(12px,3vw,14px); color:#674436; }
 .collectible[data-owned] { border:2px solid #eeae39; background:#fff0b9; }

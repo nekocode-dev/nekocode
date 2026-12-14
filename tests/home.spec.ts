@@ -11,7 +11,7 @@ test('homepage retains search and social metadata for the current apps', async (
   expect(schemas).toEqual(expect.arrayContaining([expect.objectContaining({ '@type': 'Organization', name: 'NekoCode' })]));
 });
 
-test('homepage features Sarsa and filters all four projects', async ({ page }) => {
+test('homepage features Sarsa and filters all five projects', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Sarsa: Street Food Vendor', level: 1 })).toBeVisible();
   await expect(page.getByText('In development', {exact:true})).toBeVisible();
@@ -20,17 +20,17 @@ test('homepage features Sarsa and filters all four projects', async ({ page }) =
   await expect(page.locator('.build-link')).toHaveAttribute('href','/contact');
   const shelf = page.locator('[data-testid="featured-apps"]');
   const visible = shelf.locator('a:visible h3');
-  await expect(visible).toHaveText(['Sarsa','Chickubo','BeanBop','FlipFocus']);
-  for (const slug of ['sarsa','chickubo','beanbop','flipfocus']) {
+  await expect(visible).toHaveText(['Sarsa','Chickubo','Blukee','BeanBop','FlipFocus']);
+  for (const slug of ['sarsa','chickubo','blukee','beanbop','flipfocus']) {
     const tile = shelf.locator('a[href="/apps/' + slug + '"]');
     await expect(tile.locator('img')).toHaveAttribute('src', '/assets/projects/' + slug + (slug === 'sarsa' ? '/icon.webp' : '/tile.webp'));
   }
   await page.getByRole('button',{name:'Games',exact:true}).click();
-  await expect(visible).toHaveText(['Sarsa','Chickubo']);
+  await expect(visible).toHaveText(['Sarsa','Chickubo','Blukee']);
   await page.getByRole('button',{name:'Apps',exact:true}).click();
   await expect(visible).toHaveText(['BeanBop','FlipFocus']);
   await page.getByRole('button',{name:'All',exact:true}).click();
-  await expect(visible).toHaveCount(4);
+  await expect(visible).toHaveCount(5);
   await page.getByRole('link',{name:'Explore Sarsa'}).click();
   await expect(page).toHaveURL(/\/apps\/sarsa\/$/);
 });

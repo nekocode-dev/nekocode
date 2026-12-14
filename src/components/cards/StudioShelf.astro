@@ -47,8 +47,9 @@ const cards = [...games, ...apps];
 </script>
 <style>
   .heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: clamp(22px,1.9vw,31px); }
-  .tiles { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: clamp(14px,1.28vw,24px); }
-  .tiles:has([hidden]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .tiles { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: clamp(14px,1.28vw,24px); }
+  .tiles:has([hidden]) { grid-template-columns: repeat(auto-fit,minmax(0,1fr)); }
+  .blukee { --tint: #cdf5ef; }
   .tile {
     display: grid; grid-template-columns: auto 1fr; align-items: center; position: relative;
     column-gap: clamp(13px,1.25vw,24px); padding: clamp(19px,1.74vw,30px) clamp(15px,1.45vw,26px);
@@ -66,8 +67,16 @@ const cards = [...games, ...apps];
   .copy { min-width: 0; }
   .copy :is(h3,h2) { font-size: clamp(23px,1.87vw,34px); font-weight: 800; letter-spacing: -.035em; line-height: 1.1; }
   .copy p { font-size: clamp(13px,.97vw,17px); line-height: 1.24; margin-top: 6px; font-weight: 500; color: #604737; }
-  @media (max-width: 1130px) {
-    .tiles { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  @media (min-width: 1201px) {
+    .tiles:not(:has([hidden])) .tile { column-gap:1vw; padding-inline:1vw; }
+    .tiles:not(:has([hidden])) .app-icon { width:clamp(62px,5vw,83px); }
+    .tiles:not(:has([hidden])) .copy h3 { font-size:clamp(21px,1.62vw,30px); }
+    .tiles:not(:has([hidden])) svg { width:14px; top:9px; right:9px; }
+  }
+  @media (max-width: 1200px) {
+    .tiles, .tiles:has([hidden]) { grid-template-columns: repeat(6,minmax(0,1fr)); }
+    .tile { grid-column:span 2; }
+    .tile[data-product=apps] { grid-column:span 3; }
     .tile { padding-inline: 21px; column-gap: 19px; }
     .copy :is(h3,h2) { font-size: 27px; }
     .copy p { font-size: 15px; }
@@ -79,12 +88,22 @@ const cards = [...games, ...apps];
     .copy :is(h3,h2) { font-size: 23px; }
     .copy p { font-size: 14px; }
   }
-  @media (max-width: 600px) {
+  @media (max-width: 880px) {
+    .tile { column-gap:11px; padding-inline:12px; }
+    .app-icon { width:54px; }
+    .copy h3 { font-size:22px; }
+    .copy p { font-size:13px; }
+  }
+  @media (max-width: 700px) {
     .heading { justify-content: center; flex-direction: column; margin-bottom: 18px; }
     .tiles { gap: 11px; }
     .tile { text-align: center; display: flex; flex-direction: column; padding: 19px 4px; }
     .tile svg { width: 14px; height: 14px; right: 12px; top: 12px; }
     .copy { margin-top: 12px; }
+    .tile .copy h3 { font-size:clamp(16px,4.2vw,23px); }
+    .tile .app-icon { width:min(13vw,66px); }
+    .tile svg { width:11px; right:7px; top:5px; }
+    .tile { padding-top:24px; }
     .copy p { font-size: 13px; margin-top: 4px; }
   }
   @media (prefers-reduced-motion: reduce) { .tile:hover { transform: none; } }

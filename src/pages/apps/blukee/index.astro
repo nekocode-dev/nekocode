@@ -1,0 +1,113 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import NavBar from '@/components/nav/NavBar.astro';
+import Footer from '@/components/nav/Footer.astro';
+import PaperWave from '@/components/ui/PaperWave.astro';
+import StudioIcon from '@/components/ui/StudioIcon.astro';
+import ProductQuestions from '@/components/apps/ProductQuestions.astro';
+import BlukeePreview from '@/components/apps/BlukeePreview.astro';
+import '@/styles/blukee.css';
+
+const art = '/assets/projects/blukee/';
+const url = new URL(Astro.url.pathname, Astro.site);
+const description = 'Play a three-move preview of Blukee, a cozy block puzzle by NekoCode. Clear lines, hatch a pet and explore Classic and Adventure mode.';
+const tour = [
+  { id:'classic', title:'Classic', text:'Fit pieces onto an 8×8 board. A full row or column disappears, so a single well-placed block can open up a whole new corner.',
+    shots:[['woodland-board','A woodland board with three pieces waiting below it.'],['classic-board','A baby pet watches over a colorful Classic puzzle.']] },
+  { id:'adventure', title:'Adventure', text:'Rescue treats and reach a target score before you run out of pieces. Every level you finish adds a little more color to a hidden picture.',
+    shots:[['masterpiece','A butterfly revealed one block at a time on the Adventure map.'],['adventure-board','A level with a limited number of pieces and treats to rescue.']] },
+  { id:'pet', title:'Block pets', text:'Choose an egg and clear blocks to help it hatch. Your new friend sits beside the board, cheers for your combos and grows as you play.',
+    shots:[['hatch','A little pink winged pet named Heart hatches.'],['cocoa','Cocoa, a chocolate-colored pet, on the My Pet screen.']] }
+];
+const questions = [
+  {title:'Where can I play Blukee?',description:'Blukee is in development. You can try the opening puzzle on this page with a mouse, a touchscreen or a keyboard.'},
+  {title:'How do I get a combo?',description:'Clear a line with one piece, then clear another with the next. In the preview, your last two moves make a ×2 combo and leave the board empty.'},
+  {title:'How do eggs hatch?',description:'Your first egg is ready after the tutorial. For later eggs, pick one to start hatching. The blocks you clear fill its progress meter.'},
+  {title:'Does the preview save my pet?',description:'The preview saves a Blukee sticker in Neko’s sticker book on this browser. Your score and pet stay in the preview and won’t transfer to the full game.'}
+];
+const schema = [
+  { '@context':'https://schema.org','@type':'VideoGame','@id':url.href+'#game', name:'Blukee', url:url.href,
+    description,genre:'Block puzzle',playMode:'SinglePlayer',inLanguage:'en',
+    author:{'@id':new URL('/#organization',url).href}, image:new URL(art+'cover.webp',url).href,
+    screenshot:tour.flatMap(item=>item.shots.map(([id])=>new URL(art+id+'.webp',url).href)),
+    mainEntityOfPage:{'@id':url.href+'#webpage'} },
+  { '@context':'https://schema.org','@type':'BreadcrumbList',
+    itemListElement:['NekoCode','Games','Blukee'].map((name,i)=>({
+      '@type':'ListItem',position:i+1,name,item:new URL(['/','/games/',url.href][i],url).href
+    })) },
+  { '@context':'https://schema.org','@type':'FAQPage',mainEntity:questions.map(q=>({
+    '@type':'Question',name:q.title,acceptedAnswer:{'@type':'Answer',text:q.description}
+  })) }
+];
+---
+<BaseLayout title="Blukee | Cozy Block Puzzle Game with Pets" {description} appearance="studio"
+  image={art+'cover.webp'} imageSize={[1400,700]} imageAlt="Blukee’s little aqua pet balances on colorful blocks in the woods."
+  mainEntityId={url.href+'#game'} structuredData={schema}>
+  <link slot="head" rel="preload" href="/fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <NavBar slot="header" />
+  <div class="blukee-game">
+    <section class="blu-hero" aria-labelledby="blu-title">
+      <picture class="blu-world">
+        <img src={art+'woodland.webp'} srcset={art+'woodland-small.webp 1200w, '+art+'woodland.webp 1922w'}
+          sizes="(max-width: 730px) 190vw, 100vw" width="1922" height="818" alt="" fetchpriority="high" />
+      </picture>
+      <div class="blu-shine" aria-hidden="true">
+        {[0,1,2].map(()=><img src={art+'star.webp'} alt="" />)}
+      </div>
+      <div class="blu-leaves" aria-hidden="true">
+        {[0,1].map(()=><img src={art+'leaf.webp'} alt="" />)}
+      </div>
+      <div class="blu-intro">
+        <p class="blu-kicker"><img src={art+'star.webp'} alt="" /> In development <img src={art+'star.webp'} alt="" /></p>
+        <h1 id="blu-title"><img src={art+'logo.webp'} width="1350" height="450" alt="Blukee" fetchpriority="high" /></h1>
+        <p class="blu-tagline">A cozy block puzzle where every clear helps your pet grow.</p>
+        <div class="blu-links">
+          <a class="blu-button" href="#play">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M5 4Q5 1 8 2L21 10Q24 12 21 14L8 22Q5 23 5 20Z"/></svg>
+            Play the preview
+          </a>
+          <a class="blu-tour-link" href="#explore">Explore the game <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+      <PaperWave />
+    </section>
+    <section class="blu-tour studio-wrap" id="explore" aria-labelledby="blu-tour-title">
+      <div class="blu-options">
+        <h2 id="blu-tour-title">Inside Blukee<img src={art+'star.webp'} alt=""/></h2>
+        {tour.map(({id,title,text},i)=>
+          <div class="blu-choice">
+            <button type="button" data-mode={id} aria-pressed={i===0?'true':'false'} aria-controls={'shots-'+id} data-no-paws>
+              <img src={art+id+'.webp'} width="62" height="62" alt=""/>{title}
+              <StudioIcon name="arrow" />
+            </button>
+            <p>{text}</p>
+          </div>
+        )}
+      </div>
+      <div class="blu-shots" data-no-paws>
+        <div class="blu-cloud"></div>
+        {['yellow','coral','blue'].map(id=><img src={art+id+'.webp'} class={'blu-cube '+id} alt="" loading="lazy" />)}
+        {tour.map(({id,shots},i)=>
+          <div class="blu-pair" id={'shots-'+id} hidden={i!==0}>
+            {shots.map(([src,alt])=>
+              <button class="blu-shot" type="button" aria-label={'Enlarge screenshot. '+alt} aria-haspopup="dialog">
+                <img src={art+src+'.webp'} width="600" height="1067" alt={alt} loading="lazy" />
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+    <dialog class="blu-lightbox" aria-label="Blukee screenshot" data-no-paws>
+      <button type="button" aria-label="Close screenshot" autofocus>×</button>
+      <div></div>
+    </dialog>
+    <BlukeePreview />
+    <ProductQuestions title="Blukee questions" {questions} />
+    <div class="blu-help"><a class="studio-link" href="/contact?topic=blukee">Ask us about Blukee <StudioIcon name="arrow" /></a></div>
+  </div>
+  <Footer slot="footer" />
+</BaseLayout>
+<script>
+  import '@/scripts/blukee';
+</script>

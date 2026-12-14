@@ -1,6 +1,6 @@
 import { visitors } from './visitor';
 import { setupYarn } from './yarn';
-import { bounce, collected, earn, resetStickers, stickers, stickerPath, type Sticker } from './stickers';
+import { bounce, collected, crownGoal, earn, resetStickers, stickers, stickerPath, type Sticker } from './stickers';
 
 const book = document.querySelector<HTMLDialogElement>('.sticker-book')!;
 const find = <E extends HTMLElement = HTMLElement>(s:string) => book.querySelector<E>(s)!;
@@ -14,8 +14,8 @@ let page = 'collection';
 
 function update() {
   const count = stickers.filter(item=>collected(item.id)).length;
-  document.documentElement.toggleAttribute('data-studio-crown',count===stickers.length);
-  find('[data-book-progress]').textContent = count===stickers.length ? 'All six collected!' : count+' of '+stickers.length+' collected';
+  document.documentElement.toggleAttribute('data-studio-crown',count>=crownGoal);
+  find('[data-book-progress]').textContent = count===stickers.length ? 'All '+stickers.length+' collected!' : count+' of '+stickers.length+' collected';
   find('.meter i').style.width = (100*count/stickers.length)+'%';
   document.querySelectorAll<HTMLElement>('[data-book-count]').forEach(badge=>{
     badge.textContent=String(count);
@@ -31,7 +31,7 @@ function update() {
     }
   });
   find('[data-reset-book]').hidden=!count;
-  launcher.title='Neko’s sticker book · '+count+' of 6';
+  launcher.title='Neko’s sticker book · '+count+' of '+stickers.length;
   if(book.open && page==='card') renderCard();
   return count;
 }
@@ -42,7 +42,7 @@ function announce(event: Event) {
   if (!item) return;
   const text=item.name+' sticker collected!';
   if(book.open) {
-    news.textContent=count===6 ? 'All six collected! Your crown is on the postcard.' : text;
+    news.textContent=count===crownGoal ? 'You earned a crown for Neko! See it on your postcard.' : text;
     bounce(news);
     return;
   }
@@ -69,7 +69,7 @@ function announce(event: Event) {
   }
   notice.querySelector('img')!.src=stickerPath(item.id);
   notice.querySelector('strong')!.textContent=text;
-  notice.querySelector('small')!.textContent=count===6 ? 'See your crowned postcard →':count+' of 6 · Open book →';
+  notice.querySelector('small')!.textContent=count>=crownGoal ? 'See your crowned postcard →':count+' of '+stickers.length+' · Open book →';
   notice.hidden=false;
   clearTimeout(timer);
   timer=window.setTimeout(()=>{ if(!notice.matches(':focus')) notice.hidden=true; },3000);
@@ -103,7 +103,7 @@ function select(leaf:string,game?:string) {
   book.querySelectorAll<HTMLElement>('[data-leaf]').forEach(panel=>panel.hidden=panel.dataset.leaf!==leaf);
   book.scrollTop=0;
   if(leaf==='play') {
-    if(document.documentElement.hasAttribute('data-studio-crown'))news.textContent='Six stickers! Neko wears your crown.';
+    if(document.documentElement.hasAttribute('data-studio-crown'))news.textContent='Neko wears your crown!';
     const disabled=motion.matches || !document.querySelector('[data-paw-toggle][aria-pressed="true"]');
     find('[data-call]').hidden=disabled;
     find('[data-mumo]').hidden=disabled;

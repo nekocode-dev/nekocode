@@ -1,5 +1,5 @@
 import { photo, clearPhoto } from './arcade/booth';
-import { stickerPath, type Sticker } from './stickers';
+import { stickers, crownGoal, stickerPath, type Sticker } from './stickers';
 const root=document.querySelector<HTMLElement>('[data-leaf="card"]')!;
 const canvas=root.querySelector('canvas')!;
 const note=root.querySelector<HTMLElement>('[data-card-note]')!;
@@ -13,9 +13,11 @@ const themes=[
   ['Study time','/assets/studio/flipfocus.webp','#e2dafa'],
   ['At the studio','/assets/studio/nekocode-hero.webp?v=2','#ffe3d4'],
   ['Fireflies at dusk','/assets/stickers/night.webp','#e2dcff'],
-  ['Under the mango tree','/assets/stickers/morning.webp','#d9efcf']
+  ['Under the mango tree','/assets/stickers/morning.webp','#d9efcf'],
+  ['Blukee in the woods','/assets/projects/blukee/cover.webp','#cdefe4']
 ];
-let scene=Math.max(0,['sarsa','chickubo','beanbop','flipfocus','team'].findIndex(s=>location.pathname.includes(s)));
+const firstScene:Record<string,number>={sarsa:0,chickubo:1,beanbop:2,flipfocus:3,team:4,blukee:7};
+let scene=firstScene[location.pathname.split('/').filter(Boolean).pop() ?? ''] ?? 0;
 let serial=0, earned:Sticker[]=[];
 let file: File|undefined;
 const load=async(src:string)=>{const image=new Image(); image.src=src;await image.decode();return image;};
@@ -30,7 +32,7 @@ export async function draw(ids:Sticker[]){
   file=undefined;
   note.textContent='Printing your postcard…';
   try {
-    const all=ids.length===6;
+    const crowned=ids.length>=crownGoal;
     const [art,marks]=await Promise.all([shot||load(path),Promise.all([...ids.map(stickerPath),stickerPath('book'),stickerPath('crown')].map(load))]);
     if(turn!==serial) return;
     const ctx=canvas.getContext('2d')!;
@@ -50,20 +52,20 @@ export async function draw(ids:Sticker[]){
     const span=185;
     if(!marks.length) stamp(book,720,624,202,-.1);
     marks.forEach((img,i)=>stamp(img,720+(i-(marks.length-1)/2)*span,619,178,i%2===0?-.12:.14));
-    if(all)stamp(crown,720-2.5*span-15,515,97,-.18);
+    if(crowned)stamp(crown,720-(marks.length-1)*span/2-15,515,97,-.18);
     ctx.textAlign='center';ctx.fillStyle='#341910';ctx.font='850 82px Outfit, sans-serif';
     const title=caption.value.trim()||(shot?'Neko & Mumo':name);
     ctx.fillText(title,720,812,1260);
     ctx.font='650 36px Outfit, sans-serif';ctx.fillStyle='#7e4b32';
-    ctx.fillText('NekoCode   •   '+marks.length+' / 6 stickers   •   nekocode.dev',720,880);
-    canvas.setAttribute('aria-label',title+' · '+marks.length+' stickers'+(all?' · Crown earned':''));
+    ctx.fillText('NekoCode   •   '+marks.length+' / '+stickers.length+' stickers   •   nekocode.dev',720,880);
+    canvas.setAttribute('aria-label',title+' · '+marks.length+(marks.length===1?' sticker':' stickers')+(crowned?' · Crown earned':''));
     const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/png'));
     if(turn!==serial)return;
     if(!blob)throw Error('PNG unavailable');
     file=new File([blob],'NekoCode-'+(scene+1)+'.png',{type:'image/png'});
     save.disabled=false;
     share.hidden=!navigator.canShare?.({files:[file]});
-    note.textContent=all?'All six! A little crown for Neko.':'Collect all six to crown Neko. Every postcard is yours to keep.';
+    note.textContent=crowned?'A little crown for Neko!':'Collect any six to crown Neko. Every postcard is yours to keep.';
   } catch { if(turn===serial) note.textContent='The scene couldn’t load. Try the next one.'; }
 }
 root.querySelector('[data-scene]')!.addEventListener('click',()=>{clearPhoto();scene=(scene+1)%themes.length;draw(earned);});

@@ -24,6 +24,12 @@ const games: Product[] = [
     summary: 'Raise hens, collect eggs and grow crops at your own pace. Your farm keeps going while you’re away.',
     image: '/assets/studio/chickubo',
     alt: 'A white hen and a chick discover a golden egg beside their coop.'
+  },
+  {
+    slug: 'blukee', title: 'Blukee', category: 'Block Puzzle', kind: 'games',
+    summary: 'Fit colorful blocks together, clear lines and hatch a tiny companion. Try the first three moves right here.',
+    image: '/assets/projects/blukee/cover',
+    alt: 'Blukee’s aqua block pet stands on a row of glossy puzzle pieces in a sunny woodland.'
   }
 ];
 
