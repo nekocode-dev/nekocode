@@ -10,7 +10,7 @@ const games=[
   ['laser','Laser pointer','/assets/cozy/laser.webp',laser],
   ['bubbles','Bubble trouble','/assets/cozy/bubble.webp',bubbles],
   ['trap','Cat trap','/assets/cozy/box.webp',trap],
-  ['plane','Paper pilot','/assets/cozy/plane.webp',plane],
+  ['plane','Paper pilot','/assets/studio/paper-pilot.webp',plane],
   ['nap','Don’t wake Neko','/assets/cozy/blanket.webp',nap],
   ['hide','Hide & Squeak','mouse',hunt],
   ['decoy','The other mouse','arrow',decoy],

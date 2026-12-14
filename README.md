@@ -67,7 +67,7 @@ Grab the red pointer in Mumo’s mouth with a mouse, pen or finger. Move it to s
 
 [Paper pilot](https://nekocode.dev/#paper-pilot) opens directly from the Team page. Choose **Watch on ledge** for a full-window flight. Move the pointer near the wing or tap empty space to give Mumo lift. Neko helps with takeoff, follows the plane along the ledge and waits for a low pass. Try grabbing Mumo in midair to send the empty plane gliding away. Escape ends the visit. The page stays scrollable.
 
-The front-facing paws use the generated artwork in `public/assets/studio/neko-pads.webp` and `neko-reach.webp`. Both poses use the original `paw-print.webp` stamp at 92% of the frame width, centered 42.4% down the frame. The center of the large pad is 62% down the frame. Single page taps still show the back of the paw pressing down.
+The resting paws curl over the ledge with their dark backs visible. Neko turns the pads outward to reach or swat. The front-facing paws use the generated artwork in `public/assets/studio/neko-pads.webp` and `neko-reach.webp`. Both poses use the original `paw-print.webp` stamp at 92% of the frame width, centered 42.4% down the frame. The center of the large pad is 62% down the frame. Single page taps still show the back of the paw pressing down.
 
 Regular visits have their own rotation. Use **Play with Neko → Call Mumo** to invite the mouse. The first regular visit in a fresh tab starts with a leap over both ears. Mumo weighs eight scenes according to both moods and plays each once per round across the pages in that tab. Mumo can double back, fake an exit, get tagged, bring pandesal, balance between Neko’s ears, chase yarn or bounce a bell back and forth. The next round always starts with a different scene.
 

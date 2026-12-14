@@ -92,8 +92,7 @@ export async function playShort(host:HTMLElement,id:ShortId,signal:AbortSignal) 
     return m;
   }
   function grip(x:number,right=false){
-    const paw=art(studio('pads'),11,5);
-    if(right)paw.style.scale='-1 1';
+    const paw=art(studio(right?'grip-right':'grip-left'),12,5);
     paw.style.left=x+'em';paw.style.bottom='-1.8em';
     return paw;
   }
@@ -115,9 +114,29 @@ export async function playShort(host:HTMLElement,id:ShortId,signal:AbortSignal) 
       grip(19);
       move(head,[0,36,12,12],[1.15,36,12,12],[1.73,35,13,-3],[2.24,35,13,0],
         [3.25,35,13],[3.67,36,12,6],[4.4,36,12,3]);
-      move(arm(),[0,56,13,16],[2.26,56,13,16],[2.68,54,3,2],[2.93,54,5,5],[3.4,54,4]);
+      move(arm(),[0,56,13,16],[2.26,56,13,16],[2.68,54,3,2],[2.93,54,5,5],[3.27,54,-1]);
+      move(grip(54,true),[0,0,-10],[3.11,0,-10],[3.38,0,0]);
+      // The garden has a visible frame. On the page the same tiny stage
+      // sits in the middle of the ledge, so run all the way to the window.
+      const ledge=host.classList.contains('ledge-story');
+      const unit=Math.max(1,host.getBoundingClientRect().width/100);
+      const extra=ledge?Math.max(0,innerWidth/2-50*unit):0;
+      const dash=Math.min(2.65,.8+extra/510);
+      const exit=3.15+dash;
+      duration=Math.max(duration,exit+.75);
       move(m,[0,63,12,-8],[2.12,63,12,-8],[2.4,73,21,8],[2.78,82,0,0,1.1,.86],
-        [2.94,82,0],[3.15,83,0],[3.42,88,1.3,-3],[3.66,93,0],[4.1,106,1,4],[4.42,117,0]);
+        [2.94,82,0],[3.15,83,0]);
+      // Use viewport units for the last leg in case the window resizes.
+      // At x=83 the trailing edge is 30em from the end of the stage.
+      keys(m,'translate',[[3.15,'-50% 0'],[exit,ledge?
+        'calc(-50% + 50vw - 16em) 0':'calc(-50% + 34em) 0']],'cubic-bezier(.32,0,.7,.72)');
+      const strides=Math.round(dash/.24);
+      const run:Track=[[3.15,'translateY(0) rotate(0deg)']];
+      for(let i=0;i<strides;i++){
+        run.push([3.15+dash*(i+.5)/strides,'translateY(-6%) rotate(-4deg)'],
+          [3.15+dash*(i+1)/strides,'translateY(0) rotate(0deg)']);
+      }
+      keys(m.querySelector('.mm-pose')!,'transform',run);
       move(yarn,[0,66,6,0],[2.1,66,6,0],[2.23,66,5,4,1.13,.82],[2.52,68,9,22],
         [2.8,70,6,34],[3.08,72,7,48],[3.56,74,7,58]);
       look([0,30,-10],[.96,30,-10],[1.12,0,0,.84],[2.88,0,0,.84],
@@ -182,7 +201,8 @@ export async function playShort(host:HTMLElement,id:ShortId,signal:AbortSignal) 
       duration=6;stillAt=2.98;
       grip(17);grip(49,true);
       const m=mouseActor(29);
-      m.querySelector('.mm-pose')!.insertAdjacentHTML('beforeend',
+      // The band passes behind the real ears, just above the coat.
+      m.querySelector('.mm-rump')!.insertAdjacentHTML('afterend',
         '<img class="short-costume" src="'+prop('ears')+'" alt="">');
       const direction=alternative?1:-1;
       const tilt=14*direction;
@@ -207,7 +227,8 @@ export async function playShort(host:HTMLElement,id:ShortId,signal:AbortSignal) 
         [4.02,56,-5,41],[4.7,56,-9,19],[5.2,56,-12,35]);
       move(arm(),[0,54,6],[1.1,54,6],[1.7,55,8,4],[2.11,59,12,12],[2.63,53,4,1],
         [2.86,68,22,22],[3.3,68,22,22],[3.39,69,21,23],[3.47,68,22,22],
-        [3.79,68,22,22],[4,60,18,11],[4.31,56,5,0],[4.53,56,8,2],[5,56,6,0]);
+        [3.79,68,22,22],[4,60,18,11],[4.31,56,5,0],[4.53,56,8,2],[4.94,56,-1,0]);
+      move(grip(56,true),[0,0,-10],[4.79,0,-10],[5.05,0,0]);
       move(head,[0,37,11],[.83,37,12,-3],[1.23,40,13,9],[1.69,38,11,2],
         [2.12,40,13,-6],[2.59,39,8,5,1.06,.94],[2.83,47,16,13],[3.03,45,14,10],
         [3.53,45,14,11],[3.89,37,17,-9,.95,1.09],[4.21,36,10,2],[4.62,37,11,-5],[5.13,37,11,-2]);
@@ -271,7 +292,8 @@ export async function playShort(host:HTMLElement,id:ShortId,signal:AbortSignal) 
       // A little wrist wave, then a second wave in reply to Mumo's hops.
       move(arm(),[0,47,5],[.76,47,5],[1.03,51,13,15],[1.3,46,11,-11],
         [1.57,51,13,15],[1.92,47,9],[2.54,47,9],[3.03,47,6],[3.32,50,12,12],
-        [3.6,46,11,-12],[3.87,51,13,15],[4.15,46,11,-11],[4.5,47,6]);
+        [3.6,46,11,-12],[3.87,51,13,15],[4.15,46,11,-11],[4.66,47,-1]);
+      move(grip(47,true),[0,0,-10],[4.48,0,-10],[4.78,0,0]);
       const m=mouseActor(26);
       move(m,[0,115,0],[.59,115,0],[1.34,81,0],[1.54,82,0,-7],
         [1.85,82,0,0,1.1,.79],[2.14,76,10,-12,.94,1.06],[2.43,71,0,0,1.12,.82],

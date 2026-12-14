@@ -8,7 +8,7 @@ export const picture=(src:string,cls:string)=>'<img alt="" draggable="false" cla
 export { mouse } from '../mouse';
 export const cat='<div class="pal"><div class="muzzle">'+picture(neko('base'),'coat')+
   '<i class="play-eye"><b></b></i><i class="play-eye right"><b></b></i></div>'+
-  picture(neko('pads'),'mitt')+picture(neko('pads'),'mitt two')+
+  picture(neko('grip-left'),'mitt')+picture(neko('grip-right'),'mitt two')+
   picture(neko('heart'),'like')+picture(neko('question'),'huh')+'</div>';
 
 export function memory(name:string){

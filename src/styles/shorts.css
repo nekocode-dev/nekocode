@@ -25,4 +25,15 @@
 .short-stage .short-tail {translate:-20% 0; transform-origin:20% 100%}
 .short-stage .short-ball {translate:-50% 50%; transform-origin:50% 50%}
 .short-stage .short-feather {translate:-50% 65%; transform-origin:50% 65%}
-.short-stage .short-costume {width:70%; bottom:45%; left:30%; transform-origin:center bottom}
+/* The fixed paw layer clips the yarn chase at the real viewport edge.
+   Keep the smaller frame for the story player in the garden. */
+.ledge-story .short-film[data-short="caught"] { overflow:visible; }
+.short-stage .short-costume {
+  width:64%; bottom:40%; left:27%; rotate:12deg; transform-origin:center bottom;
+  clip-path:polygon(0 0,100% 0,100% 78%,78% 78%,78% 100%,0 100%);
+}
+/* Give the band and the coat one breathing pivot. The ears can still flick. */
+.short-film[data-short="copy"] .mm-rump {animation:none}
+@media(prefers-reduced-motion:no-preference){
+  .short-film[data-short="copy"] .mumo {animation:mm-breathe 1.91s ease-in-out infinite}
+}

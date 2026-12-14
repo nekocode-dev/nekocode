@@ -85,6 +85,7 @@ function kitten(s:Stage){
       muzzle.style.scale=(1+brace*.04+land*.05)+' '+(1-brace*.12-land*.08);
       ground.style.translate=(leap*lift*side*2.6)+'% 0';
       paw.style.translate='0 '+(-swipe*limit(78-lift-target.y,0,14)*7)+'%';
+      paw.classList.toggle('reaching',swipe>.12);
       paw.style.rotate=side*swipe*27+'deg';
       if(!touched&&t>=.565){touched=true;touch()}
     });
@@ -496,6 +497,7 @@ export function plane(s:Stage){
       }
       pal.style.bottom=16+(caught?3:9)*jump+'%';
       paw.style.translate='0 '+(-80*jump)+'%';
+      paw.classList.toggle('reaching',jump>.12);
       paw.style.rotate=-dir*jump*35+'deg';
     });
     gust=undefined;pull=pitch=0;

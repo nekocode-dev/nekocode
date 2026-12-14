@@ -35,7 +35,7 @@ const heart = '/assets/studio/neko-heart.webp';
   <div class="idle-reach"><div class="limb"></div></div>
   {['left','right'].map(side => (
     <div class="grip-shift">
-      <img class="grip" data-cheek={side} src="/assets/studio/neko-pads.webp" alt="" />
+      <img class="grip" data-cheek={side} src={`/assets/studio/neko-grip-${side}.webp`} alt="" />
     </div>
   ))}
 </template>
@@ -352,9 +352,9 @@ const heart = '/assets/studio/neko-heart.webp';
   .idle:is([data-mood="petted"],[data-mood="caught"]) .neko-bob { animation: nuzzle .6s ease-in-out; }
   .idle .affection { top: -.45em; left: .24em; }
   .grip {
-    /* Anchor the toes below the viewport so even the outer pads meet the edge. */
+    /* Tuck the back of each resting paw over the edge until its turn to reach. */
     position: absolute; z-index: 1; width: .32em; max-width: none;
-    left: -.63em; bottom: -.037em; transform-origin: center bottom;
+    left: -.63em; bottom: -.064em; transform-origin: center bottom;
     filter: drop-shadow(0 2px 2px #30151144);
     animation: hook-paw var(--peek-time) ease-in-out both;
     transition: translate .105s ease-in-out;

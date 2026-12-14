@@ -45,7 +45,7 @@ test('steal the pointer, tease Neko and let Mumo run over to claim it again',asy
   },direction);
   await page.waitForFunction(()=>document.querySelector('.neko-peek.idle[data-swat]'),null,{timeout:7200});
   await expect(scene).toHaveAttribute('data-laser','held');
-  await expect(page.locator(cat+' img.grip[src$="/neko-pads.webp"]')).toHaveCount(2);
+  await expect(page.locator(cat+' img.grip[src*="/neko-grip-"]')).toHaveCount(2);
   expect(await page.locator(cat+' .idle-reach .limb').evaluate(el=>
     getComputedStyle(el,'::before').backgroundImage)).toContain('neko-reach.webp');
   const start=(await center(mouse)).x;
@@ -92,7 +92,7 @@ test('the arcade pointer can be taken back during a run and Mumo finishes the la
   const board=page.locator('.arc-board.laser');
   const pen=board.locator('.toy-laser');
   await expect(board).toHaveAttribute('data-pointer','mumo');
-  await expect(board.locator('img.mitt[src$="/neko-pads.webp"]')).toHaveCount(2);
+  await expect(board.locator('img.mitt[src*="/neko-grip-"]')).toHaveCount(2);
   const r=(await board.boundingBox())!;
   const grab=async(x:number)=>{
     const point=await center(pen);
@@ -103,7 +103,15 @@ test('the arcade pointer can be taken back during a run and Mumo finishes the la
   };
   await grab(.17);
   await page.mouse.up();
-  await page.waitForFunction(()=>document.querySelector('.laser[data-pointer=fetch] .mumo.running'));
+  // Let the falling barrel reach the floor while Mumo is still running.
+  // Otherwise a slow mouse-down can hit the empty spot above the bounce.
+  await page.waitForFunction(()=>{
+    const board=document.querySelector('.laser[data-pointer=fetch]');
+    if(!board?.querySelector('.mumo.running'))return false;
+    const field=board.getBoundingClientRect();
+    const barrel=board.querySelector('.laser-grip')!.getBoundingClientRect();
+    return barrel.top+barrel.height/2>field.top+field.height*.80;
+  });
   await grab(.7);
   await page.mouse.up();
   await expect(board).toHaveAttribute('data-pointer','mumo');

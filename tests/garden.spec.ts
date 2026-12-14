@@ -44,6 +44,12 @@ test('all stories load as stills and closing the book cancels the scene',async({
     await expect(film).toHaveCSS('visibility','visible');
     expect(await film.locator('img').evaluateAll(items=>items.every(el=>(el as HTMLImageElement).naturalWidth>0))).toBe(true);
     await expect(page.locator('.short-film')).toHaveCount(1);
+    if(id==='copy'){
+      await expect(film.locator('.mm-rump + .short-costume + .mm-far')).toHaveCount(1);
+      const looksLeft=await film.locator('.mumo').evaluate(el=>
+        el.querySelector('.mm-snout')!.getBoundingClientRect().left<el.querySelector('.mm-tail')!.getBoundingClientRect().left);
+      expect(looksLeft).toBe(true);
+    }
   }
   await page.locator('[data-sheet=arcade]').click();
   await expect(page.locator('.short-film')).toHaveCount(0);
@@ -93,7 +99,21 @@ test('a long return earns one welcome, focus and reduced motion dismiss surprise
     Date.now=()=>clock()-5000;document.dispatchEvent(new Event('visibilitychange'));
     hidden=false;Date.now=clock;document.dispatchEvent(new Event('visibilitychange'));
   });
-  await expect(page.locator('.ledge-story [data-short=caught]')).toBeVisible();
+  const caught=page.locator('.ledge-story [data-short=caught]');
+  await expect(caught).toBeVisible();
+  await test.step('Mumo clears the viewport before the yarn scene lowers',async()=>{
+    await expect(caught).toHaveCSS('overflow-x','visible');
+    const clearance=await caught.locator('.short-stage').evaluate(stage=>{
+      const end=Number(stage.getAnimations()[0].effect!.getTiming().duration)-560;
+      for(const a of stage.getAnimations({subtree:true})){
+        if(a instanceof CSSAnimation)continue;
+        a.pause();
+        a.currentTime=end;
+      }
+      return Math.min(...['.mumo','.mm-tip'].map(s=>stage.querySelector(s)!.getBoundingClientRect().left))-innerWidth;
+    });
+    expect(clearance).toBeGreaterThanOrEqual(0);
+  });
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(page.locator('.ledge-story')).toHaveCount(0);
 });
