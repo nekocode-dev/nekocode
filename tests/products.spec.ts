@@ -65,6 +65,59 @@ test('product guides have studio navigation and fit the viewport',async({page})=
   }
 });
 
+test('Neko grips the curved farm edge with both paws before and after a step',async({page})=>{
+  const phone=page.viewportSize()!.width<600;
+  await page.setViewportSize(phone?{width:390,height:844}:{width:1280,height:900});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.clock.install({time:new Date('2026-01-01T12:00:00Z')});
+  await page.goto('/apps/chickubo/');
+  await page.clock.pauseAt(new Date('2026-01-01T12:01:00Z'));
+  await page.keyboard.press('Shift');
+  // Start near a bend so a single shared paw height cannot pass.
+  await page.locator('.wander').evaluate(bird=>{
+    const walk=bird.getAnimations()[0];
+    walk.pause();
+    walk.currentTime=0;
+  });
+  await page.clock.fastForward(8200);
+  const cat=page.locator('.neko-ledge .idle[data-chase=chick]');
+  await cat.evaluate(el=>{
+    // CSS peeks use the browser timeline, independently of the chase clock.
+    for(const piece of el.querySelectorAll('.grip,.neko-slide')){
+      const animation=piece.getAnimations()[0];
+      animation.pause();
+      animation.currentTime=2000;
+    }
+  });
+  // Let hit testing catch any decorative paper layer covering the toes.
+  await page.addStyleTag({content:'.paw-layer .grip,.paw-layer svg path{pointer-events:auto!important}'});
+  const checkGrips=async()=>{
+    const frame=await cat.evaluate(el=>{
+      const curve=document.querySelector<SVGPathElement>('.barn > svg path')!;
+      const local=curve.getScreenCTM()!.inverse();
+      const paws=Array.from(el.querySelectorAll('.grip'),paw=>{
+        const rect=paw.getBoundingClientRect(),x=rect.left+rect.width/2;
+        const onPaper=(y:number)=>{
+          const point=new DOMPoint(x,y).matrixTransform(local);
+          return point.y>=curve.ownerSVGElement!.viewBox.baseVal.height || curve.isPointInFill(point);
+        };
+        const toes=rect.bottom-rect.height*.2;
+        return {above:!onPaper(rect.top+rect.height*.2),below:onPaper(toes),
+          visible:document.elementFromPoint(x,toes)===paw};
+      });
+      return {x:el.getBoundingClientRect().left,size:parseFloat(getComputedStyle(el).fontSize),paws};
+    });
+    expect(frame.paws).toEqual(Array(2).fill({above:true,below:true,visible:true}));
+    return frame;
+  };
+  await page.clock.runFor(32);
+  const start=await checkGrips();
+  await page.clock.runFor(500);
+  // The available travel is shorter near the phone's edge.
+  const end=await checkGrips();
+  expect(Math.abs(end.x-start.x)).toBeGreaterThan(start.size*.15);
+});
+
 test('the walking chick dodges twice and hands the chase back to the player', async ({page})=>{
   const phone=page.viewportSize()!.width<600;
   await page.setViewportSize(phone?{width:390,height:844}:{width:1152,height:768});
@@ -99,8 +152,10 @@ test('the walking chick dodges twice and hands the chase back to the player', as
   }),{timeout:800,intervals:[30,60,90]}).toBeGreaterThan(8);
   await expect(chick).toHaveAttribute('data-dodges','2');
   await expect(page.locator('[data-tone="chick_peep"]')).toHaveJSProperty('paused',true);
+  const farmSize=await cat.evaluate(el=>getComputedStyle(el).fontSize);
   await page.mouse.move(40,260);
   await expect(cat).not.toHaveAttribute('data-chase','chick');
+  await expect(cat).toHaveCSS('font-size',farmSize);
   await expect(cat).toHaveClass(/engaged/);
   await expect(chick).not.toHaveClass(/watchful/);
   await expect.poll(()=>cat.evaluate(el=>el.getBoundingClientRect().top)).toBeCloseTo(page.viewportSize()!.height,0);

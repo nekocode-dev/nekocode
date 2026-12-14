@@ -13,6 +13,83 @@ export function availableChick() {
   return bird;
 }
 
+// PaperWave stretches its SVG independently in each axis. Cache the part of
+// the outline Neko crosses and interpolate it as the grips move.
+function farmRim(wave:SVGSVGElement, path:SVGPathElement, bottom:number){
+  const rect=wave.getBoundingClientRect();
+  const box=wave.viewBox.baseVal;
+  const heights:number[]=[];
+  const point=wave.createSVGPoint();
+  const count=Math.max(1,Math.ceil(rect.width/10));
+  function sample(i:number){
+    if(heights[i]!==undefined)return heights[i];
+    point.x=box.x+box.width*Math.min(.99999,Math.max(.00001,i/count));
+    let low=0,high=1;
+    // The filled portion runs from the wavy top to the bottom of the paper.
+    for(let j=0;j<9;j++){
+      const t=(low+high)/2;
+      point.y=box.y+t*box.height;
+      if(path.isPointInFill(point))high=t;
+      else low=t;
+    }
+    heights[i]=rect.top-bottom+rect.height*(low+high)/2;
+    return heights[i];
+  }
+  return (x:number)=>{
+    const u=Math.max(0,Math.min(count,(x-rect.left)/rect.width*count));
+    const i=Math.min(count-1,Math.floor(u));
+    const y=sample(i);
+    return y+(sample(i+1)-y)*(u-i);
+  };
+}
+
+function hangOnFarm(cat:HTMLElement,ledge:HTMLElement,wave:SVGSVGElement,path:SVGPathElement,bottom:number){
+  const rim=farmRim(wave,path,bottom);
+  const paper=wave.cloneNode(true) as SVGSVGElement;
+  const behind=document.createElement('div');
+  behind.className='farm-window';
+  // Only the face and extending arm disappear behind the paper. Keep the
+  // original two grip elements so their hand-over-hand animation still runs.
+  behind.append(cat.querySelector('.neko-slide')!,cat.querySelector('.idle-reach')!);
+  cat.prepend(behind);
+  ledge.classList.add('hanging');
+  ledge.append(paper);
+  const grips=Array.from(cat.querySelectorAll<HTMLElement>('.grip-shift'),holder=>{
+    const style=getComputedStyle(holder.querySelector('.grip')!);
+    return {holder,offset:parseFloat(style.left)+parseFloat(style.width)/2};
+  });
+  let placed=false,headY=0;
+  return {
+    align(){
+      if(placed && !cat.classList.contains('climbing'))return;
+      const x=cat.getBoundingClientRect().left;
+      const positions=grips.map(({holder,offset})=>holder.getBoundingClientRect().left+offset);
+      headY=rim(x);
+      cat.style.setProperty('--rim',headY+'px');
+      grips.forEach(({holder},i)=>{
+        const x=positions[i];
+        holder.style.top=rim(x)+'px';
+        holder.style.setProperty('--slope',Math.atan2(rim(x+6)-rim(x-6),12)+'rad');
+      });
+      placed=!cat.classList.contains('climbing');
+    },
+    release(){
+      // Use the current head height as the start of the slide to the screen
+      // edge. Let the grips settle from their own heights as the ledge flattens.
+      ledge.classList.remove('hanging');
+      paper.remove();
+      cat.style.removeProperty('--rim');
+      for(const {holder} of grips){
+        const delta=(parseFloat(holder.style.top)||0)-headY;
+        holder.style.top='';
+        holder.style.removeProperty('--slope');
+        if(delta) holder.animate([{top:delta+'px'},{top:'0px'}],{duration:210,easing:'ease-out'});
+      }
+      return headY;
+    }
+  };
+}
+
 export function stageChase(bird: HTMLButtonElement, cat: HTMLElement, layer: HTMLElement) {
   const barn = bird.closest<HTMLElement>('.barn')!;
   const body = bird.querySelector('img')!;
@@ -32,19 +109,13 @@ export function stageChase(bird: HTMLButtonElement, cat: HTMLElement, layer: HTM
   ledge.append(cat);
   cat.dataset.chase = 'chick';
   const width = parseFloat(getComputedStyle(cat).fontSize);
-  // On tall screens peek behind the same paper edge that borders the barn.
   const wave = barn.querySelector<SVGSVGElement>(':scope > svg');
-  const barnLift = view.bottom - barn.getBoundingClientRect().bottom;
-  const lip = wave && barnLift > 0 && view.bottom - box.top > width * 1.18
-    ? wave.cloneNode(true) as SVGSVGElement : undefined;
-  const lift = lip ? barnLift + wave!.getBoundingClientRect().height * .32 : 0;
-  if (lip) {
-    ledge.style.transform = 'translateY(' + -barnLift + 'px)';
-    // Draw the paper outside the clip so it covers subpixel edges of the coat.
-    lip.style.transform = ledge.style.transform;
-    cat.style.top = 'calc(100% - ' + (lift - barnLift) + 'px)';
-    layer.append(lip);
-  }
+  const path = wave?.querySelector('path');
+  const bottom = barn.getBoundingClientRect().bottom;
+  const edge = wave && typeof path?.isPointInFill === 'function' && bottom <= view.bottom
+    ? hangOnFarm(cat,ledge,wave,path,bottom) : undefined;
+  const lift = edge ? view.bottom - bottom : 0;
+  if (edge) ledge.style.transform = 'translateY(' + -lift + 'px)';
   let run: Animation | undefined;
   let jump: Animation | undefined;
   let attempts = 0;
@@ -196,12 +267,11 @@ export function stageChase(bird: HTMLButtonElement, cat: HTMLElement, layer: HTM
     delete cat.dataset.chase;
     delete cat.dataset.escape;
     cat.style.removeProperty('--duck');
-    lip?.remove();
     if (immediate) ledge.remove();
     else {
-      cat.style.top = '';
+      const startY = (edge?.release() ?? 0) - lift;
       ledge.style.transform = '';
-      if (lift) ledge.animate([{transform:'translateY('+ -lift +'px)'},{transform:'none'}],
+      if (startY) ledge.animate([{transform:'translateY('+ startY +'px)'},{transform:'none'}],
         {duration:340,easing:'ease-in-out'});
     }
   }
@@ -212,6 +282,7 @@ export function stageChase(bird: HTMLButtonElement, cat: HTMLElement, layer: HTM
     searching:(time:number)=>!!takeoff && time-lastLunge < 1920,
     target, finish, ledge,
     update(time:number, ready:boolean, canStrike:boolean, strike:()=>void) {
+      edge?.align();
       if (!ready) return;
       began ??= time;
       if (attempts === 2 && time - lastLunge > (takeoff ? 2660 : 1250)) {

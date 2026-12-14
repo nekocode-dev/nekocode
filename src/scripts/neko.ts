@@ -147,7 +147,7 @@ export function idlePeek(
       const {progress,arc,angle} = step.paw(i);
       const dx = from + travel*progress - offset;
       paw.parentElement!.style.transform = 'translate('+dx+'px,'+(-.036*arc)+'em)';
-      paw.style.rotate = angle+'deg';
+      paw.style.rotate = 'calc(var(--slope, 0deg) + '+angle+'deg)';
       paw.style.scale = (1-.08*arc)+' '+(1+.18*arc);
     });
     slide.style.translate = '0 '+step.rise+'em';

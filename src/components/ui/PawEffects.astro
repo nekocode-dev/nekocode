@@ -310,7 +310,8 @@ const heart = '/assets/studio/neko-heart.webp';
       44% 69.4%,35% 68.7%,28% 67%,0 67%);
   }
   .idle .notice, .idle .puzzle { display: none; }
-  .idle[data-chase="chick"] { font-size:min(clamp(112px,15vw,206px),27vw,42vh); }
+  /* Keep the farm scale through the slide back to the viewport edge. */
+  :global(.neko-ledge) .neko-peek.idle { font-size:min(clamp(112px,15vw,206px),27vw,42vh); }
   .idle .neko-slide { animation: lift-head var(--peek-time) ease-in-out both; }
   .idle:not(.tracking) .gaze { animation: glance var(--peek-time) ease-in-out both; }
   .idle.engaged :is(.neko-slide,.grip) { animation-play-state: paused; }
@@ -363,6 +364,30 @@ const heart = '/assets/studio/neko-heart.webp';
   /* The reaching paw rolls up from the same spot as the resting toes. */
   .idle[data-swat="left"] .grip[data-cheek="left"],
   .idle[data-swat="right"] .grip[data-cheek="right"] { translate: 0 100%; }
+  /* Keep the head behind the barn and let the toes curl over the paper.
+     The window stays in place on handoff to preserve the running peek. */
+  :global(.neko-ledge.hanging) { overflow:visible; }
+  :global(.neko-ledge:not(.hanging) .farm-window) { display:contents; }
+  :global(.neko-ledge.hanging) .neko-peek.idle {
+    left:calc(50% + var(--ledge-x,0px)); transform:none; z-index:auto;
+  }
+  :global(.neko-ledge.hanging .farm-window) {
+    position:absolute; left:-3em; bottom:0; width:6em; height:3em; overflow:hidden; z-index:1;
+  }
+  :global(.neko-ledge.hanging .farm-window) .neko-slide { left:50%; top:calc(100% + var(--rim,0px)); }
+  :global(.neko-ledge.hanging .farm-window) .idle-reach { left:50%; top:100%; }
+  :global(.neko-ledge.hanging) .grip-shift { z-index:3; }
+  :global(.neko-ledge.hanging) .grip {
+    bottom:-.095em;
+    --tuck:translateY(-32%) scale(0);
+    rotate:var(--slope,0rad);
+    transition:scale .09s ease-out,opacity .09s ease-out;
+  }
+  /* Roll the lifting paw inward as its pink underside turns toward the chick. */
+  :global(.neko-ledge.hanging) .idle[data-swat="left"] .grip[data-cheek="left"],
+  :global(.neko-ledge.hanging) .idle[data-swat="right"] .grip[data-cheek="right"] {
+    translate:none; scale:.86 .32; opacity:0;
+  }
   .idle-reach {
     position: absolute; z-index: 2; display: none; width: 0; height: 0;
     --size: .35em; --pad: calc(var(--size) * .62); --length: 1.6em;
@@ -370,7 +395,7 @@ const heart = '/assets/studio/neko-heart.webp';
   .idle[data-swat] .idle-reach { display: block; }
   .idle-reach .limb { top: calc(-1 * var(--pad)); }
   @keyframes hook-paw {
-    0%,100% { transform: translateY(90%); }
+    0%,100% { transform:var(--tuck,translateY(90%)); }
     7% { transform: scale(.97,1.06); }
     11%,32%,89% { transform: scale(1.055,.94); }
     17%,40%,79%,94% { transform: scale(1); }
