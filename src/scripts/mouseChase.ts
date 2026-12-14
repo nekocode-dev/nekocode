@@ -165,6 +165,7 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
       else {
         goodbye=time;
         runner.dataset.goodbye=distance<0 ? 'start' : 'end';
+        routine?.plane?.control.dispose();
         routine?.control?.dispose();
         runner.querySelectorAll('.mumo-toy').forEach(prop=>prop.remove());
       }
@@ -173,6 +174,7 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
   }
 
   function finish(immediate:boolean) {
+    routine?.plane?.control.dispose();
     routine?.control?.dispose();
     if (cat.dataset.mood==='petted') cat.dataset.mood='watch';
     cat.dataset.mouth='smile';
@@ -240,13 +242,13 @@ export function stageMouse(runner: HTMLElement, cat: HTMLElement, layer: HTMLEle
   return {
     greet,laser:routine?.control,
     get plane(){return goodbye ? undefined : routine?.plane},
-    clearance:scene==='laser' ? .47 : .71,
+    get clearance(){return scene==='laser' || routine?.plane?.control.active ? .47 : .71},
     lift:0, initial:screenX(ambush)-view.left-view.width/2,
     active:()=>runner.isConnected && !done,
     searching:(time:number)=>routine ? !swipes || !routine.follow() : !chase || !swipes || (swipes===1 && time-launch<1220) ||
       (scene==='switchback' && swipes===2 && time-launch<1240),
     target, finish,
-    update(time:number, ready:boolean, canStrike:boolean, strike:(kind?:'tag'|'bat'|'laser')=>void) {
+    update(time:number, ready:boolean, canStrike:boolean, strike:(kind?:'tag'|'bat'|'laser'|'plane')=>void) {
       if (!ready || start===undefined) return;
       cat.classList.add('engaged');
       if (routine) {

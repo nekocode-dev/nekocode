@@ -426,12 +426,15 @@ export function plane(s:Stage){
   const wing=s.find('.paper-flight'),pal=s.find('.pal'),shadow=s.find('.plane-shadow'),mumo=s.find('.mumo');
   const wind=s.board.querySelector<SVGSVGElement>('.paper-wind')!;
   const streams=wind.querySelectorAll('polyline');
+  const paws=[s.find('.mitt'),s.find('.mitt.two')];
   let start:Point|undefined,time=0,busy=false,dir=1;
   let route=Math.floor(Math.random()*3),pull=0,pitch=0;
   let gust:(()=>void)|undefined;
-  const across=(p:number)=>50+dir*blend(-34,34,p);
-  function position(p:number,lift:number,tilt:number,duck=0){
-    const x=across(p);
+  let at={x:16,y:69,tilt:0},serial=0,batAt=-Infinity;
+  let grab:{dx:number,dy:number,last:Point,stamp:number,vx:number,vy:number}|undefined;
+  const dock=()=>dir>0?16:84;
+  function position(x:number,lift:number,tilt:number,duck=0){
+    at={x,y:69-lift,tilt};
     place(wing,x,69-lift);
     wing.style.rotate=dir*tilt+'deg';
     // Hinge the rider at the paper fold so the ears lag behind a bank.
@@ -439,16 +442,50 @@ export function plane(s:Stage){
     mumo.style.scale=(1+.055*duck)+' '+(1-.18*duck);
     mumo.style.setProperty('--fold',(-18*duck)+'deg');
     mumo.style.setProperty('--my',String(limit(lift/26,-1,1)));
-    mumo.style.setProperty('--mx',String(limit((.56-p)*6,-1,1)));
+    mumo.style.setProperty('--mx',String(limit((50-x)*dir/12+.3,-1,1)));
     shadow.style.left=x+'%';shadow.style.scale=String(1-lift/70);
     shadow.style.opacity=String(limit(1-lift/50));
-    s.gaze((x-50)/35,-lift/36);
+    s.gaze(limit((x-50)/26,-1,1),limit((10-lift)/26,-1,1));
   }
-  async function launch(power:number,up=0){
-    if(busy)return;
-    busy=true;start=undefined;s.mood();mumo.classList.remove('joy');
-    const caught=power<.53;
-    const paw=s.find(dir>0?'.mitt':'.mitt.two');
+  function resetPaws(){
+    pal.style.bottom='16%';
+    for(const paw of paws){
+      paw.classList.remove('reaching');
+      paw.style.translate=paw.style.rotate=paw.style.zIndex='';
+    }
+  }
+  // Aim a little ahead of the near wing, then commit to that spot. A quick
+  // reversal escapes the paw while Neko keeps watching the real plane.
+  function tease(){
+    if(reduced.matches || Math.abs(at.x-50)>25 || at.y<42 || performance.now()-batAt<860)return;
+    const token=serial,side=at.x<50?-1:1,paw=paws[side<0?0:1],target=at;
+    const dx=limit(target.x-50-side*12,-10,10),lift=limit(76-target.y,0,25);
+    batAt=performance.now();
+    paw.style.zIndex='6';
+    let touched=false;
+    void s.frame(590,t=>{
+      if(token!==serial)return;
+      const hop=arc(t),reach=arc(limit((t-.15)/.72));
+      pal.style.bottom=16+hop*lift*.35+'%';
+      paw.classList.toggle('reaching',reach>.12);
+      paw.style.translate=dx*9*reach+'% '+(-lift*4.1*reach)+'%';
+      paw.style.rotate=-side*reach*25+'deg';
+      if(!touched && t>=.5){
+        touched=true;
+        if(Math.hypot(at.x-target.x,at.y-target.y)<10)sparkle(s,target.x,target.y);
+        else s.mood('puzzled');
+      }
+      if(t===1){resetPaws();s.mood()}
+    });
+  }
+  async function launch(power:number,up=0,release?:{vy:number,boost:boolean}){
+    if(busy||grab)return;
+    const token=++serial,from=at,destination=100-dock();
+    const across=(p:number)=>blend(from.x,destination,p);
+    busy=true;start=undefined;s.mood();mumo.classList.remove('joy');resetPaws();
+    const caught=!release && power<.53;
+    const paw=paws[dir>0?0:1];
+    wing.dataset.motion=!release?'flight':power>.12?'throw':'coast';
     if(caught)paw.style.zIndex='6';
     // An early gust, a late thermal or two little rises. The wake samples
     // the same path as the plane, even after a tap gives it more lift.
@@ -464,13 +501,26 @@ export function plane(s:Stage){
     function liftAt(p:number){
       const puff=arc(limit((p-boost)/.32));
       const drift=route===2?Math.sin(3*Math.PI*p):(route===1?-1:1)*Math.sin(2*Math.PI*p);
+      if(release){
+        // Start at the last finger position. Momentum sets the first slope
+        // before the wings level out into a glide toward the landing side.
+        const baseline=(69-from.y)*(1-smooth(p));
+        const impulse=limit(-release.vy*90,-21,24);
+        const float=5+power*16+strength*drift*.56;
+        const rise=baseline+arc(p)*blend(impulse,float,smooth(limit(p/.52)));
+        return limit(rise+Math.max(0,38-rise)*puff*puff*.56,-11,39);
+      }
       const shape=height+strength*drift+up*3*(1-p*2);
       return arc(p)*(shape+Math.max(0,39-shape)*puff*puff);
     }
-    s.say(caught?'Uh oh. Neko is ready…':'Wheels up, Captain Mumo!');
-    await s.frame(1370-power*230,t=>{
-      const u=limit((t-.09)/.91),charge=limit(t/.09),brace=arc(charge);
-      const run=caught?smooth(limit(u/.64)):blend(u,smooth(u),.48);
+    if(release?.boost)gust?.();
+    s.say(caught?'Uh oh. Neko is ready…':release&&power<.12?'Gliding in for a landing…':'Wheels up, Captain Mumo!');
+    const span=Math.abs(destination-from.x);
+    const duration=release?410+span*(21-13*power):1370-power*230;
+    await s.frame(duration,t=>{
+      if(token!==serial)return;
+      const u=release?t:limit((t-.09)/.91),charge=limit(t/.09),brace=release?0:arc(charge);
+      const run=release?t+.77*power*t*(1-t):caught?smooth(limit(u/.64)):blend(u,smooth(u),.48);
       const p=caught?.33*run:run;
       progress=p;
       const jump=arc(limit((t-.31)/.59));
@@ -478,11 +528,11 @@ export function plane(s:Stage){
       const bump=arc(limit((u-.64)/.24));
       const altitude=caught?9*run+11*arc(run)+3*bump:liftAt(p);
       const before=limit(p-.015),after=limit(p+.015);
-      const slope=(liftAt(after)-liftAt(before))/((after-before)*68*ratio);
+      const slope=(liftAt(after)-liftAt(before))/((after-before)*Math.max(12,span)*ratio);
       const bank=caught?-16*(1-run)+10*bump:limit(-Math.atan(slope)*27,-23,23);
-      const pitchNow=blend(pitch,bank,charge)-4*brace;
+      const pitchNow=blend(from.tilt,bank,charge)-4*brace;
       landingPitch=pitchNow;
-      position(p,altitude+pull*(1-charge)-brace*2,pitchNow,brace*.55+tuck+(caught?bump*.65:0));
+      position(across(p),altitude+pull*(1-charge)-brace*2,pitchNow,brace*.55+tuck+(caught?bump*.65:0));
       mumo.classList.toggle('joy',!caught&&u>.7);
       if(!caught&&!reduced.matches){
         wind.style.opacity=String(smooth(limit((p-.11)/.22))*smooth(limit((1-p)/.23)));
@@ -495,52 +545,114 @@ export function plane(s:Stage){
           stream.setAttribute('points',points.join(' '));
         });
       }
+      if(release){
+        if((1-t)*duration>610)tease();
+        return;
+      }
       pal.style.bottom=16+(caught?3:9)*jump+'%';
       paw.style.translate='0 '+(-80*jump)+'%';
       paw.classList.toggle('reaching',jump>.12);
       paw.style.rotate=-dir*jump*35+'deg';
     });
+    if(token!==serial)return;
     gust=undefined;pull=pitch=0;
     if(caught){
       s.mood('puzzled');s.say('Caught a wing! Flick faster to clear the paws.');
-      await s.frame(630,t=>position(.33*(1-smooth(t)),9*(1-t)+arc(t)*12,-20*arc(t),arc(limit((t-.73)/.27))));
+      await s.frame(630,t=>{
+        if(token===serial)position(across(.33*(1-smooth(t))),9*(1-t)+arc(t)*12,-20*arc(t),arc(limit((t-.73)/.27)));
+      });
     }else{
       s.win('plane');bond('mouse');
       s.say('A smooth landing! Ready for the flight back?');
       await s.frame(480,t=>{
-        position(1,arc(t)*4,landingPitch*(1-smooth(limit(t/.48))),arc(limit(t/.25)));
+        if(token!==serial)return;
+        position(destination,arc(t)*4,landingPitch*(1-smooth(limit(t/.48))),arc(limit(t/.25)));
         wing.style.scale=dir*Math.cos(t*Math.PI)+' 1';
       });
+      if(token!==serial)return;
       dir*=-1;
     }
-    position(0,0,0);paw.style.zIndex='';
-    busy=false;
+    if(token!==serial)return;
+    position(dock(),0,0);resetPaws();
+    busy=false;wing.dataset.motion='rest';
+  }
+  function hold(p:Point){
+    if(!grab)return;
+    const now=performance.now(),elapsed=now-grab.stamp,dt=limit(elapsed,12,90);
+    const x=limit(p.x+grab.dx,16,84),y=limit(p.y+grab.dy,30,80);
+    // Ignore the long approach when a player reverses for a last-second flick.
+    const sample=(old:number,delta:number)=>{
+      const v=limit(delta/dt,-.4,.4);
+      return elapsed>100||v*old<0?v:blend(old,v,.68);
+    };
+    grab.vx=sample(grab.vx,p.x-grab.last.x);grab.vy=sample(grab.vy,p.y-grab.last.y);
+    grab.stamp=now;grab.last=p;
+    if(Math.abs(grab.vx)>.06)dir=Math.sign(grab.vx);
+    wing.style.scale=dir+' 1';
+    const tilt=limit(grab.vy*96,-23,23);
+    position(x,69-y,tilt,Math.abs(tilt)/38);
+    tease();
+  }
+  function release(cancel=false){
+    if(!grab)return;
+    const decay=cancel?0:limit(1-(performance.now()-grab.stamp-35)/100);
+    const vx=grab.vx*decay,vy=grab.vy*decay;
+    const power=limit(Math.hypot(vx,vy*s.board.clientHeight/s.board.clientWidth)/.24);
+    if(Math.abs(vx)>.025)dir=Math.sign(vx);
+    // When the paper is already at the rim, let it bank back into the room.
+    if(Math.abs(100-dock()-at.x)<(power>.12?3:12))dir*=-1;
+    wing.style.scale=dir+' 1';
+    const tap=start && Math.hypot(grab.last.x-start.x,grab.last.y-start.y)<2 && performance.now()-time<240;
+    grab=undefined;start=undefined;
+    if(tap&&!cancel&&at.x===dock()&&at.y===69)void launch(.77);
+    else void launch(power,0,{vy,boost:!!tap&&!cancel});
   }
   gestures(s,{
-    start:p=>{
+    start:(p,event)=>{
+      if(wing.contains(event.target as Node)){
+        serial++;busy=false;gust=undefined;pull=pitch=0;
+        start=p;time=performance.now();
+        grab={dx:at.x-p.x,dy:at.y-p.y,last:p,stamp:time,vx:0,vy:0};
+        resetPaws();s.mood();wind.style.opacity='0';
+        wing.dataset.motion='held';wing.style.scale=dir+' 1';
+        mumo.classList.remove('joy');
+        s.say('Mumo’s yours! Flick to throw or pause to glide.');
+        tease();return;
+      }
       if(busy){gust?.();return}
       start=p;time=performance.now();mumo.classList.remove('joy');
     },
     move:p=>{
+      if(grab)return hold(p);
       if(!start)return;
       pull=limit((start.y-p.y)*.17,-4,8);
       pitch=limit((p.y-start.y)*.55-Math.abs(p.x-start.x)*.24,-22,18);
-      position(0,pull,pitch,Math.abs(pitch)/38);
+      position(dock(),pull,pitch,Math.abs(pitch)/38);
     },
     end:p=>{
+      if(grab){
+        if(Math.hypot(grab.last.x-p.x,grab.last.y-p.y)>.4)hold(p);
+        return release();
+      }
       if(!start)return;
       const distance=Math.hypot(p.x-start.x,Math.max(0,start.y-p.y));
       const velocity=distance/Math.max(80,performance.now()-time);
       void launch(distance<3?.77:limit(distance*.011+velocity*1.6),limit((start.y-p.y)/40));
     },
-    cancel:()=>{if(start)position(0,0,0);start=undefined;pull=pitch=0}
+    cancel:()=>{
+      if(grab)return release(true);
+      if(start)position(dock(),0,0);
+      start=undefined;pull=pitch=0;
+    }
   });
   s.button('Fly high',()=>launch(.92));
   s.button('Gentle toss',()=>launch(.29));
-  position(0,0,0);
+  wing.dataset.motion='rest';
+  position(dock(),0,0);
   s.say('Fly Mumo over Neko’s paws.');
-  s.help('Flick up or across the garden. A quick throw clears the paws.'+
-    (reduced.matches?'':' Tap in flight for a gust of wind.'));
+  const ledge=!reduced.matches&&document.querySelector('[data-paw-toggle][aria-pressed="true"]');
+  s.help('Drag the plane, then flick to throw or pause to glide.'+
+    (reduced.matches?'':' Tap for wind.')+(ledge?' Choose “Watch on ledge” for a full-page flight.':''));
 }
 
 export function nap(s:Stage){

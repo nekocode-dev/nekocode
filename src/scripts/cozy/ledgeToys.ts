@@ -41,7 +41,7 @@ export type ToyStage={
   screenX:(s:number)=>number;
   pose:(s:number,rise:number,tilt:number,running:boolean,squash?:number,facing?:number)=>Point;
   prop:(x:number,rise:number,tilt:number,scale?:number,facing?:number)=>void;
-  swat:(hit:boolean|'laser')=>boolean;
+  swat:(hit:boolean|'laser'|'plane')=>boolean;
 };
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(v,max));
 
@@ -122,7 +122,7 @@ export function toyRoutine(kind:Toy,base:Omit<ToyStage,'prop'|'swat'>){
   const sprite=runner.querySelector<HTMLElement>('.ledge-prop')!;
   const direction=screenX(1)>screenX(0)?1:-1;
   sprite.style.width=size*(kind==='plane'?1.53:kind==='bubble'?1.09:.63)+'px';
-  let free=false,request:'bat'|'miss'|'laser'|undefined;
+  let free=false,request:'bat'|'miss'|'laser'|'plane'|undefined;
   const stage:ToyStage={
     ...base,
     prop(x,rise,angle,scale=1,facing=1){
@@ -131,7 +131,7 @@ export function toyRoutine(kind:Toy,base:Omit<ToyStage,'prop'|'swat'>){
     },
     swat(hit){
       if(!free || request)return false;
-      request=hit==='laser'?'laser':hit?'bat':'miss';return true;
+      request=typeof hit==='string'?hit:hit?'bat':'miss';return true;
     }
   };
   const plane=kind==='plane'?paperFlight(stage):undefined;
@@ -143,12 +143,12 @@ export function toyRoutine(kind:Toy,base:Omit<ToyStage,'prop'|'swat'>){
   return {
     arrival:game.arrival,control:game.control,plane,
     play(now:number){
-      if(previous)time+=clamp(now-previous,0,64);
+      if(previous && !plane?.control.pending)time+=clamp(now-previous,0,64);
       previous=now;
       return game.play(time);
     },
     follow:()=>!request&&game.follow(),
-    update(canStrike:boolean,strike:(kind?:'bat'|'laser')=>void){
+    update(canStrike:boolean,strike:(kind?:'bat'|'laser'|'plane')=>void){
       if(request && canStrike)strike(request==='miss'?undefined:request);
       free=canStrike && !request;
       request=undefined;

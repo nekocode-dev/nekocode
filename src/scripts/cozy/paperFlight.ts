@@ -1,6 +1,7 @@
 import { ease } from '../ledge';
 import { arc, flickEars } from '../mouseScenes';
 import type { ToyStage } from './ledgeToys';
+import { planeDrag } from './planeDrag';
 
 type Point={x:number,y:number};
 const mix=(a:number,b:number,u:number)=>a+(b-a)*u;
@@ -77,9 +78,11 @@ export function paperFlight(stage:ToyStage){
       {opacity:0,scale:.52,translate:'0 -32px',rotate:'25deg'}],{duration:610}).onfinish=()=>fleck.remove();
   }
 
+  const control=planeDrag(stage,boost,spark);
   function boost(){
-    if(time<initial || time-boostAt<480)return;
-    boostAt=time;
+    if(!runner.hasAttribute('data-boarded') || time-boostAt<480)return;
+    // A tap while the pilot is already seated can power the initial launch.
+    boostAt=control.active?time:Math.max(time,initial);
     runner.dataset.gust=String(++gusts);
     spark(s,rise+size*.16);
     flickEars(cat);
@@ -88,7 +91,7 @@ export function paperFlight(stage:ToyStage){
   function wind(point:Point){
     const last=pointer;
     pointer=point;
-    if(!last || time<initial)return;
+    if(!last || time<initial || runner.dataset.flight==='held')return;
     const distance=Math.hypot(point.x-screenX(s),point.y-(innerHeight-rise-size*.64));
     const strength=clamp(1-distance/(size*3.3));
     if(!strength)return;
@@ -98,7 +101,8 @@ export function paperFlight(stage:ToyStage){
   }
 
   function dismount(){
-    if(time<initial)return;
+    control.dispose();
+    if(time<initial && !control.active)return;
     // The drag controller clears the toy layer. Let the paper coast out
     // from its exact pose, independent of the pilot's new destination.
     const paper=plane.cloneNode() as HTMLElement;
@@ -161,8 +165,16 @@ export function paperFlight(stage:ToyStage){
     const hop=(time-210)/590,board=ease(hop),unfold=ease((time-245)/415);
     const boost=arc((time-boostAt)/1150);
     let yaw=1;
-    if(!launched && time>=1050 && t<0)launched=swat(true);
-    if(t<0){
+    if(time-windAt>75)pressure*=Math.exp(-dt/210);
+    breeze+=(pressure-breeze)*(1-Math.exp(-dt/145));
+    const manual=control.play(time,dt,boost,breeze);
+    if(manual){
+      // A drag is not a gust. Start measuring air movement afresh on release.
+      if(runner.dataset.flight==='held')pointer=undefined;
+      ({s,rise,tilt,look,yaw}=manual);
+      drawWind(t,manual.aim.x,manual.aim.y,manual.speed);
+    }else if(t<0){
+      if(!launched && time>=1050)launched=swat(true);
       s=first+size*(.59-.48*unfold);
       tilt=14-5*ease((time-1050)/265);
     }else{
@@ -177,8 +189,6 @@ export function paperFlight(stage:ToyStage){
         const perch=dir*(cat.getBoundingClientRect().left-screenX(0));
         intercept=clamp(perch+w*.43,Math.max(left,span*.28),span*.76);
       }
-      if(time-windAt>75)pressure*=Math.exp(-dt/210);
-      breeze+=(pressure-breeze)*(1-Math.exp(-dt/145));
       const p=course(t);
       const rollIn=ease(t/680);
       const cushion=low*rollIn;
@@ -215,12 +225,22 @@ export function paperFlight(stage:ToyStage){
     const a=tilt*Math.PI/180;
     const facing=look*yaw;
     prop(s,rise,tilt,.4+.6*unfold,facing);
+    if(board===1 && !manual){
+      if(!runner.hasAttribute('data-boarded'))runner.dataset.boarded='';
+      control.sync(s,rise,tilt,look,yaw);
+    }
     const seatX=s+facing*size*(.03*Math.cos(a)+.84*Math.sin(a));
     const seatY=rise+size*(.84*Math.cos(a)-.03*Math.sin(a));
-    const brace=arc((t-pass+380)/540);
+    const brace=manual ? manual.bounce*.8+manual.speed*.17 : arc((t-pass+380)/540);
     const squash=.14*arc(time/210)+.1*arc((time-770)/180)-.055*arc(hop)+brace*.14;
     const rider=pose(mix(first,seatX,board),seatY*board+.72*size*arc(hop),
       -14+tilt*board-9*arc(hop)+brace*8,false,squash,look*(.48+.52*yaw));
+    if(manual){
+      actor.style.setProperty('--mx',String(Math.sign(cat.getBoundingClientRect().left-rider.x)*dir*look));
+      actor.style.setProperty('--my',manual.speed>.63?'-.6':'1');
+      actor.style.setProperty('--wind',String(.26+.74*manual.speed));
+      return manual.aim;
+    }
     actor.style.setProperty('--mx',t>pass && t<pass+1150?'-1':'1');
     actor.style.setProperty('--my',time<700 || boost>.4?'-1':'1');
     actor.style.setProperty('--wind',String(clamp(.3+boost+Math.abs(breeze)+brace)));
@@ -234,7 +254,7 @@ export function paperFlight(stage:ToyStage){
 
   function follow(){
     const t=time-initial;
-    return (t>340 && t<secondTurn-520) || t>pass+820;
+    return control.active || (t>340 && t<secondTurn-520) || t>pass+820;
   }
-  return {play,follow,boost,wind,dismount};
+  return {play,follow,boost,wind,dismount,control};
 }

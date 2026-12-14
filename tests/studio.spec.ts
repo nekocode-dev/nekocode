@@ -180,8 +180,19 @@ test('the paw loads its curled pose and leaves a temporary pink print at the cli
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto('/team/');
   const layer = page.locator('.paw-layer');
-  await expect(layer).toHaveCSS('--closed-paw',/paw-press\.webp/);
-  await page.locator('.duo').dispatchEvent('click',{clientX:124,clientY:325,detail:1});
+  await expect(layer).toHaveCSS('--closed-paw',/paw-press\.webp\?v=closed-toes/);
+  const frames = await page.locator('.duo').evaluate(el=>{
+    el.dispatchEvent(new MouseEvent('click',{clientX:124,clientY:325,detail:1,bubbles:true}));
+    const limb = document.querySelector('.paw-tap .limb')!;
+    const animations = limb.getAnimations({subtree:true});
+    return [100,210,405].map(time=>{
+      animations.forEach(a=>a.currentTime=time);
+      return getComputedStyle(limb,'::before').backgroundImage;
+    });
+  });
+  expect(frames[0]).toMatch(/\/paw\.webp/);
+  expect(frames[1]).toMatch(/\/paw-press\.webp\?v=closed-toes/);
+  expect(frames[2]).toBe(frames[0]);
   const mark = layer.locator('.paw-print');
   const print = await mark.evaluate(async (el: HTMLImageElement) => {
     const {left,top,pointerEvents} = getComputedStyle(el);

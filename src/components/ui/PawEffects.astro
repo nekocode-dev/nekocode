@@ -411,7 +411,10 @@ const heart = '/assets/studio/neko-heart.webp';
   .limb::before, .limb::after {
     content: ""; position: absolute; width: 100%; background: var(--sprite) center top / 100% auto no-repeat;
   }
-  .limb::before { height: var(--size); animation: curl-toes .218s var(--impact-time) step-end; }
+  .limb::before {
+    height:var(--size); transform-origin:50% 100%;
+    animation:curl-toes .218s var(--impact-time) ease-out;
+  }
   /* The heel of the front-facing paw meets the target. Keep the wrist
      anchored while the pads squash, including when a side peek swipes. */
   .idle-reach, .paw-tap.facing { --sprite: url('/assets/studio/neko-reach.webp'); }
@@ -423,7 +426,9 @@ const heart = '/assets/studio/neko-heart.webp';
     63% { transform:scale(.97,1.04); }
   }
   @keyframes curl-toes {
-    from, to { background-image: var(--closed-paw,var(--sprite)); }
+    from, to { background-image:var(--closed-paw,var(--sprite)); transform:scaleY(1); }
+    29% { background-image:var(--closed-paw,var(--sprite)); transform:scaleY(.92); }
+    69% { background-image:var(--closed-paw,var(--sprite)); transform:scaleY(1.03); }
   }
   .limb::after { top: calc(var(--size) - 1px); bottom: 0; background-position: center bottom; background-size: 100% 150%; }
   :global(.paw-layer .paw-print) {

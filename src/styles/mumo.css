@@ -18,13 +18,24 @@
   position:absolute;left:0;bottom:0;max-width:none;height:auto;pointer-events:none;
   transform-origin:center bottom;filter:drop-shadow(0 1px 1px #4a213540);
 }
-.mouse-visit[data-flight=aloft] .ledge-prop{filter:drop-shadow(0 3px 3px #4a213554)}
+/* Reserve the wing's pivot even before its image has decoded. */
+.mouse-visit[data-scene=plane] .ledge-prop{aspect-ratio:266/175}
+/* Only the paper captures input. Let a fingertip grab the rider above it
+   independently, and keep the rest of the document scrollable. */
+.mouse-visit.can-drag[data-boarded]:not([data-pressed]) .ledge-prop{
+  pointer-events:auto;touch-action:none;cursor:grab;
+  -webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;
+  clip-path:polygon(0 14%,100% 0,100% 13%,54% 98%,40% 84%,7% 100%,11% 53%,0 34%);
+  filter:drop-shadow(0 3px 3px #4a213554);
+}
+.mouse-visit.can-drag[data-boarded][data-flight=held] .ledge-prop{cursor:grabbing}
+.mouse-visit[data-flight=held] .mumo::after{pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
- .mouse-visit[data-flight=aloft] .mm-tail,
- .mouse-visit[data-flight=aloft] .mm-tip{animation-duration:.56s}
- .mouse-visit[data-flight=aloft] .mm-near{rotate:calc(-18deg * var(--wind))}
- .mouse-visit[data-flight=aloft] .mm-far{rotate:calc(-14deg * var(--wind))}
- .mouse-visit[data-flight=aloft] .mm-tail{rotate:calc(21deg * var(--wind))}
+ .mouse-visit[data-flight] .mm-tail,
+ .mouse-visit[data-flight] .mm-tip{animation-duration:.56s}
+ .mouse-visit[data-flight] .mm-near{rotate:calc(-18deg * var(--wind))}
+ .mouse-visit[data-flight] .mm-far{rotate:calc(-14deg * var(--wind))}
+ .mouse-visit[data-flight] .mm-tail{rotate:calc(21deg * var(--wind))}
 }
 .mouse-visit[data-scene=laser] .ledge-prop{
   transform-origin:center;box-sizing:content-box;border-block:14px solid transparent;

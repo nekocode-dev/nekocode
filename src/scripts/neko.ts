@@ -158,7 +158,7 @@ export function idlePeek(
     }
   }
 
-  function swat(aim: Cursor, kind: 'try'|'miss'|'bat'|'tease'|'laser' = 'try') {
+  function swat(aim: Cursor, kind: 'try'|'miss'|'bat'|'tease'|'laser'|'plane' = 'try') {
     const duration = 720;
     const center = middle + offset;
     const left = aim.x < center;
@@ -167,7 +167,7 @@ export function idlePeek(
     const x = aim.x - center;
     // A high mouse gets a short spring and an outstretched paw. The gaze
     // still follows the real mouse, even when it is well beyond reach.
-    const high = (kind==='tease' || kind==='laser') && bottom-aim.y>width*.78;
+    const high = (kind==='tease' || kind==='laser' || kind==='plane') && bottom-aim.y>width*.78;
     if (high) cat.querySelector('.neko-bob')!.animate([
       {translate:'0 0'}, {translate:'0 .05em',offset:.14},
       {translate:'0 -.14em',offset:.39}, {translate:'0 .02em',offset:.8}, {translate:'0 0'}
@@ -190,6 +190,7 @@ export function idlePeek(
     // Lock the aim at launch. The eyes keep tracking a last-second dodge.
     impact = window.setTimeout(() => {
       const caught = kind==='bat' ||
+        (kind==='plane' && flight()?.control.contact(aim)) ||
         (kind==='laser' && chase && 'laser' in chase && chase.laser?.contact(aim)) ||
         (kind==='tease' && drag?.withinReach(aim) && bottom-aim.y<width*.98) ||
         (kind==='try' && cursor && Math.hypot(cursor.x-aim.x,cursor.y-aim.y) < width * .14);
@@ -309,7 +310,7 @@ export function idlePeek(
       const up = ready();
       if (up && (pull || !chase.searching(time))) pursue(point.x, dt, 'clearance' in chase ? chase.clearance : .71);
       chase.update(time,up,!pull && !swing && cat.dataset.mood === 'watch',
-        (kind?:'tag'|'bat'|'tease'|'laser')=>kind==='tag' ? drag?.scoop(time,point.x) : swat(point,kind ?? 'miss'));
+        (kind?:'tag'|'bat'|'tease'|'laser'|'plane')=>kind==='tag' ? drag?.scoop(time,point.x) : swat(point,kind ?? 'miss'));
     } else if (playing || pull) {
       const distance = Math.hypot(Math.abs(point.x-middle-offset)-width*.47,bottom-point.y);
       if (distance > width) previousAim = undefined;

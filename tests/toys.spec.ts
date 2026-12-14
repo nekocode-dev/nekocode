@@ -66,6 +66,36 @@ test('Draw a tiny square, send the plane both ways and sneak the snack past Neko
   await press(page,'Play again');await expect(msg).toContainText('Sneak');
 });
 
+test('drag Paper pilot near Neko, coast after a pause, then flick back',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await start(page,'plane');
+  const board=page.locator('.arc-board.plane'),wing=board.locator('.paper-flight');
+  const field=(await board.boundingBox())!;
+  const move=(x:number,y:number)=>page.mouse.move(field.x+x*field.width,field.y+y*field.height);
+  const grab=async()=>{
+    const art=(await wing.locator('.toy-plane').boundingBox())!;
+    await page.mouse.move(art.x+art.width/2,art.y+art.height/2);
+    await page.mouse.down();
+    await expect(wing).toHaveAttribute('data-motion','held');
+  };
+  await grab();
+  await move(.55,.58);
+  await page.waitForFunction(()=>document.querySelector('.arc-board.plane .mitt.reaching'));
+  await expect(board.locator('.mitt.reaching')).toHaveCount(0);
+  await page.mouse.up();
+  await expect(wing).toHaveAttribute('data-motion','coast');
+  await expect(wing).toHaveAttribute('data-motion','rest');
+  expect(await wing.evaluate(el=>el.style.left)).toBe('84%');
+  await grab();
+  await move(.63,.5);
+  await move(.49,.39);
+  await page.mouse.up();
+  await expect(wing).toHaveAttribute('data-motion','throw');
+  await expect(wing).toHaveAttribute('data-motion','rest');
+  expect(await wing.evaluate(el=>el.style.left)).toBe('16%');
+  await expect(board.locator('.mitt.reaching')).toHaveCount(0);
+});
+
 test('All five toys can be completed with motion reduced and without dragging',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
   await start(page,'laser');

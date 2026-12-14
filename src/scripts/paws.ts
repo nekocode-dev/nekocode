@@ -200,7 +200,7 @@ export function setupPaws() {
     if (enabled && !motion.matches && !sprite.src) {
       sprite.src = toggle.dataset.base!;
       layer.style.setProperty('--sprite', 'url("' + sprite.src + '")');
-      closed.src = new URL('paw-press.webp?v=plum',sprite.src).href;
+      closed.src = new URL('paw-press.webp?v=closed-toes',sprite.src).href;
       ink.src = new URL('paw-print.webp',sprite.src).href;
       spark.src = template.content.querySelector('img.spark')!.getAttribute('src')!;
     }
