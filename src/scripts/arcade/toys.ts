@@ -1,4 +1,5 @@
 import { Stage, arc, smooth, cat, mouse, img, picture, neko, reduced } from './stage';
+import { paperPilot } from '../mouse';
 import '../../styles/toys.css';
 
 const prop=(name:string)=>picture('/assets/cozy/'+name+'.webp','toy-'+name);
@@ -421,7 +422,7 @@ export function trap(s:Stage){
 }
 
 export function plane(s:Stage){
-  s.board.innerHTML=cat+'<span class="paper-flight">'+mouse+prop('plane')+'</span><span class="plane-shadow"></span>'+
+  s.board.innerHTML=cat+'<span class="paper-flight">'+paperPilot('arcade')+'</span><span class="plane-shadow"></span>'+
     '<svg class="paper-wind" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline/><polyline/></svg>';
   const wing=s.find('.paper-flight'),pal=s.find('.pal'),shadow=s.find('.plane-shadow'),mumo=s.find('.mumo');
   const wind=s.board.querySelector<SVGSVGElement>('.paper-wind')!;
@@ -438,7 +439,7 @@ export function plane(s:Stage){
     place(wing,x,69-lift);
     wing.style.rotate=dir*tilt+'deg';
     // Hinge the rider at the paper fold so the ears lag behind a bank.
-    mumo.style.rotate=(-.35*tilt+duck*8)+'deg';
+    mumo.style.rotate=(-29+limit(-.2*tilt,-3,3)-duck*2)+'deg';
     mumo.style.scale=(1+.055*duck)+' '+(1-.18*duck);
     mumo.style.setProperty('--fold',(-18*duck)+'deg');
     mumo.style.setProperty('--my',String(limit(lift/26,-1,1)));

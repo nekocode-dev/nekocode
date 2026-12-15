@@ -119,15 +119,19 @@ function laser(stage:ToyStage){
 
 export function toyRoutine(kind:Toy,base:Omit<ToyStage,'prop'|'swat'>){
   const {runner,screenX,size}=base;
-  const sprite=runner.querySelector<HTMLElement>('.ledge-prop')!;
+  const layers=runner.querySelectorAll<HTMLElement>('.ledge-prop,.paper-fold');
   const direction=screenX(1)>screenX(0)?1:-1;
-  sprite.style.width=size*(kind==='plane'?1.53:kind==='bubble'?1.09:.63)+'px';
+  const width=size*(kind==='plane'?1.53:kind==='bubble'?1.09:.63);
+  for(const layer of layers)layer.style.width=width+'px';
   let free=false,request:'bat'|'miss'|'laser'|'plane'|undefined;
   const stage:ToyStage={
     ...base,
     prop(x,rise,angle,scale=1,facing=1){
-      sprite.style.visibility='visible';
-      sprite.style.transform='translate('+screenX(x)+'px,'+(-rise)+'px) translateX(-50%) scaleX('+(direction*facing)+') rotate('+angle+'deg) scale('+scale+')';
+      const transform='translate('+screenX(x)+'px,'+(-rise)+'px) translateX(-50%) scaleX('+(direction*facing)+') rotate('+angle+'deg) scale('+scale+')';
+      for(const layer of layers){
+        layer.style.visibility='visible';
+        layer.style.transform=transform;
+      }
     },
     swat(hit){
       if(!free || request)return false;

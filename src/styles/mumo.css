@@ -19,7 +19,14 @@
   transform-origin:center bottom;filter:drop-shadow(0 1px 1px #4a213540);
 }
 /* Reserve the wing's pivot even before its image has decoded. */
-.mouse-visit[data-scene=plane] .ledge-prop{aspect-ratio:266/175}
+.mouse-visit[data-scene=plane] :is(.ledge-prop,.paper-fold){aspect-ratio:266/175;max-width:none}
+/* Trace the dark seam of the near wing, from the inner corner to the nose. */
+:is(.mouse-visit,.paper-flight) .paper-fold{
+  clip-path:polygon(28% 57%,98% 1%,100% 6%,100% 100%,47% 100%,28% 62%);
+  pointer-events:none;filter:none;z-index:1;
+}
+.mouse-visit[data-boarded] .mumo::after{bottom:10%}
+.mouse-visit[data-boarded] .mumo-hello{z-index:2}
 /* Only the paper captures input. Let a fingertip grab the rider above it
    independently, and keep the rest of the document scrollable. */
 .mouse-visit.can-drag[data-boarded]:not([data-pressed]) .ledge-prop{

@@ -12,6 +12,15 @@ export const mouse='<span class="mumo" aria-hidden="true"><i class="mm-pose">'+
   '<i class="mm-face"><i class="mm-eye"><b></b></i><i class="mm-eye mm-other"><b></b></i>'+
   piece('left')+piece('right')+piece('snout')+'</i></i></span>';
 
+// Reuse the same artwork on either side of the rider. The foreground
+// copy is masked to the near wing and never owns the pointer.
+export function paperPilot(scene:'ledge'|'arcade'){
+  const ledge=scene==='ledge';
+  const wing=(name:string)=>'<img alt="" draggable="false" class="'+(ledge?'mumo-toy ':'')+name+
+    '" src="/assets/cozy/plane.webp">';
+  return wing(ledge?'ledge-prop':'toy-plane')+mouse+wing('paper-fold');
+}
+
 export function mouseLook(board:HTMLElement){
   const actors=board.querySelectorAll<HTMLElement>('.mumo');
   if(!actors.length)return;

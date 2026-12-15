@@ -1,7 +1,7 @@
 import { bond, friends } from './cozy/bond';
 import { isToy, toyRoutine, type Toy } from './cozy/ledgeToys';
 import { ease } from './ledge';
-import { mouse } from './mouse';
+import { mouse, paperPilot } from './mouse';
 import { arc, flickEars, nextScene, playTogether, toys, type Scene } from './mouseScenes';
 
 export function prepareMouse(layer: HTMLElement, toy?:Toy) {
@@ -9,11 +9,15 @@ export function prepareMouse(layer: HTMLElement, toy?:Toy) {
   runner.className = 'mouse-visit';
   const scene = toy ?? nextScene();
   runner.dataset.scene = scene;
-  const extra = isToy(scene)
-    ? '<img class="mumo-toy ledge-prop" alt="" src="/assets/cozy/'+scene+'.webp">'+
-      (scene==='laser' ? '<i class="mumo-toy ledge-ray"></i><i class="mumo-toy ledge-dot"></i>' : '')
-    : toys[scene] ? '<img class="mumo-toy" alt="" src="'+toys[scene]+'">' : '';
-  runner.innerHTML = mouse + extra;
+  if(scene==='plane'){
+    runner.innerHTML=paperPilot('ledge');
+  }else{
+    const extra = isToy(scene)
+      ? '<img class="mumo-toy ledge-prop" alt="" src="/assets/cozy/'+scene+'.webp">'+
+        (scene==='laser' ? '<i class="mumo-toy ledge-ray"></i><i class="mumo-toy ledge-dot"></i>' : '')
+      : toys[scene] ? '<img class="mumo-toy" alt="" src="'+toys[scene]+'">' : '';
+    runner.innerHTML=mouse+extra;
+  }
   runner.style.visibility = 'hidden';
   layer.append(runner);
   return runner;

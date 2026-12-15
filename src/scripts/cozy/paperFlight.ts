@@ -43,6 +43,9 @@ export function paperFlight(stage:ToyStage){
   const {runner,actor,cat,width:w,size,first,ambush,farEdge,screenX,pose,prop,swat}=stage;
   const plane=runner.querySelector<HTMLElement>('.ledge-prop')!;
   const drawWind=wake(runner,size);
+  // The belly sits on the central crease. Rotate its offset around
+  // the same bottom-center pivot as the wings, even during a turn.
+  const seatHeight=.54*plane.offsetHeight;
   const dir=Math.sign(screenX(1)-screenX(0));
   const span=ambush*2;
   const start=first+size*.11;
@@ -229,12 +232,12 @@ export function paperFlight(stage:ToyStage){
       if(!runner.hasAttribute('data-boarded'))runner.dataset.boarded='';
       control.sync(s,rise,tilt,look,yaw);
     }
-    const seatX=s+facing*size*(.03*Math.cos(a)+.84*Math.sin(a));
-    const seatY=rise+size*(.84*Math.cos(a)-.03*Math.sin(a));
+    const seatX=s+facing*seatHeight*Math.sin(a);
+    const seatY=rise+seatHeight*Math.cos(a);
     const brace=manual ? manual.bounce*.8+manual.speed*.17 : arc((t-pass+380)/540);
     const squash=.14*arc(time/210)+.1*arc((time-770)/180)-.055*arc(hop)+brace*.14;
     const rider=pose(mix(first,seatX,board),seatY*board+.72*size*arc(hop),
-      -14+tilt*board-9*arc(hop)+brace*8,false,squash,look*(.48+.52*yaw));
+      -14+(tilt-27)*board-9*arc(hop)-brace*3,false,squash,facing);
     if(manual){
       actor.style.setProperty('--mx',String(Math.sign(cat.getBoundingClientRect().left-rider.x)*dir*look));
       actor.style.setProperty('--my',manual.speed>.63?'-.6':'1');

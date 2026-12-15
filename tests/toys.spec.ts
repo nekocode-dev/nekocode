@@ -1,4 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
+import {expectPilotSeat} from './pilotSeat';
 
 const press=(page:Page,name:string)=>page.getByRole('button',{name,exact:true}).click();
 
@@ -73,6 +74,7 @@ test('drag Paper pilot near Neko, coast after a pause, then flick back',async({p
   const field=(await board.boundingBox())!;
   const move=(x:number,y:number)=>page.mouse.move(field.x+x*field.width,field.y+y*field.height);
   const grab=async()=>{
+    await expectPilotSeat(wing);
     const art=(await wing.locator('.toy-plane').boundingBox())!;
     await page.mouse.move(art.x+art.width/2,art.y+art.height/2);
     await page.mouse.down();

@@ -51,10 +51,13 @@
 .paper-flight {width:26%;aspect-ratio:1.52;translate:-50% -50%;z-index:5;filter:var(--toy-shadow);pointer-events:auto;touch-action:none;cursor:grab}
 .paper-flight[data-motion=held],.arc-board.plane:has(.paper-flight[data-motion=held]) {cursor:grabbing}
 .paper-flight[data-motion=held] {filter:drop-shadow(0 1.2cqw .64cqw #301a4590)}
-.paper-flight .mumo {width:64%;right:26%;bottom:85%;z-index:0;transform-origin:65% 100%;filter:none;pointer-events:auto}
+/* Mumo's belly is 65% across the sprite. Sit it on the central fold
+   once the paper has been rotated by 12 degrees. */
+.paper-flight .mumo {width:64%;left:8.9%;right:auto;bottom:54%;z-index:0;transform-origin:65% 100%;filter:none;pointer-events:auto}
 .paper-flight .mumo.joy .mm-pose {animation:none}
 .paper-flight :is(.mm-near,.mm-far) {rotate:var(--fold,0deg)}
-.paper-flight .toy-plane {width:100%;bottom:0;rotate:12deg;pointer-events:auto}
+.paper-flight :is(.toy-plane,.paper-fold) {width:100%;left:0;bottom:0;rotate:12deg}
+.paper-flight .toy-plane {pointer-events:auto}
 .paper-wind {
   position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;
   fill:none;stroke:#fffbed;stroke-width:.48;stroke-linecap:round;stroke-linejoin:round;opacity:0;

@@ -1,4 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
+import {expectPilotSeat} from './pilotSeat';
 
 async function launch(page:Page,boarding=false){
   await page.emulateMedia({reducedMotion:'no-preference'});
@@ -47,6 +48,7 @@ async function steer(page:Page,touch:boolean){
   await expect(flight).not.toHaveAttribute('data-play','held');
   await expect.poll(wingX).toBeGreaterThan(width*.6);
   await expect(flight.locator('.mm-rump')).toBeInViewport();
+  await expectPilotSeat(flight);
   return {flight,wing,wingX,width,height,grab,move,release};
 }
 
