@@ -77,6 +77,27 @@ export function setupPaws() {
   let lastActivity = 0;
   let take:AbortController|undefined;
   let slot=0, visits=0, mouseVisits=0, dozed=false;
+  const pickleCourt = document.querySelector('.pk-hero');
+  let match: AbortController | undefined;
+  let matchNumber = 0;
+  async function playMatch() {
+    const job = take = match = new AbortController();
+    const host = document.createElement('div');
+    host.className = 'pickle-ledge';
+    layer.append(host);
+    try {
+      const { playPickleball } = await import('./cozy/pickleball');
+      if (!job.signal.aborted) {
+        const played = await playPickleball(host, face, job.signal, matchNumber);
+        if (played) matchNumber++;
+      }
+    } catch { /* A missing decorative asset must never block the page. */ }
+    finally {
+      host.remove();
+      if (take === job) take = undefined;
+      if (match === job) match = undefined;
+    }
+  }
   let backgroundAt=0, lastSurprise=-Infinity;
   function endStory(){
     clearTimeout(slot);
@@ -133,6 +154,13 @@ export function setupPaws() {
       void story('welcome');
       encore=window.setTimeout(()=>waitForIdle(mouseTurn),11300);return;
     }
+    // A fresh idle spell on Pikolbol starts on court. Between matches
+    // leave a turn for the usual ledge visitors and toys.
+    if (pickleCourt && !mouseTurn && free() && !pickleCourt.classList.contains('paused')) {
+      void playMatch();
+      encore = window.setTimeout(() => waitForIdle(true), 19000 + Math.random()*4000);
+      return;
+    }
     const farm = !!availableChick();
     if(!farm && free() && (mouseTurn ? ++mouseVisits%3===2 : ++visits%3===0)){
       const nap=mouseTurn&&!dozed && performance.now()-lastActivity>=30000;
@@ -160,9 +188,10 @@ export function setupPaws() {
     }
     const delay = farm ? 16000 + Math.random()*4000
       : mouseTurn ? 16000 + Math.random()*8000 : 7000 + Math.random()*4000;
-    encore = window.setTimeout(() => waitForIdle(!(farm && mouseTurn)), delay);
+    encore = window.setTimeout(() => waitForIdle(!((farm || pickleCourt) && mouseTurn)), delay);
   }
   function activity() {
+    match?.abort();
     clearTimeout(joinTimer);
     clearTimeout(encore);
     if (!enabled || motion.matches || document.hidden) return;

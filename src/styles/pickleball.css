@@ -1,0 +1,63 @@
+/* One em on the ledge is one hundredth of the court width. The head and
+   mouse keep their original sprite coordinates inside their own wrappers. */
+.pickle-ledge {
+  position:absolute; bottom:0; left:50%; translate:-50% 0;
+  width:min(96vw,680px,130vh); aspect-ratio:100 / 40;
+  pointer-events:none; container-type:inline-size; isolation:isolate; visibility:hidden;
+}
+.pickle-ledge.ready { visibility:visible; }
+.pickle-ledge.ready::before {
+  content:""; position:absolute; left:50%; bottom:0; translate:-50% 0;
+  width:100vw; height:100%;
+  background:linear-gradient(transparent 0%,#fff9eea1 42%,#fff9eef2 92%);
+  animation:pb-rise .58s ease-out both;
+}
+@keyframes pb-rise { from { translate:-50% 100%; } to { translate:-50% 0; } }
+.pickle-stage {
+  position:absolute; inset:0; font-size:1cqw; line-height:1;
+  filter:drop-shadow(0 .36em .36em #36112950) drop-shadow(0 0 .18em #fffbdfaa);
+}
+.pickle-stage > * { position:absolute; bottom:0; left:0; transform-origin:50% 100%; }
+.pickle-stage > img { display:block; max-width:none; height:auto; translate:-50% 0; }
+.pickle-stage .pb-net { width:10.8em; }
+.pickle-stage .pb-cat { width:0; height:0; z-index:2; }
+.pb-cat .neko-face {
+  font-size:26em; --tilt:0deg; --blink:3.6s;
+}
+.pb-cat[data-mouth="smile"] .mouth[data-pose="smile"],
+.pb-cat[data-mouth="chirp"] .mouth[data-pose="chirp"],
+.pb-cat[data-mouth="meow"] .mouth[data-pose="meow"] { opacity:1; }
+.pb-cat .neko-face .gaze { transition:none; }
+.pb-cat .neko-face .ear { transition:rotate .14s ease-out; }
+.pb-cat.squint .neko-face .open-eye { visibility:hidden; }
+.pb-cat.squint .neko-face .happy-lid { opacity:1; transform:none; }
+.pb-cat .neko-face .open-eye { animation:none; }
+.pb-cat.blink .neko-face .open-eye { transform:scaleY(.055); }
+.pb-cat .neko-face .happy-lid { transition:none; }
+.pickle-stage .pb-grip { width:8.2em; z-index:4; }
+.pickle-stage .pb-arm { width:7.8em; z-index:4; translate:-56% 84%; transform-origin:56% 16%; }
+.pickle-stage .pb-paddle { height:14em; width:auto; translate:-50% 17%; transform-origin:50% 83%; z-index:3; }
+.pickle-stage .pb-mini { height:12.7em; width:auto; translate:-50% 6%; transform-origin:50% 94%; z-index:1; }
+.pickle-stage .mumo {
+  width:20em; bottom:-1px; translate:-50% 0; z-index:2;
+  --mx:.8; --my:-.8;
+}
+.pickle-stage .mm-rump { transform-origin:43% 100%; }
+.pickle-stage .pb-shadow {
+  translate:-50% 50%; width:11em; height:1.2em; border-radius:50%;
+  background:radial-gradient(ellipse,#41213e77,transparent 70%);
+}
+.pickle-stage .pb-ball,.pickle-stage .pb-star,.pickle-stage .pb-fx {
+  translate:-50% 50%; transform-origin:center; z-index:6;
+}
+.pickle-stage .pb-ball { width:4em; }
+.pickle-stage .pb-trace { z-index:5; opacity:.26; }
+.pickle-stage .pb-trace + .pb-trace { opacity:.45; }
+.pickle-ledge.leaving::before { animation:pb-rise .22s ease-in reverse both; }
+.pickle-stage .pb-star { width:3.7em; }
+.pickle-stage .pb-fx { width:13.5em; }
+.pickle-stage .pb-bonk { width:17em; }
+.pickle-stage .pb-question { width:5.7em; }
+.pickle-stage .pb-heart { width:5em; }
+.pickle-stage .pb-tiny { width:3.2em; }
+@media (prefers-reduced-motion:reduce) { .pickle-ledge { display:none; } }
