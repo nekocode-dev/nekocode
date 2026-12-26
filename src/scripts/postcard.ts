@@ -14,10 +14,11 @@ const themes=[
   ['At the studio','/assets/studio/nekocode-hero.webp?v=2','#ffe3d4'],
   ['Fireflies at dusk','/assets/stickers/night.webp','#e2dcff'],
   ['Under the mango tree','/assets/stickers/morning.webp','#d9efcf'],
-  ['Blukee in the woods','/assets/projects/blukee/cover.webp','#cdefe4']
+  ['Blukee in the woods','/assets/projects/blukee/cover.webp','#cdefe4'],
+  ['Pikolbol at the club','/assets/projects/pikolbol/cover.webp','#fff1bc']
 ];
-const firstScene:Record<string,number>={sarsa:0,chickubo:1,beanbop:2,flipfocus:3,team:4,blukee:7};
-let scene=firstScene[location.pathname.split('/').filter(Boolean).pop() ?? ''] ?? 0;
+const firstScene:Record<string,number>={sarsa:0,chickubo:1,beanbop:2,flipfocus:3,team:4,blukee:7,pikolbol:8};
+let scene=firstScene[location.pathname.split('/').filter(part=>part && part!=='index.html').pop() ?? ''] ?? 0;
 let serial=0, earned:Sticker[]=[];
 let file: File|undefined;
 const load=async(src:string)=>{const image=new Image(); image.src=src;await image.decode();return image;};
@@ -49,7 +50,7 @@ export async function draw(ids:Sticker[]){
     ctx.drawImage(art,720-ratio*art.width/2,340-ratio*art.height/2,art.width*ratio,art.height*ratio);
     ctx.restore();
     const crown=marks.pop()!,book=marks.pop()!;
-    const span=185;
+    const span=Math.min(185,1250 / Math.max(1,marks.length-1));
     if(!marks.length) stamp(book,720,624,202,-.1);
     marks.forEach((img,i)=>stamp(img,720+(i-(marks.length-1)/2)*span,619,178,i%2===0?-.12:.14));
     if(crowned)stamp(crown,720-(marks.length-1)*span/2-15,515,97,-.18);

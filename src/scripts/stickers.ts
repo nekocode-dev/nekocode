@@ -5,7 +5,8 @@ export const stickers = [
   {id:'beanbop', name:'BeanBop', hint:'Log three drinks', href:'/apps/beanbop/#drink-log'},
   {id:'flipfocus', name:'FlipFocus', hint:'Reveal four cards', href:'/apps/flipfocus/#practice'},
   {id:'team', name:'The team', hint:'High five both cats', href:'/team/#founders'},
-  {id:'blukee', name:'Blukee', hint:'Hatch your first pet', href:'/apps/blukee/#play'}
+  {id:'blukee', name:'Blukee', hint:'Hatch your first pet', href:'/apps/blukee/#play'},
+  {id:'pikolbol', name:'Pikolbol', hint:'Win three rallies', href:'/apps/pikolbol/#rally'}
 ] as const;
 
 // Additional stickers never take away an existing crown.

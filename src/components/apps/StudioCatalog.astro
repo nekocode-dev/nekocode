@@ -29,8 +29,8 @@ const list = {
   image={games ? "/assets/projects/sarsa/share.jpg" : "/assets/studio/beanbop.webp"}
   imageSize={games ? [1200,630] : [1400,700]}
   imageAlt={games ? "Sarsa, a game by NekoCode" : "BeanBop, a caffeine tracker by NekoCode"}
-  title={games ? 'NekoCode Games | Sarsa, Chickubo and Blukee' : 'NekoCode App Catalog | BeanBop and FlipFocus'}
-  description={games ? 'Explore offline games from NekoCode. Serve street food in Sarsa, raise a flock in Chickubo or clear colorful lines in Blukee.' : 'Explore offline apps from NekoCode. Log drinks with BeanBop or study with flashcards and games in FlipFocus.'}
+  title={games ? 'NekoCode Games | Sarsa, Chickubo, Blukee & Pikolbol' : 'NekoCode App Catalog | BeanBop and FlipFocus'}
+  description={games ? 'Explore offline games from NekoCode. Cook in Sarsa, raise hens in Chickubo, clear blocks in Blukee or play pickleball in Pikolbol.' : 'Explore offline apps from NekoCode. Log drinks with BeanBop or study with flashcards and games in FlipFocus.'}
   mainEntityId={listId} structuredData={list}
 >
   <NavBar slot="header" />
@@ -45,7 +45,6 @@ const list = {
           <div class="art">
             {card.image ? (
               <picture>
-              {card.slug==='blukee' && <source media="(min-width:741px) and (max-width:1100px)" srcset="/assets/projects/blukee/woodland-small.webp" />}
               <img src={card.image+'.webp'} alt={card.alt}
                 srcset={card.image+'-small.webp '+(card.slug === 'sarsa' ? 850 : 720)+'w, '+card.image+'.webp '+(card.slug === 'sarsa' ? 1672 : 1400)+'w'}
                 sizes="(max-width:740px) 96vw, (min-width:1500px) 660px, 45vw" width="1400" height="700"
@@ -68,7 +67,7 @@ const list = {
             )}
             <div class="actions">
               <a class="studio-action" href={'/apps/'+card.slug+'/'}>Explore {card.title} <StudioIcon name="arrow" /></a>
-              {(card.slug === 'sarsa' || card.slug === 'blukee') && <span class="status">In development</span>}
+              {card.inDevelopment && <span class="status">In development</span>}
               {card.slug === 'chickubo' && <a class="extra" href="/apps/chickubo/support/">Game support <StudioIcon name="arrow" size={18} /></a>}
               {card.stores && <div class="stores">
                 {card.stores.map(store => (
@@ -123,23 +122,7 @@ const list = {
     isolation: isolate;
   }
   .blukee { --paper:#d2f5ec; }
-  @media (min-width:1101px) {
-    .spread:has(.blukee) { grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,1.7vw,27px); }
-    .spread:has(.blukee) .details {padding-inline:clamp(20px,1.7vw,28px)}
-    .spread:has(.blukee) .title { flex-direction:column; align-items:start; gap:6px; }
-    .spread:has(.blukee) .title span {padding:0;border:0}
-    .spread:has(.blukee) .actions {align-items:start;flex-direction:column-reverse;gap:14px}
-    .spread:has(.blukee) .studio-action {width:100%}
-    .spread:has(.blukee) :is(.extra,.status){min-height:32px}
-  }
-  @media(min-width:741px) and (max-width:1100px) {
-    .spread .blukee {grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; align-items:center;}
-    .spread .blukee .art {height:100%;aspect-ratio:auto}
-    .spread .blukee .art img {object-position:96% 50%}
-    .spread .blukee .art picture {position:absolute;inset:0}
-    .spread .blukee .art :global(svg){display:none}
-    .spread .blukee .details {padding-top:24px}
-  }
+  .pikolbol { --paper:#fff0ae; }
   .chickubo { --paper: #def4d5; }
   .beanbop { --paper: #ffebbf; }
   .flipfocus { --paper: #e2e6ff; }

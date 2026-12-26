@@ -28,16 +28,16 @@ html:has(.sticker-book[open]) { overflow:hidden; }
 .book-progress { margin:4px 2px 16px; gap:16px; }
 .meter { border-radius:12px; height:12px; flex:1; overflow:hidden; background:#efdec3; }
 .meter i { display:block; width:0; height:100%; background:repeating-linear-gradient(115deg,#ffbd31 0 8px,#ffdb73 8px 16px);transition:width .28s; }
-.stickers { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.stickers { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; }
+.stickers .collectible { grid-column:span 2; }
+.stickers .collectible:nth-last-child(-n+2) { grid-column:span 3; }
 .collectible {
   position:relative; display:flex; flex-direction:column; align-items:center; text-align:center;
   background:#fffefa; border:2px dashed #d9bf98; border-radius:19px; padding:10px 4px 13px;
   line-height:1.14; color:#331910; transition:transform .18s,background .18s;
 }
 .collectible img { width:clamp(62px,17vw,100px); max-width:95%; height:auto; transform:rotate(var(--twist)); filter:saturate(.26) opacity(.7); transition:transform .22s; }
-.collectible[data-sticker="blukee"] { grid-column:1/-1;flex-direction:row;justify-content:center;gap:12px;padding:6px 10px; }
-.collectible[data-sticker="blukee"] img {width:49px}
-.collectible[data-sticker="blukee"] strong {margin:0}
+.collectible:nth-last-child(-n+2) img { width:clamp(56px,15vw,80px); }
 .collectible strong { font-size:clamp(14px,3.6vw,18px); margin:6px 0 4px; }
 .collectible span { font-size:clamp(12px,3vw,14px); color:#674436; }
 .collectible[data-owned] { border:2px solid #eeae39; background:#fff0b9; }

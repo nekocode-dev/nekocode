@@ -72,7 +72,7 @@ test('patting calms Neko, Mumo gains confidence and forgetting preserves sticker
   await expect(caption).toContainText('jealous');
   await page.locator('.garden-memory input').uncheck();
   await expect(caption).not.toContainText('jealous');
-  await expect(page.locator('[data-book-progress]')).toContainText('1 of 7');
+  await expect(page.locator('[data-book-progress]')).toContainText('1 of 8');
   await page.reload();
   await expect(page.locator('.garden-memory input')).not.toBeChecked();
   expect(await page.evaluate(()=>localStorage.getItem('nekocode.friends.v1'))).toBe('off');

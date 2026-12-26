@@ -1,0 +1,69 @@
+---
+import { art, rivals, shots } from '@/data/pikolbol';
+import PaperWave from '@/components/ui/PaperWave.astro';
+import StudioIcon from '@/components/ui/StudioIcon.astro';
+
+// Match the game’s eye anchors. Each sheet has six expressions and a separate head.
+const portraits = [
+  { id:'bangelita', width:360, eyes:[209.6,269.2,65.09,-.9], cell:[254,249,103], fit:[[1,0],[1,.028]] },
+  { id:'epaldo', width:355, eyes:[184.1,211.4,62.35,-2.8], cell:[280,285,114], fit:[[.86,.063],[.91,.05]] },
+  { id:'dinkay', width:306, eyes:[155.8,291.7,83.74,0], cell:[298,263,131], fit:[[1,0],[1,0]] },
+  { id:'lobo', width:324, eyes:[160.4,224.4,84.31,-.8], cell:[256,260,58], fit:[[.86,.09],[.86,.09]] }
+];
+---
+<section class="pk-rally" id="rally" aria-labelledby="pk-match" data-no-paws>
+  <div class="pk-table studio-wrap">
+    <div class="pk-rules">
+      <span class="pk-kicker">Road to Pro · Card demo</span>
+      <h2 id="pk-match">Your shot!</h2>
+      <p>You’re playing as Bangelita. Match the symbol above your rival to a card in your hand.</p>
+      <div class="pk-prize">
+        <img src="/assets/stickers/pikolbol.webp" alt="" width="76" height="81" loading="lazy" />
+        <strong>Win three rallies to collect the Pikolbol sticker.</strong>
+      </div>
+    </div>
+    <div class="pk-match">
+      <div class="pk-score" aria-hidden="true">
+        <span>You</span><b>0 / 3</b><span>{rivals[0].name}</span>
+      </div>
+      <div class="pk-court" aria-hidden="true">
+        <img class="pk-net" src={art+'net.webp'} alt="" loading="lazy" />
+        {portraits.map(({id,width,eyes:[x,y,d,angle],cell:[w,h,mid],fit},i) => (
+          <div class:list={['pk-player',i===0?'pk-you':'pk-them']} data-player={id} hidden={i>1}
+               style={{aspectRatio:width+'/400'}}>
+            <img src={art+id+'-head.webp'} alt="" loading="lazy" width={width} height="400" />
+            {fit.map(([scale,dy],j) => {
+              const k=scale*d/100;
+              return <span class={j===0?'pk-idle':'pk-react'} style={{
+                left:(x-w*k/2)/width*100+'%',top:(y-dy*d-mid*k)/4+'%',
+                width:w*k/width*100+'%',aspectRatio:w+'/'+h,
+                transformOrigin:'50% '+(mid/h*100)+'%',rotate:angle+'deg'
+              }}>
+                <img src={art+id+'-face.webp'} alt="" width={6*w} height={h} loading="lazy"
+                  style={{left:(j===0?0:i===0?-300:-500)+'%'}} />
+              </span>
+            })}
+          </div>
+        ))}
+        <div class="pk-call">
+          {shots.map(({sign},i) => <img data-sign={sign} src={art+sign+'.webp'} alt="" hidden={i!==0} loading="lazy" />)}
+        </div>
+        <img class="pk-ball" src={art+'ball.webp'} alt="" loading="lazy" />
+        {shots.map(({id}) => <img class="pk-pow" data-say={id} src={art+'say-'+id+'.webp'} alt="" hidden loading="lazy" />)}
+        <img class="pk-win" src={art+'panalo.webp'} alt="" hidden loading="lazy" />
+      </div>
+      <p class="pk-prompt" role="status" aria-atomic="true">Kap Epaldo hits a hard drive. Match the arrow!</p>
+      <div class="pk-hand" role="group" aria-label="Choose a return">
+        {[shots[2],shots[0],shots[1]].map(({id,name,sign,symbol,hint}) => (
+          <button type="button" data-shot={id} aria-label={name+', '+symbol+'. '+hint}>
+            <img class="pk-card" src={art+id+'.webp'} alt="" width="320" height="448" loading="lazy" />
+            <img class="pk-symbol" src={art+sign+'.webp'} alt="" loading="lazy" />
+            <strong>{name}</strong>
+          </button>
+        ))}
+      </div>
+      <button type="button" class="pk-again studio-action" hidden>Play again <StudioIcon name="arrow" /></button>
+    </div>
+  </div>
+  <PaperWave />
+</section>

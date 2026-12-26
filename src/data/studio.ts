@@ -10,11 +10,12 @@ export interface Product {
   image: string;
   alt: string;
   stores?: StoreLink[];
+  inDevelopment?: boolean;
 }
 
 const games: Product[] = [
   {
-    slug: 'sarsa', title: 'Sarsa', category: 'Street Food Vendor', kind: 'games',
+    slug: 'sarsa', inDevelopment: true, title: 'Sarsa', category: 'Street Food Vendor', kind: 'games',
     summary: 'Run a Filipino street food cart. Fry fishballs, mix your own sauce and count the sukli before the next bell.',
     image: '/assets/projects/sarsa/vendor',
     alt: 'A street vendor holds up a skewer of freshly sauced fishballs.'
@@ -26,10 +27,16 @@ const games: Product[] = [
     alt: 'A white hen and a chick discover a golden egg beside their coop.'
   },
   {
-    slug: 'blukee', title: 'Blukee', category: 'Block Puzzle', kind: 'games',
+    slug: 'blukee', inDevelopment: true, title: 'Blukee', category: 'Block Puzzle', kind: 'games',
     summary: 'Fit colorful blocks together, clear lines and hatch a tiny companion. Try the first three moves right here.',
     image: '/assets/projects/blukee/cover',
     alt: 'Blukee’s aqua block pet stands on a row of glossy puzzle pieces in a sunny woodland.'
+  },
+  {
+    slug: 'pikolbol', inDevelopment: true, title: 'Pikolbol', category: 'Pickleball Club', kind: 'games',
+    summary: 'Run a neighborhood pickleball club or team up for doubles. Read your rival’s next shot in a three-rally card demo.',
+    image: '/assets/projects/pikolbol/cover',
+    alt: 'Three pickleball stars pose on a movie billboard as a painter finishes the Pikolbol logo.'
   }
 ];
 

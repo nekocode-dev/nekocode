@@ -1,0 +1,134 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import NavBar from '@/components/nav/NavBar.astro';
+import Footer from '@/components/nav/Footer.astro';
+import PaperWave from '@/components/ui/PaperWave.astro';
+import StudioIcon from '@/components/ui/StudioIcon.astro';
+import ProductQuestions from '@/components/apps/ProductQuestions.astro';
+import PikolbolRally from '@/components/apps/PikolbolRally.astro';
+import { art, modes, questions } from '@/data/pikolbol';
+import '@/styles/pikolbol.css';
+
+const url = new URL(Astro.url.pathname, Astro.site);
+const description = 'Run a Filipino pickleball club or compete in doubles in Pikolbol by NekoCode. Play a three-rally card demo and explore Club Manager and Road to Pro.';
+const schema = [
+  {
+    '@context': 'https://schema.org', '@type': 'VideoGame', '@id': url.href+'#game',
+    name: 'Pikolbol', url: url.href, description, genre: ['Sports','Simulation','Card game'],
+    playMode: 'SinglePlayer', inLanguage: 'en', author: { '@id': new URL('/#organization',url).href },
+    image: new URL(art+'share.jpg',url).href, mainEntityOfPage: { '@id': url.href+'#webpage' },
+    screenshot: modes.flatMap(m => m.shots.map(([id]) => new URL(art+id+'.webp',url).href))
+  },
+  {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: ['NekoCode','Games','Pikolbol'].map((name,i) => ({
+      '@type': 'ListItem', position: i+1, name, item: new URL(['/','/games/',url.href][i],url).href
+    }))
+  },
+  {
+    '@context': 'https://schema.org', '@type': 'FAQPage',
+    mainEntity: questions.map(({title,description}) => ({
+      '@type': 'Question', name: title, acceptedAnswer: { '@type': 'Answer', text: description }
+    }))
+  }
+];
+---
+<BaseLayout title="Pikolbol | Filipino Pickleball Club & Card Game" {description} appearance="studio"
+  image={art+'share.jpg'} imageSize={[1200,630]} imageAlt="Lola Dinkay and Lolo Lobo under Pikolbol’s hand-painted movie billboard."
+  structuredData={schema} mainEntityId={url.href+'#game'}>
+  <NavBar slot="header" />
+  <div class="piko">
+    <section class="pk-hero" aria-labelledby="pk-title">
+      <div class="pk-scene">
+        <h1 id="pk-title">
+          <img src={art+'street.webp'} srcset={art+'street-small.webp 980w, '+art+'street.webp 1846w'}
+            sizes="(max-width: 660px) 107vw, 100vw" width="1846" height="1392" alt="Pikolbol" fetchpriority="high" />
+        </h1>
+        <img class="pk-lola" src={art+'lola.webp'} alt="" width="430" height="521" />
+        <img class="pk-lolo" src={art+'lolo.webp'} alt="" width="430" height="675" />
+        {[1,2,3].map(i => <img class={'pk-glint glint-'+i} src={art+'sparkle.webp'} alt="" />)}
+        <a class="pk-play" href="#rally" aria-label="Play the three-rally card demo" data-no-paws>
+          <img src={art+'play.webp'} alt="Play!" width="710" height="244" />
+          <span>Card demo</span>
+        </a>
+      </div>
+      <p class="pk-tag">In development</p>
+      <a class="pk-skip" href="#gameplay">See gameplay <StudioIcon name="arrow" size={20} /></a>
+      <button class="pk-pause" type="button" aria-label="Pause scene" data-no-paws hidden>
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path d="M4 3h4v14H4zM12 3h4v14h-4z"/><path d="M5 3v14l12-7Z"/>
+        </svg>
+      </button>
+      <PaperWave />
+    </section>
+
+    <section id="gameplay" class="pk-tour studio-wrap" aria-labelledby="pk-gameplay" data-no-paws>
+      <header class="pk-heading">
+        <h2 id="pk-gameplay">Run the club or <em>chase the cup?</em></h2>
+        <p>Welcome to Pikolbol, a Filipino pickleball game. Pick a side below to see how it plays.</p>
+      </header>
+      <div class="pk-spread">
+        <div class="pk-choose">
+          <div class="pk-doors" role="group" aria-label="Choose a game mode">
+            <img src={art+'doors.webp'} alt="" width="1280" height="965" loading="lazy" />
+            {modes.map(({id,name},i) => (
+              <button type="button" data-mode={id} aria-pressed={i===0?'true':'false'} aria-controls="pk-gallery">
+                <img class="pk-tick" src={art+'tick.webp'} alt="" loading="lazy" />
+                <img class="pk-door-sign" src={art+id+'.webp'} alt={name} width="580" height="210" loading="lazy" />
+              </button>
+            ))}
+          </div>
+          {modes.map(({id,name,intro},i) => (
+            <div class="pk-description" data-about={id} hidden={i!==0}>
+              <h3>{name}</h3><p>{intro}</p>
+            </div>
+          ))}
+        </div>
+        <div id="pk-gallery" role="region" aria-label="Gameplay screenshots">
+          <a class="pk-screen" href={art+'lobby.webp'} aria-haspopup="dialog" aria-label="Enlarge screenshot">
+            <img src={art+'lobby.webp'} alt="The Club Manager front desk with players waiting for court tags." width="1846" height="852" loading="lazy" />
+            <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+              <path d="M3 10V3h7M14 3h7v7M21 14v7h-7M10 21H3v-7"/>
+            </svg>
+          </a>
+          {modes.map(({id,name,shots},i) => (
+            <div class="pk-thumbs" data-rail={id} aria-label={name+' screenshots'} role="group" hidden={i!==0}>
+              {shots.map(([key,label,caption],j) => (
+                <a href={art+key+'.webp'} data-title={label} data-caption={caption} aria-current={j===0?'true':'false'}
+                   aria-label={label}>
+                  <img src={art+key+'-small.webp'} alt="" loading="lazy" width="420" height="194" />
+                </a>
+              ))}
+            </div>
+          ))}
+          <div class="pk-caption">
+            <button type="button" data-prev aria-label="Previous screenshot"><StudioIcon name="arrow"/></button>
+            <div aria-live="polite" aria-atomic="true">
+              <strong>{modes[0].shots[0][1]}</strong>
+              <p>{modes[0].shots[0][2]}</p>
+            </div>
+            <button type="button" data-next aria-label="Next screenshot"><StudioIcon name="arrow"/></button>
+          </div>
+        </div>
+      </div>
+      <dialog class="pk-lightbox" aria-label="Pikolbol screenshot" data-no-paws>
+        <button type="button" class="pk-close" aria-label="Close screenshot" autofocus>×</button>
+        <img alt="" width="1846" height="852" />
+        <div>
+          <button type="button" data-prev aria-label="Previous screenshot"><StudioIcon name="arrow"/></button>
+          <strong aria-live="polite"></strong>
+          <button type="button" data-next aria-label="Next screenshot"><StudioIcon name="arrow"/></button>
+        </div>
+      </dialog>
+    </section>
+    <PikolbolRally />
+    <div class="pk-faq">
+      <ProductQuestions title="Pikolbol questions" {questions} />
+      <a class="studio-link" href="/contact?topic=pikolbol">Ask me about Pikolbol <StudioIcon name="arrow"/></a>
+    </div>
+  </div>
+  <Footer slot="footer" />
+</BaseLayout>
+<script>
+  import '@/scripts/pikolbol';
+</script>
