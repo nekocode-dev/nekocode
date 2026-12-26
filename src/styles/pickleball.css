@@ -61,3 +61,27 @@
 .pickle-stage .pb-heart { width:5em; }
 .pickle-stage .pb-tiny { width:3.2em; }
 @media (prefers-reduced-motion:reduce) { .pickle-ledge { display:none; } }
+/* The moving ball is the only interactive part of the idle scene. */
+.pickle-stage .pb-ball.catchable {
+  box-sizing:content-box; padding:max(8px,calc(23px - 2em)); clip-path:circle(50%);
+  z-index:9; pointer-events:auto; touch-action:none; cursor:grab;
+  -webkit-touch-callout:none; -webkit-user-drag:none; user-select:none;
+  transition:width .14s ease-out;
+}
+@media (pointer:coarse) {
+  .pickle-stage .pb-ball.catchable { padding:max(8px,calc(30px - 2em)); }
+}
+.pickle-stage .pb-ball.catchable:hover,
+.pickle-ledge[data-ball=held] .pb-ball.catchable,
+.pickle-ledge[data-ball=returning] .pb-ball.catchable {
+  --radius:2em;
+  background:radial-gradient(circle,white calc(var(--radius) + 2px),transparent calc(var(--radius) + 3px));
+  filter:drop-shadow(0 2px 0 #351424) drop-shadow(0 0 3px #ffba00);
+}
+.pickle-ledge[data-ball=rally] .pb-ball.catchable:hover { --radius:2.3em; width:4.6em; }
+.pickle-ledge[data-ball=held] .pb-ball.catchable {
+  --radius:max(2.8em,13px); width:calc(2 * var(--radius)); cursor:grabbing;
+}
+.pickle-ledge[data-ball=held] .pb-cat .neko-face { --dilation:1.12; }
+.pickle-ledge[data-ball=held] .mm-tail { animation-duration:.68s; }
+.pickle-ledge[data-ball=held] .mm-tip { animation-duration:.45s; }

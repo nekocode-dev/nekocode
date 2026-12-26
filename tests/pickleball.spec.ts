@@ -92,3 +92,93 @@ test('other pages keep their normal idle visitors',async({page})=>{
   await expect(page.locator('.neko-peek.idle')).toHaveCount(1);
   await expect(page.locator('.pickle-ledge')).toHaveCount(0);
 });
+
+test('steal for longer than the original rally, re-grab a throw and keep playing',async({page,browserName,hasTouch})=>{
+  await visit(page);
+  const stage=await serve(page);
+  const ball=stage.locator('.pb-ball.catchable');
+  const host=page.locator('.pickle-ledge');
+  const {width,height}=page.viewportSize()!;
+  // Playwright's touchscreen API only taps. Exercise a continuous touch
+  // stream on mobile Chromium, and mouse capture in the other browsers.
+  const touch=browserName==='chromium' && hasTouch ? await page.context().newCDPSession(page) : undefined;
+  const move=(x:number,y:number)=>touch
+    ? touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y}]})
+    : page.mouse.move(x,y,{steps:8});
+  const release=()=>touch
+    ? touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+    : page.mouse.up();
+  const grab=async()=>{
+    const r=(await ball.boundingBox())!;
+    const x=r.x+r.width/2+8, y=r.y+r.height/2-6;
+    if(touch) await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    else {
+      await page.mouse.move(x,y);
+      await page.mouse.down();
+    }
+    await expect(host).toHaveAttribute('data-ball','held');
+  };
+  await page.clock.fastForward(2350);
+  await grab();
+  await move(width*.1,height*.24);
+  await page.clock.fastForward(22000);
+  await expect(host).toHaveAttribute('data-ball','held');
+  await expect(page.locator('.mouse-visit,.neko-peek.idle,.ledge-story,.paw-tap')).toHaveCount(0);
+  const high=await ball.boundingBox();
+  expect(Math.abs(high!.x+high!.width/2-width*.1)).toBeLessThan(3);
+  expect(Math.abs(high!.y+high!.height/2-height*.24+(touch?32:0))).toBeLessThan(3);
+  const eyes=()=>stage.locator('.pb-cat').evaluate(el=>parseFloat((el as HTMLElement).style.getPropertyValue('--look-x')));
+  const left=await eyes();
+  await move(width*.91,height*.62);
+  await page.clock.fastForward(300);
+  expect(await eyes()).toBeGreaterThan(left+8);
+  await release();
+  await expect(host).toHaveAttribute('data-receiver','mumo');
+  await page.clock.fastForward(185);
+  await expect(host).toHaveAttribute('data-ball','returning');
+  await grab();
+  await move(width*.08,height*.6);
+  await page.clock.fastForward(320);
+  await release();
+  await expect(host).toHaveAttribute('data-receiver','neko');
+  await page.clock.fastForward(1600);
+  await expect(host).toHaveAttribute('data-ball','rally');
+  expect(await page.evaluate(()=>scrollY)).toBe(0);
+  const a=await ball.boundingBox();
+  await page.clock.fastForward(330);
+  const b=await ball.boundingBox();
+  expect(Math.abs(a!.x-b!.x)).toBeGreaterThan(8);
+  await expect(page.locator('.paw-tap,.neko-peek:not(.idle)')).toHaveCount(0);
+  await page.clock.fastForward(12000);
+  await expect(host).toHaveCount(0);
+});
+
+test('dropping the ball after a cancelled pointer and leaving during a grab are safe',async({page})=>{
+  await visit(page);
+  const stage=await serve(page);
+  const host=page.locator('.pickle-ledge');
+  await page.clock.fastForward(2400);
+  const grab=async()=>{
+    const ball=stage.locator('.pb-ball.catchable');
+    await ball.evaluate(el=>el.addEventListener('pointerdown',e=>el.setAttribute('data-test-id',String((e as PointerEvent).pointerId)),{once:true}));
+    const box=await ball.boundingBox();
+    await page.mouse.move(box!.x+box!.width/2,box!.y+box!.height/2);
+    await page.mouse.down();
+    await page.mouse.move(65,90);
+    await page.clock.fastForward(70);
+    await expect(host).toHaveAttribute('data-ball','held');
+    return ball;
+  };
+  const ball=await grab();
+  await ball.evaluate(el=>el.releasePointerCapture(Number(el.getAttribute('data-test-id'))));
+  await page.mouse.move(65,92);
+  await page.mouse.up();
+  await expect(host).toHaveAttribute('data-ball','returning');
+  await page.clock.fastForward(1700);
+  await grab();
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(host).toHaveCount(0);
+  await page.locator('.pk-play').click();
+  await expect(page).toHaveURL(/#rally$/);
+});

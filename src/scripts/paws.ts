@@ -93,6 +93,7 @@ export function setupPaws() {
       }
     } catch { /* A missing decorative asset must never block the page. */ }
     finally {
+      job.abort();
       host.remove();
       if (take === job) take = undefined;
       if (match === job) match = undefined;
@@ -457,7 +458,9 @@ export function setupPaws() {
     activity();
   }, {passive:true});
   document.addEventListener('pointermove',event => {
-    activity();
+    // Let the pointer approach the moving pickleball. A click elsewhere,
+    // scrolling or another explicit action still dismisses the match.
+    if (!match) activity();
     if (!enabled || motion.matches || !event.isPrimary || event.pointerType === 'touch') return;
     cursor = {x:event.clientX,y:event.clientY};
     visitor?.follow(cursor,!event.buttons && !(event.target instanceof Element &&
